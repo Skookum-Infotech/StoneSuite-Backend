@@ -86,6 +86,8 @@ type Client struct {
 	revokeURL string
 	apiBase   string
 	now       func() time.Time
+	// wait overrides the retry sleep in tests; nil uses a real timer.
+	wait func(ctx context.Context, d time.Duration) error
 }
 
 // NewClient builds a Client for cfg, selecting the API host from cfg.Environment.
@@ -221,10 +223,19 @@ func (c *Client) do(req *http.Request) ([]byte, int, error) {
 	if err != nil {
 		return nil, 0, fmt.Errorf("quickbooks: request %s: %w", req.URL.Host, err)
 	}
+	body, err := readBody(resp)
+	if err != nil {
+		return nil, 0, err
+	}
+	return body, resp.StatusCode, nil
+}
+
+// readBody reads and closes resp.Body, capped at maxResponseBytes.
+func readBody(resp *http.Response) ([]byte, error) {
 	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
 	if err != nil {
-		return nil, 0, fmt.Errorf("quickbooks: read response: %w", err)
+		return nil, fmt.Errorf("quickbooks: read response: %w", err)
 	}
-	return body, resp.StatusCode, nil
+	return body, nil
 }

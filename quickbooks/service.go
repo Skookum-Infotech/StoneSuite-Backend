@@ -200,6 +200,12 @@ func (s *Service) Disconnect(ctx context.Context, pool *pgxpool.Pool) (revoked b
 // persisting the rotated refresh token) under a row lock so two concurrent
 // callers cannot both spend the same single-use refresh token.
 func (s *Service) AccessToken(ctx context.Context, pool *pgxpool.Pool) (token, realmID string, err error) {
+	return s.accessToken(ctx, pool, false)
+}
+
+// accessToken is AccessToken; force skips the still-valid shortcut and always
+// refreshes (used after QBO answers 401 for a token we thought was valid).
+func (s *Service) accessToken(ctx context.Context, pool *pgxpool.Pool, force bool) (token, realmID string, err error) {
 	if s.cipher == nil {
 		return "", "", ErrCipherUnavailable
 	}
@@ -219,7 +225,7 @@ func (s *Service) AccessToken(ctx context.Context, pool *pgxpool.Pool) (token, r
 	if err != nil {
 		return "", "", fmt.Errorf("quickbooks: lock connection: %w", err)
 	}
-	if s.now().Add(refreshSkew).Before(accessExp) {
+	if !force && s.now().Add(refreshSkew).Before(accessExp) {
 		token, err = s.cipher.Decrypt(accessEnc)
 		if err != nil {
 			return "", "", fmt.Errorf("quickbooks: decrypt access token: %w", err)

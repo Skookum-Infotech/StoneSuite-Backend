@@ -10854,3 +10854,28 @@ CREATE TABLE IF NOT EXISTS qbo_oauth_state (
     user_id    UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     expires_at TIMESTAMPTZ NOT NULL
 );
+
+
+-- QUICKBOOKS: link between a StoneSuite record and its QBO object (per entity type).
+CREATE TABLE IF NOT EXISTS qbo_entity_map (
+    entity_type    TEXT        NOT NULL,
+    local_id       TEXT        NOT NULL,
+    qbo_id         TEXT        NOT NULL,
+    sync_token     TEXT        NOT NULL DEFAULT '',
+    content_hash   TEXT        NOT NULL DEFAULT '',
+    last_synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (entity_type, local_id),
+    UNIQUE (entity_type, qbo_id)
+);
+
+-- QUICKBOOKS: one row per sync attempt (push/pull/check), shown as recent activity.
+CREATE TABLE IF NOT EXISTS qbo_sync_log (
+    id          BIGSERIAL   PRIMARY KEY,
+    entity_type TEXT        NOT NULL,
+    direction   TEXT        NOT NULL,
+    local_id    TEXT        NOT NULL DEFAULT '',
+    qbo_id      TEXT        NOT NULL DEFAULT '',
+    status      TEXT        NOT NULL,
+    message     TEXT        NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

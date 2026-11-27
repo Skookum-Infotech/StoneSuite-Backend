@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -25,6 +26,8 @@ import (
 //	GET  ""          — connection status (integration:read)
 //	POST /connect    — start OAuth, returns the Intuit consent URL (integration:configure)
 //	POST /callback   — finish OAuth with code/state/realmId (integration:configure)
+//	POST /check      — live CompanyInfo call proving the tokens work (integration:configure)
+//	GET  /sync-log   — recent sync activity (integration:read)
 //	POST /disconnect — revoke and delete the connection (integration:configure)
 type QuickBooksOps struct {
 	svc *quickbooks.Service
@@ -148,6 +151,45 @@ func (h *QuickBooksOps) Callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "status": st})
+}
+
+// Check POST /api/tenant/integrations/quickbooks/check — a live CompanyInfo
+// call through the stored tokens; the outcome is also written to the sync log.
+func (h *QuickBooksOps) Check(w http.ResponseWriter, r *http.Request) {
+	pool, _, ok := h.authQBO(w, r, authz.ActionConfigure)
+	if !ok {
+		return
+	}
+	info, err := h.svc.Check(r.Context(), pool)
+	if err != nil {
+		var apiErr *quickbooks.APIError
+		switch {
+		case errors.Is(err, quickbooks.ErrReauthRequired):
+			fail(w, http.StatusConflict, "The QuickBooks connection has expired. Disconnect and connect again.")
+		case errors.As(err, &apiErr):
+			slog.Warn("quickbooks check rejected", "request_id", middleware.RequestIDFromContext(r.Context()), "err", err)
+			fail(w, http.StatusBadGateway, "QuickBooks rejected the request. See recent activity for details.")
+		default:
+			qboFail(w, r, err, "Failed to check the QuickBooks connection.")
+		}
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "companyName": info.CompanyName, "country": info.Country})
+}
+
+// SyncLog GET /api/tenant/integrations/quickbooks/sync-log?limit=
+func (h *QuickBooksOps) SyncLog(w http.ResponseWriter, r *http.Request) {
+	pool, _, ok := h.authQBO(w, r, authz.ActionRead)
+	if !ok {
+		return
+	}
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	entries, err := quickbooks.RecentLog(r.Context(), pool, limit)
+	if err != nil {
+		qboFail(w, r, err, "Failed to load QuickBooks activity.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "entries": entries})
 }
 
 // Disconnect POST /api/tenant/integrations/quickbooks/disconnect

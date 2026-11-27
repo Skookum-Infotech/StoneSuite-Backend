@@ -190,8 +190,24 @@ func (s *Service) Disconnect(ctx context.Context, pool *pgxpool.Pool) (revoked b
 			slog.Warn("quickbooks refresh token undecryptable; disconnecting locally anyway", "err", derr)
 		}
 	}
-	if _, err := pool.Exec(ctx, `DELETE FROM qbo_connection WHERE id = 1`); err != nil {
-		return revoked, fmt.Errorf("quickbooks: delete connection: %w", err)
+	// Links and cursors belong to one QuickBooks company; keeping them would
+	// point a later connection (maybe to a different company) at foreign ids.
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return revoked, fmt.Errorf("quickbooks: begin disconnect: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	for _, stmt := range []string{
+		`DELETE FROM qbo_entity_map`,
+		`DELETE FROM qbo_sync_state`,
+		`DELETE FROM qbo_connection WHERE id = 1`,
+	} {
+		if _, err := tx.Exec(ctx, stmt); err != nil {
+			return revoked, fmt.Errorf("quickbooks: clear connection data: %w", err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return revoked, fmt.Errorf("quickbooks: commit disconnect: %w", err)
 	}
 	return revoked, nil
 }

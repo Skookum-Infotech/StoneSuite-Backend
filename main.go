@@ -932,6 +932,7 @@ func main() {
 		mux.Handle("POST /api/tenant/integrations/quickbooks/callback", tenantChain(qboOps.Callback))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/check", tenantChain(qboOps.Check))
 		mux.Handle("GET /api/tenant/integrations/quickbooks/sync-log", tenantChain(qboOps.SyncLog))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/customers", tenantChain(qboOps.SyncCustomers))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/disconnect", tenantChain(qboOps.Disconnect))
 
 		// Subscription page usage: the caller's own tenant's R2 bucket size

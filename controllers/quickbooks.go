@@ -28,6 +28,7 @@ import (
 //	POST /callback   — finish OAuth with code/state/realmId (integration:configure)
 //	POST /check      — live CompanyInfo call proving the tokens work (integration:configure)
 //	GET  /sync-log   — recent sync activity (integration:read)
+//	POST /sync/customers — two-way customer sync, newest edit wins (integration:configure)
 //	POST /disconnect — revoke and delete the connection (integration:configure)
 type QuickBooksOps struct {
 	svc *quickbooks.Service
@@ -89,6 +90,10 @@ func qboFail(w http.ResponseWriter, r *http.Request, err error, serverMsg string
 		fail(w, http.StatusBadRequest, "This QuickBooks authorization has expired or was already used. Start the connection again.")
 	case errors.Is(err, quickbooks.ErrNotConnected):
 		fail(w, http.StatusNotFound, "QuickBooks is not connected.")
+	case errors.Is(err, quickbooks.ErrSyncInProgress):
+		fail(w, http.StatusConflict, "A QuickBooks sync is already running. Try again in a minute.")
+	case errors.Is(err, quickbooks.ErrReauthRequired):
+		fail(w, http.StatusConflict, "The QuickBooks connection has expired. Disconnect and connect again.")
 	default:
 		slog.Error("quickbooks request failed",
 			"request_id", middleware.RequestIDFromContext(r.Context()), "err", err)

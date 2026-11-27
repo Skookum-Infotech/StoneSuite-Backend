@@ -10879,3 +10879,16 @@ CREATE TABLE IF NOT EXISTS qbo_sync_log (
     message     TEXT        NOT NULL DEFAULT '',
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- QUICKBOOKS: per-entity pull cursor (QBO MetaData.LastUpdatedTime already seen).
+CREATE TABLE IF NOT EXISTS qbo_sync_state (
+    entity_type TEXT        PRIMARY KEY,
+    cursor_at   TIMESTAMPTZ NOT NULL,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- QUICKBOOKS: when a customer's CONTENT last changed by a person. customer_updated_at
+-- also moves on a status change (Make Active), which is not an edit, so the QuickBooks
+-- "newest edit wins" rule reads this instead. NULL = never edited since this column
+-- existed; readers fall back to customer_updated_at.
+ALTER TABLE customer ADD COLUMN IF NOT EXISTS customer_edited_at TIMESTAMP NULL;

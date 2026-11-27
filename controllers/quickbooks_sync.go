@@ -1,0 +1,39 @@
+package controllers
+
+import (
+	"errors"
+	"log/slog"
+	"net/http"
+
+	"stonesuite-backend/authz"
+	"stonesuite-backend/middleware"
+	"stonesuite-backend/quickbooks"
+)
+
+// SyncCustomers POST /api/tenant/integrations/quickbooks/sync/customers
+// (integration:configure). Runs one two-way customer sync, newest edit wins,
+// and answers with what it did. Per-customer problems do not fail the request;
+// they are counted in the result and written to the sync log.
+func (h *QuickBooksOps) SyncCustomers(w http.ResponseWriter, r *http.Request) {
+	pool, _, ok := h.authQBO(w, r, authz.ActionConfigure)
+	if !ok {
+		return
+	}
+	payload, err := middleware.GetUserFromContext(r.Context())
+	if err != nil {
+		fail(w, http.StatusUnauthorized, "Authentication required.")
+		return
+	}
+	res, err := h.svc.SyncCustomers(r.Context(), pool, payload.ID)
+	if err != nil {
+		var apiErr *quickbooks.APIError
+		if errors.As(err, &apiErr) {
+			slog.Warn("quickbooks customer sync rejected", "request_id", middleware.RequestIDFromContext(r.Context()), "err", err)
+			fail(w, http.StatusBadGateway, "QuickBooks rejected the request. See recent activity for details.")
+			return
+		}
+		qboFail(w, r, err, "Failed to sync customers with QuickBooks.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "result": res})
+}

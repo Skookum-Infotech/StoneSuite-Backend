@@ -45,6 +45,7 @@ import (
 	"stonesuite-backend/proposedentity"
 	"stonesuite-backend/provisioning"
 	"stonesuite-backend/purchaseorder"
+	"stonesuite-backend/quickbooks"
 	"stonesuite-backend/quote"
 	"stonesuite-backend/recordemail"
 	"stonesuite-backend/salesorder"
@@ -916,6 +917,20 @@ func main() {
 		mux.Handle("PUT /api/tenant/company-profile", tenantChain(companyProfileOps.UpdateProfile))
 		mux.Handle("PUT /api/tenant/company-profile/logo", tenantChain(companyProfileOps.UploadLogo))
 		mux.Handle("DELETE /api/tenant/company-profile/logo", tenantChain(companyProfileOps.DeleteLogo))
+
+		// QuickBooks Online connection (Configuration -> Integrations). Tokens are
+		// stored encrypted with the secret cipher; connecting fails closed without it.
+		qboService := quickbooks.NewService(quickbooks.NewClient(quickbooks.Config{
+			ClientID:     config.AppConfig.QBOClientID,
+			ClientSecret: config.AppConfig.QBOClientSecret,
+			Environment:  config.AppConfig.QBOEnvironment,
+			RedirectURI:  config.AppConfig.QBORedirectURI,
+		}), cipher)
+		qboOps := controllers.NewQuickBooksOps(qboService)
+		mux.Handle("GET /api/tenant/integrations/quickbooks", tenantChain(qboOps.GetStatus))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/connect", tenantChain(qboOps.Connect))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/callback", tenantChain(qboOps.Callback))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/disconnect", tenantChain(qboOps.Disconnect))
 
 		// Subscription page usage: the caller's own tenant's R2 bucket size
 		// (measured on demand, see usage.StorageRefresher) and LLM tokens for the

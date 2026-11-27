@@ -10831,3 +10831,26 @@ WHERE record_status_code = 'REIM'
 ALTER TABLE vendor_bill ADD COLUMN IF NOT EXISTS vendor_bill_expense_id INTEGER NULL REFERENCES expense(expense_id);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_vendor_bill_expense ON vendor_bill (vendor_bill_expense_id)
     WHERE vendor_bill_expense_id IS NOT NULL AND vendor_bill_deleted_at IS NULL;
+
+
+-- QUICKBOOKS ONLINE connection (one per tenant). Tokens are AES-GCM ciphertext (secret pkg).
+CREATE TABLE IF NOT EXISTS qbo_connection (
+    id                 SMALLINT    PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    realm_id           TEXT        NOT NULL,
+    company_name       TEXT        NOT NULL DEFAULT '',
+    environment        TEXT        NOT NULL DEFAULT 'sandbox',
+    access_token_enc   TEXT        NOT NULL,
+    refresh_token_enc  TEXT        NOT NULL,
+    access_expires_at  TIMESTAMPTZ NOT NULL,
+    refresh_expires_at TIMESTAMPTZ NOT NULL,
+    connected_by       UUID        REFERENCES users(id) ON DELETE SET NULL,
+    connected_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Single-use OAuth handshake states (sha256 of the state), bound to the user who started it.
+CREATE TABLE IF NOT EXISTS qbo_oauth_state (
+    state_hash TEXT        PRIMARY KEY,
+    user_id    UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TIMESTAMPTZ NOT NULL
+);

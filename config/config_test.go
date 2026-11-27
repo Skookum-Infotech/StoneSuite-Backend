@@ -66,6 +66,15 @@ func TestConfigValidate(t *testing.T) {
 			cfg:     Config{Environment: "development", JWTSecret: "x", SecretEncryptionKey: "YWJj"}, // "abc" -> 3 bytes
 			wantErr: true,
 		},
+		{
+			name:    "unknown QBO environment is rejected",
+			cfg:     Config{Environment: "development", JWTSecret: "x", QBOEnvironment: "staging"},
+			wantErr: true,
+		},
+		{
+			name: "QBO production environment is accepted",
+			cfg:  Config{Environment: "development", JWTSecret: "x", QBOEnvironment: "production"},
+		},
 	}
 
 	for _, tt := range tests {

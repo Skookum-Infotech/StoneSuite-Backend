@@ -1,0 +1,165 @@
+package controllers
+
+import (
+	"errors"
+	"log/slog"
+	"net/http"
+	"strings"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"stonesuite-backend/authz"
+	"stonesuite-backend/middleware"
+	"stonesuite-backend/quickbooks"
+	"stonesuite-backend/tenancy"
+)
+
+// QuickBooksOps handles the QuickBooks Online connection endpoints.
+//
+// The connection is tenant-global settings (one QBO company per tenant), so
+// like CompanyProfileOps there is no per-record IDOR scope check beyond the
+// integration:<action> permission.
+//
+// Routes (all under /api/tenant/integrations/quickbooks):
+//
+//	GET  ""          — connection status (integration:read)
+//	POST /connect    — start OAuth, returns the Intuit consent URL (integration:configure)
+//	POST /callback   — finish OAuth with code/state/realmId (integration:configure)
+//	POST /disconnect — revoke and delete the connection (integration:configure)
+type QuickBooksOps struct {
+	svc *quickbooks.Service
+}
+
+// NewQuickBooksOps constructs the handler group.
+func NewQuickBooksOps(svc *quickbooks.Service) *QuickBooksOps {
+	return &QuickBooksOps{svc: svc}
+}
+
+// authQBO resolves JWT + tenant pool + the integration:<action> grant. It
+// returns the tenant user id (users.id), which the OAuth state is bound to.
+func (h *QuickBooksOps) authQBO(w http.ResponseWriter, r *http.Request, action authz.Action) (*pgxpool.Pool, string, bool) {
+	payload, err := middleware.GetUserFromContext(r.Context())
+	if err != nil || payload.ID == "" {
+		fail(w, http.StatusUnauthorized, "Authentication required.")
+		return nil, "", false
+	}
+	pool, err := tenancy.PoolFromContext(r.Context())
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "Tenant database not resolved.")
+		return nil, "", false
+	}
+	decision, err := authz.Check(r.Context(), pool, payload.ID, authz.ResourceIntegration, action)
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "Permission check failed.")
+		return nil, "", false
+	}
+	if !decision.Allowed {
+		logSecurityEvent(r, "permission_denied",
+			"resource", string(authz.ResourceIntegration), "action", string(action))
+		fail(w, http.StatusForbidden, "You do not have permission to "+string(action)+" integrations.")
+		return nil, "", false
+	}
+	// Not every token carries the user_id claim; fall back to the tenant user
+	// row for this identity, as other handlers do.
+	userID := payload.UserID
+	if userID == "" && action == authz.ActionConfigure {
+		if err := pool.QueryRow(r.Context(),
+			`SELECT id::text FROM users WHERE identity_id = $1::uuid`, payload.ID).Scan(&userID); err != nil {
+			slog.Warn("quickbooks: no tenant user for identity",
+				"request_id", middleware.RequestIDFromContext(r.Context()), "err", err)
+			fail(w, http.StatusUnauthorized, "Authentication required.")
+			return nil, "", false
+		}
+	}
+	return pool, userID, true
+}
+
+// qboFail maps a service error to an HTTP response.
+func qboFail(w http.ResponseWriter, r *http.Request, err error, serverMsg string) {
+	switch {
+	case errors.Is(err, quickbooks.ErrNotConfigured):
+		fail(w, http.StatusServiceUnavailable, "QuickBooks is not configured on this server.")
+	case errors.Is(err, quickbooks.ErrCipherUnavailable):
+		fail(w, http.StatusServiceUnavailable, "QuickBooks cannot be connected: secret encryption is not configured.")
+	case errors.Is(err, quickbooks.ErrInvalidState):
+		logSecurityEvent(r, "qbo_invalid_state")
+		fail(w, http.StatusBadRequest, "This QuickBooks authorization has expired or was already used. Start the connection again.")
+	case errors.Is(err, quickbooks.ErrNotConnected):
+		fail(w, http.StatusNotFound, "QuickBooks is not connected.")
+	default:
+		slog.Error("quickbooks request failed",
+			"request_id", middleware.RequestIDFromContext(r.Context()), "err", err)
+		fail(w, http.StatusInternalServerError, serverMsg)
+	}
+}
+
+// GetStatus GET /api/tenant/integrations/quickbooks
+func (h *QuickBooksOps) GetStatus(w http.ResponseWriter, r *http.Request) {
+	pool, _, ok := h.authQBO(w, r, authz.ActionRead)
+	if !ok {
+		return
+	}
+	st, err := h.svc.Status(r.Context(), pool)
+	if err != nil {
+		qboFail(w, r, err, "Failed to load QuickBooks status.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "status": st})
+}
+
+// Connect POST /api/tenant/integrations/quickbooks/connect
+func (h *QuickBooksOps) Connect(w http.ResponseWriter, r *http.Request) {
+	pool, userID, ok := h.authQBO(w, r, authz.ActionConfigure)
+	if !ok {
+		return
+	}
+	authURL, err := h.svc.Start(r.Context(), pool, userID)
+	if err != nil {
+		qboFail(w, r, err, "Failed to start the QuickBooks connection.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "authUrl": authURL})
+}
+
+type qboCallbackRequest struct {
+	Code    string `json:"code"`
+	State   string `json:"state"`
+	RealmID string `json:"realmId"`
+}
+
+// Callback POST /api/tenant/integrations/quickbooks/callback
+func (h *QuickBooksOps) Callback(w http.ResponseWriter, r *http.Request) {
+	pool, userID, ok := h.authQBO(w, r, authz.ActionConfigure)
+	if !ok {
+		return
+	}
+	var req qboCallbackRequest
+	if _, ok := readJSONBody(w, r, &req); !ok {
+		return
+	}
+	req.Code, req.State, req.RealmID = strings.TrimSpace(req.Code), strings.TrimSpace(req.State), strings.TrimSpace(req.RealmID)
+	if req.Code == "" || req.State == "" || req.RealmID == "" {
+		fail(w, http.StatusBadRequest, "code, state and realmId are required.")
+		return
+	}
+	st, err := h.svc.Complete(r.Context(), pool, userID, req.Code, req.State, req.RealmID)
+	if err != nil {
+		qboFail(w, r, err, "Failed to complete the QuickBooks connection.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "status": st})
+}
+
+// Disconnect POST /api/tenant/integrations/quickbooks/disconnect
+func (h *QuickBooksOps) Disconnect(w http.ResponseWriter, r *http.Request) {
+	pool, _, ok := h.authQBO(w, r, authz.ActionConfigure)
+	if !ok {
+		return
+	}
+	revoked, err := h.svc.Disconnect(r.Context(), pool)
+	if err != nil {
+		qboFail(w, r, err, "Failed to disconnect QuickBooks.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "revoked": revoked})
+}

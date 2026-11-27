@@ -265,12 +265,14 @@ machine after the response).
    count toward the weekly/daily caps. Disabling a rule skips its unsent rows (`rule_disabled`).
    Admin read endpoints: `GET /api/tenant/automation/deliveries` (delivery log, keyset
    pagination) and `POST /api/tenant/automation/rules/{key}/preview` (dry run, writes nothing).
+   Both expose tenant-wide records and recipients, so they need `automation:read` at scope `all`.
    Deferred: owner in-app notes, stop-reminders link, `unknown` reconciliation, cadence edit API (P2).
 6. **Expiry reminders (`quote_expiry`, `estimate_expiry`)** are seeded **enabled** and use a
    `-3d` cadence (3 days before expiry). They send owner-only **internal** digests through the
    drain's internal-recipient path, which honors only the tenant kill switch and ignores the
    external caps and suppression. Eligible documents are `SENT`, not converted, with an active
-   user as owner.
+   user as owner. Each document links to its app page (`/sales/<resource>/<uuid>`), not the
+   customer's public PDF link.
 7. **Stuck approvals (`approval_stuck`, job `approval_reminders`, `automation/approval_*.go`)** is seeded **enabled**
    with a `+2/+4/+6`-day cadence after the record entered its approval gate (max 3 reminders).
    Covers `approvalchain` registry modules that have a reminder label (`ModuleConfig.ReminderLabel()`: `DisplayName`, or `ReminderName` for `quote`, `estimate` and `sales_order`, which stay notification-dark) and only

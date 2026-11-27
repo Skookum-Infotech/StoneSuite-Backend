@@ -41,7 +41,7 @@ type triggerState struct{ again bool }
 // NewAutoSyncTrigger builds a trigger that syncs through svc. Stop it at shutdown.
 func NewAutoSyncTrigger(svc *Service) *AutoSyncTrigger {
 	return newAutoSyncTrigger(func(ctx context.Context, pool *pgxpool.Pool) error {
-		_, err := svc.AutoSyncCustomers(ctx, pool)
+		_, err := svc.AutoSync(ctx, pool)
 		return err
 	}, triggerDelay)
 }

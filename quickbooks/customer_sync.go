@@ -27,8 +27,8 @@ const (
 
 var errParentUnsynced = errors.New("its parent customer is not in QuickBooks yet")
 
-// CustomerSyncResult counts what one customer sync did.
-type CustomerSyncResult struct {
+// SyncResult counts what one customer sync did.
+type SyncResult struct {
 	Sent     int `json:"sent"`     // StoneSuite changes written to QuickBooks
 	Received int `json:"received"` // QuickBooks changes written to StoneSuite
 	Imported int `json:"imported"` // QuickBooks-only customers created here as Draft
@@ -47,7 +47,7 @@ type customerSync struct {
 	maps   *mappingIndex
 	locals map[string]localCustomer
 	done   map[string]bool
-	res    CustomerSyncResult
+	res    SyncResult
 	// hold keeps the pull cursor where it was, so a failed pull is retried.
 	hold bool
 }
@@ -55,17 +55,17 @@ type customerSync struct {
 // SyncCustomers brings StoneSuite's customers and QuickBooks' in step, newest
 // edit winning when both changed. Draft customers are left alone. actorIdentityID
 // is recorded as the creator of customers imported from QuickBooks.
-func (s *Service) SyncCustomers(ctx context.Context, pool *pgxpool.Pool, actorIdentityID string) (CustomerSyncResult, error) {
+func (s *Service) SyncCustomers(ctx context.Context, pool *pgxpool.Pool, actorIdentityID string) (SyncResult, error) {
 	st, err := s.Status(ctx, pool)
 	if err != nil {
-		return CustomerSyncResult{}, err
+		return SyncResult{}, err
 	}
 	if !st.Connected {
-		return CustomerSyncResult{}, ErrNotConnected
+		return SyncResult{}, ErrNotConnected
 	}
 	release, err := lockSync(ctx, pool)
 	if err != nil {
-		return CustomerSyncResult{}, err
+		return SyncResult{}, err
 	}
 	defer release()
 

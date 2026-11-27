@@ -35,23 +35,49 @@ func autoSyncOn(ctx context.Context, pool *pgxpool.Pool) (bool, error) {
 	return on, nil
 }
 
-// AutoSyncCustomers is the unattended customer sync (the daily tick and the
-// on-approval trigger). It does nothing, without error, when the tenant is not
-// connected, has switched automatic sync off, or another sync is already running;
-// an expired connection is logged for the activity page and left for a person to
-// reconnect. Anything else is returned.
-func (s *Service) AutoSyncCustomers(ctx context.Context, pool *pgxpool.Pool) (CustomerSyncResult, error) {
+// add folds another run's counts into r.
+func (r *SyncResult) add(o SyncResult) {
+	r.Sent += o.Sent
+	r.Received += o.Received
+	r.Imported += o.Imported
+	r.Linked += o.Linked
+	r.Skipped += o.Skipped
+	r.Failed += o.Failed
+}
+
+// AutoSync is the unattended sync (the daily tick and the on-change trigger): customers,
+// then items. It does nothing, without error, when the tenant is not connected, has
+// switched automatic sync off, or another sync is already running; an expired
+// connection is logged and left for a person to reconnect. A failure in one entity
+// does not stop the next; the errors are returned together.
+func (s *Service) AutoSync(ctx context.Context, pool *pgxpool.Pool) (SyncResult, error) {
 	on, err := autoSyncOn(ctx, pool)
 	if err != nil || !on {
-		return CustomerSyncResult{}, err
+		return SyncResult{}, err
 	}
-	res, err := s.SyncCustomers(ctx, pool, "")
-	switch {
-	case errors.Is(err, ErrSyncInProgress), errors.Is(err, ErrNotConnected):
-		return res, nil
-	case errors.Is(err, ErrReauthRequired):
-		slog.WarnContext(ctx, "quickbooks automatic sync skipped: connection expired, reconnect required")
-		return res, nil
+	steps := []struct {
+		name string
+		run  func() (SyncResult, error)
+	}{
+		{"customers", func() (SyncResult, error) { return s.SyncCustomers(ctx, pool, "") }},
+		{"items", func() (SyncResult, error) { return s.SyncItems(ctx, pool) }},
 	}
-	return res, err
+	var (
+		total SyncResult
+		errs  []error
+	)
+	for _, step := range steps {
+		res, err := step.run()
+		total.add(res)
+		switch {
+		case errors.Is(err, ErrSyncInProgress), errors.Is(err, ErrNotConnected):
+			return total, nil
+		case errors.Is(err, ErrReauthRequired):
+			slog.WarnContext(ctx, "quickbooks automatic sync skipped: connection expired, reconnect required")
+			return total, nil
+		case err != nil:
+			errs = append(errs, fmt.Errorf("%s: %w", step.name, err))
+		}
+	}
+	return total, errors.Join(errs...)
 }

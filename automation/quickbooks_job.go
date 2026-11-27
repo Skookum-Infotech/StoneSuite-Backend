@@ -16,7 +16,7 @@ const quickBooksSyncJobName = "quickbooks_sync"
 // (implemented by quickbooks.Service). It must do nothing, without error, for a
 // tenant that is not connected or has automatic sync switched off.
 type QuickBooksSyncer interface {
-	AutoSyncCustomers(ctx context.Context, pool *pgxpool.Pool) (quickbooks.CustomerSyncResult, error)
+	AutoSync(ctx context.Context, pool *pgxpool.Pool) (quickbooks.SyncResult, error)
 }
 
 // QuickBooksSync keeps customers in step with QuickBooks on every tick. It rides
@@ -35,7 +35,7 @@ func (j *QuickBooksSync) Run(ctx context.Context, pool *pgxpool.Pool, _ JobEnv) 
 	if j.deps.QuickBooks == nil {
 		return Result{}, nil
 	}
-	res, err := j.deps.QuickBooks.AutoSyncCustomers(WithSystemActor(ctx), pool)
+	res, err := j.deps.QuickBooks.AutoSync(WithSystemActor(ctx), pool)
 	out := Result{Transitioned: res.Sent + res.Received + res.Imported + res.Linked, Skipped: res.Skipped, Failed: res.Failed}
 	if err != nil {
 		return out, fmt.Errorf("quickbooks customer sync: %w", err)

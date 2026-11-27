@@ -17,7 +17,10 @@ const itemSelect = `
 	       inventory_item_barcode, inventory_item_default_warehouse_id, inventory_item_track_stock,
 	       inventory_item_created_at, inventory_item_updated_at,
 	       inventory_item_purchase_unit_price, inventory_item_dimension_unit,
-	       inventory_item_length_mm, inventory_item_width_mm, inventory_item_thickness_unit
+	       inventory_item_length_mm, inventory_item_width_mm, inventory_item_thickness_unit,
+	       ` + accountRefPrefix + "inventory_item_income_account_id" + accountRefSuffix + `,
+	       ` + accountRefPrefix + "inventory_item_expense_account_id" + accountRefSuffix + `,
+	       ` + accountRefPrefix + "inventory_item_asset_account_id" + accountRefSuffix + `
 	FROM inventory_item`
 
 func scanItem(row pgx.Row) (*Item, error) {
@@ -35,6 +38,7 @@ func scanItem(row pgx.Row) (*Item, error) {
 		&it.CreatedAt, &it.UpdatedAt,
 		&it.PurchaseUnitPrice, &it.DimensionUnit,
 		&it.LengthMM, &it.WidthMM, &it.ThicknessUnit,
+		&it.IncomeAccount, &it.ExpenseAccount, &it.AssetAccount,
 	); err != nil {
 		return nil, err
 	}

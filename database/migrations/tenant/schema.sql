@@ -10896,3 +10896,13 @@ ALTER TABLE customer ADD COLUMN IF NOT EXISTS customer_edited_at TIMESTAMP NULL;
 -- QUICKBOOKS: automatic sync switch. On = the daily automation tick and a customer
 -- approval/status change sync customers with QuickBooks without anyone clicking.
 ALTER TABLE qbo_connection ADD COLUMN IF NOT EXISTS auto_sync BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- ITEM ACCOUNTS: where an item's sales, costs and stock are booked. Income = Revenue /
+-- Other Income, expense = COGS / Operating / Finance, asset = Assets (checked by the app,
+-- see inventory/item_accounts.go). They are what a QuickBooks item needs to be created.
+ALTER TABLE inventory_item ADD COLUMN IF NOT EXISTS
+    inventory_item_income_account_id  INTEGER NULL REFERENCES coa_account(coa_account_id);
+ALTER TABLE inventory_item ADD COLUMN IF NOT EXISTS
+    inventory_item_expense_account_id INTEGER NULL REFERENCES coa_account(coa_account_id);
+ALTER TABLE inventory_item ADD COLUMN IF NOT EXISTS
+    inventory_item_asset_account_id   INTEGER NULL REFERENCES coa_account(coa_account_id);

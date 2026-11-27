@@ -69,3 +69,24 @@ func (h *QuickBooksOps) SetAutoSync(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "status": st})
 }
+
+// SyncItems POST /api/tenant/integrations/quickbooks/sync/items (integration:configure).
+// Runs one two-way item sync, newest edit winning, and answers with what it did.
+func (h *QuickBooksOps) SyncItems(w http.ResponseWriter, r *http.Request) {
+	pool, _, ok := h.authQBO(w, r, authz.ActionConfigure)
+	if !ok {
+		return
+	}
+	res, err := h.svc.SyncItems(r.Context(), pool)
+	if err != nil {
+		var apiErr *quickbooks.APIError
+		if errors.As(err, &apiErr) {
+			slog.Warn("quickbooks item sync rejected", "request_id", middleware.RequestIDFromContext(r.Context()), "err", err)
+			fail(w, http.StatusBadGateway, "QuickBooks rejected the request. See recent activity for details.")
+			return
+		}
+		qboFail(w, r, err, "Failed to sync items with QuickBooks.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "result": res})
+}

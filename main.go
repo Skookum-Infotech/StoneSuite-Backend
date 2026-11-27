@@ -938,6 +938,7 @@ func main() {
 		mux.Handle("POST /api/tenant/integrations/quickbooks/check", tenantChain(qboOps.Check))
 		mux.Handle("GET /api/tenant/integrations/quickbooks/sync-log", tenantChain(qboOps.SyncLog))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/customers", tenantChain(qboOps.SyncCustomers))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/items", tenantChain(qboOps.SyncItems))
 		mux.Handle("PUT /api/tenant/integrations/quickbooks/auto-sync", tenantChain(qboOps.SetAutoSync))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/disconnect", tenantChain(qboOps.Disconnect))
 
@@ -1327,7 +1328,7 @@ func main() {
 		mux.Handle("DELETE /api/tenant/config/approvers/{id}", tenantChain(crmAdminOps.DeleteApprover))
 
 		// Inventory: shared item catalog (Sales Order line items reference it).
-		inv := controllers.NewInventoryOps()
+		inv := controllers.NewInventoryOps().WithItemChangeHook(qboAutoSync.Trigger)
 		mux.Handle("GET /api/tenant/inventory/items", tenantChain(inv.List))
 		mux.Handle("POST /api/tenant/inventory/items/search", tenantChain(inv.Search))
 		mux.Handle("POST /api/tenant/inventory/items", tenantChain(inv.Create))

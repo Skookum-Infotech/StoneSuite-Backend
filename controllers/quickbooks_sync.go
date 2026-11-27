@@ -37,3 +37,35 @@ func (h *QuickBooksOps) SyncCustomers(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "result": res})
 }
+
+type qboAutoSyncRequest struct {
+	Enabled *bool `json:"enabled"`
+}
+
+// SetAutoSync PUT /api/tenant/integrations/quickbooks/auto-sync  body {"enabled":bool}
+// (integration:configure). Switches automatic syncing on or off and answers with
+// the refreshed connection status.
+func (h *QuickBooksOps) SetAutoSync(w http.ResponseWriter, r *http.Request) {
+	pool, _, ok := h.authQBO(w, r, authz.ActionConfigure)
+	if !ok {
+		return
+	}
+	var req qboAutoSyncRequest
+	if _, ok := readJSONBody(w, r, &req); !ok {
+		return
+	}
+	if req.Enabled == nil {
+		fail(w, http.StatusBadRequest, "enabled is required.")
+		return
+	}
+	if err := h.svc.SetAutoSync(r.Context(), pool, *req.Enabled); err != nil {
+		qboFail(w, r, err, "Failed to change automatic QuickBooks sync.")
+		return
+	}
+	st, err := h.svc.Status(r.Context(), pool)
+	if err != nil {
+		qboFail(w, r, err, "Failed to load QuickBooks status.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "status": st})
+}

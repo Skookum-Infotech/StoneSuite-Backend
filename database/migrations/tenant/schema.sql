@@ -10892,3 +10892,7 @@ CREATE TABLE IF NOT EXISTS qbo_sync_state (
 -- "newest edit wins" rule reads this instead. NULL = never edited since this column
 -- existed; readers fall back to customer_updated_at.
 ALTER TABLE customer ADD COLUMN IF NOT EXISTS customer_edited_at TIMESTAMP NULL;
+
+-- QUICKBOOKS: automatic sync switch. On = the daily automation tick and a customer
+-- approval/status change sync customers with QuickBooks without anyone clicking.
+ALTER TABLE qbo_connection ADD COLUMN IF NOT EXISTS auto_sync BOOLEAN NOT NULL DEFAULT TRUE;

@@ -155,6 +155,8 @@ func main() {
 	var ollamaLifecycle *services.OllamaLifecycle
 	// usageRecorder meters per-tenant LLM tokens; flushed on shutdown.
 	var usageRecorder *usage.Recorder
+	// qboAutoSync syncs QuickBooks customers shortly after an approval; stopped at shutdown.
+	var qboAutoSync *quickbooks.AutoSyncTrigger
 	// requestMeter aggregates per-tenant request counts hourly; nil without a control plane.
 	var requestMeter *usage.RequestMeter
 	// aiToggler implements controllers.PlatformToggleListener: it owns the
@@ -382,6 +384,17 @@ func main() {
 	}
 	mux.Handle("GET /api/metrics", metricsHandler)
 
+	// QuickBooks Online (Configuration -> Integrations). Tokens are stored encrypted
+	// with the secret cipher; connecting fails closed without it. Built before the
+	// tenant blocks because both the routes and the automation tick use it.
+	qboService := quickbooks.NewService(quickbooks.NewClient(quickbooks.Config{
+		ClientID:     config.AppConfig.QBOClientID,
+		ClientSecret: config.AppConfig.QBOClientSecret,
+		Environment:  config.AppConfig.QBOEnvironment,
+		RedirectURI:  config.AppConfig.QBORedirectURI,
+	}), cipher)
+	qboAutoSync = quickbooks.NewAutoSyncTrigger(qboService)
+
 	// Multi-tenant routes (the control plane is always configured at this point).
 	if tenantOps != nil {
 		// Internal: date-triggered automation (scheduled vendor payments, ...).
@@ -403,7 +416,7 @@ func main() {
 		// No domain-event consumers are registered yet (ships dark); future
 		// features call domainEvents.Register at boot, before the first tick.
 		domainEvents := domainevent.NewRegistry()
-		automationDeps := automation.Deps{Send: automation.NotifySender{}, LinkURL: controllers.DocLinkURL, Events: domainEvents}
+		automationDeps := automation.Deps{Send: automation.NotifySender{}, LinkURL: controllers.DocLinkURL, Events: domainEvents, QuickBooks: qboService}
 		if cp != nil {
 			automationDeps.Portal = automation.ControlPlanePortalLookup(cp)
 		}
@@ -918,14 +931,6 @@ func main() {
 		mux.Handle("PUT /api/tenant/company-profile/logo", tenantChain(companyProfileOps.UploadLogo))
 		mux.Handle("DELETE /api/tenant/company-profile/logo", tenantChain(companyProfileOps.DeleteLogo))
 
-		// QuickBooks Online connection (Configuration -> Integrations). Tokens are
-		// stored encrypted with the secret cipher; connecting fails closed without it.
-		qboService := quickbooks.NewService(quickbooks.NewClient(quickbooks.Config{
-			ClientID:     config.AppConfig.QBOClientID,
-			ClientSecret: config.AppConfig.QBOClientSecret,
-			Environment:  config.AppConfig.QBOEnvironment,
-			RedirectURI:  config.AppConfig.QBORedirectURI,
-		}), cipher)
 		qboOps := controllers.NewQuickBooksOps(qboService)
 		mux.Handle("GET /api/tenant/integrations/quickbooks", tenantChain(qboOps.GetStatus))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/connect", tenantChain(qboOps.Connect))
@@ -933,6 +938,7 @@ func main() {
 		mux.Handle("POST /api/tenant/integrations/quickbooks/check", tenantChain(qboOps.Check))
 		mux.Handle("GET /api/tenant/integrations/quickbooks/sync-log", tenantChain(qboOps.SyncLog))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/customers", tenantChain(qboOps.SyncCustomers))
+		mux.Handle("PUT /api/tenant/integrations/quickbooks/auto-sync", tenantChain(qboOps.SetAutoSync))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/disconnect", tenantChain(qboOps.Disconnect))
 
 		// Subscription page usage: the caller's own tenant's R2 bucket size
@@ -1261,7 +1267,7 @@ func main() {
 		// Portal access is granted separately and explicitly by staff (Portal
 		// Access tab / portalAccessOps below) — approving a CRM record no
 		// longer auto-grants it.
-		crm := controllers.NewCRMOps()
+		crm := controllers.NewCRMOps().WithCustomerChangeHook(qboAutoSync.Trigger)
 		// Reference data for the unified CRM core-field selects (design-agnostic).
 		crmLookups := controllers.NewCRMLookups()
 		mux.Handle("GET /api/tenant/crm/lookups", middleware.ETag(tenantChain(crmLookups.GetLookups)))
@@ -2134,6 +2140,9 @@ func main() {
 	}
 	if docExtractWorker != nil {
 		workers = append(workers, namedStopper{"docextract", docExtractWorker})
+	}
+	if qboAutoSync != nil {
+		workers = append(workers, namedStopper{"quickbooks-autosync", qboAutoSync})
 	}
 	stopWorkersConcurrently(workers, workerStopTimeout)
 

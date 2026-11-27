@@ -46,10 +46,31 @@ import (
 //	GET    /api/tenant/crm/{workflowKey}/approvals/pending  — caller's approval queue
 //	GET    /api/tenant/crm/records/{id}/activities          — list activity log (CRMActivityOps)
 //	POST   /api/tenant/crm/records/{id}/activities          — log an activity (CRMActivityOps)
-type CRMOps struct{}
+type CRMOps struct {
+	// customerChanged, when set, is told after a customer is approved or changes
+	// status, so QuickBooks can be brought up to date (see quickbooks.AutoSyncTrigger).
+	customerChanged func(pool *pgxpool.Pool)
+}
 
 // NewCRMOps constructs the handler group.
 func NewCRMOps() *CRMOps { return &CRMOps{} }
+
+// WithCustomerChangeHook returns h set to call fn after a customer is approved or
+// moved to another status. fn must return quickly; it runs in the request.
+func (h *CRMOps) WithCustomerChangeHook(fn func(pool *pgxpool.Pool)) *CRMOps {
+	h.customerChanged = fn
+	return h
+}
+
+// crmCustomerKey is the CRM workflow key of the customer stage.
+const crmCustomerKey = "customer"
+
+// notifyCustomerChanged calls the customer-change hook for a customer record.
+func (h *CRMOps) notifyCustomerChanged(pool *pgxpool.Pool, workflowKey string) {
+	if h.customerChanged != nil && workflowKey == crmCustomerKey {
+		h.customerChanged(pool)
+	}
+}
 
 // resourceForKey maps a workflow key to the RBAC resource used for auth.
 func resourceForKey(key string) authz.Resource {
@@ -558,6 +579,7 @@ func (h *CRMOps) TransitionRecord(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	auditCRM(r, pool, identityID, "transition", key, id, nil, updated)
+	h.notifyCustomerChanged(pool, key)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "record": updated})
 }
 
@@ -756,6 +778,7 @@ func (h *CRMOps) ApproveRecord(w http.ResponseWriter, r *http.Request) {
 	// deciding who gets an external login is a separate one, made per
 	// customer rather than for every approved record.
 	auditCRM(r, pool, identityID, "approve", key, id, nil, rec)
+	h.notifyCustomerChanged(pool, key)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "record": rec})
 }
 

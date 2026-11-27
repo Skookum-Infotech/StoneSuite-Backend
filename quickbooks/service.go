@@ -43,6 +43,10 @@ type Status struct {
 	ConnectedAt      *time.Time `json:"connectedAt,omitempty"`
 	ConnectedBy      string     `json:"connectedBy,omitempty"`
 	RefreshExpiresAt *time.Time `json:"refreshExpiresAt,omitempty"`
+	// AutoSync reports whether syncs run on their own (daily tick, on customer approval).
+	AutoSync bool `json:"autoSync"`
+	// LastSyncedAt is when the last customer sync finished cleanly; nil before the first.
+	LastSyncedAt *time.Time `json:"lastSyncedAt,omitempty"`
 }
 
 // Service owns connection state for tenant databases.
@@ -70,9 +74,10 @@ func (s *Service) Status(ctx context.Context, pool *pgxpool.Pool) (Status, error
 		by             *string
 	)
 	err := pool.QueryRow(ctx, `
-		SELECT c.realm_id, c.company_name, c.connected_at, c.refresh_expires_at, u.email
+		SELECT c.realm_id, c.company_name, c.connected_at, c.refresh_expires_at, u.email, c.auto_sync,
+		       (SELECT s.updated_at FROM qbo_sync_state s WHERE s.entity_type = $1)
 		FROM qbo_connection c LEFT JOIN users u ON u.id = c.connected_by
-		WHERE c.id = 1`).Scan(&st.RealmID, &st.CompanyName, &connAt, &refExp, &by)
+		WHERE c.id = 1`, EntityCustomer).Scan(&st.RealmID, &st.CompanyName, &connAt, &refExp, &by, &st.AutoSync, &st.LastSyncedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return st, nil
 	}

@@ -940,6 +940,7 @@ func main() {
 		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/customers", tenantChain(qboOps.SyncCustomers))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/items", tenantChain(qboOps.SyncItems))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/invoices", tenantChain(qboOps.SyncInvoices))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/payments", tenantChain(qboOps.SyncPayments))
 		mux.Handle("PUT /api/tenant/integrations/quickbooks/auto-sync", tenantChain(qboOps.SetAutoSync))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/disconnect", tenantChain(qboOps.Disconnect))
 
@@ -1867,7 +1868,7 @@ func main() {
 		// Payment: dedicated v2 relational module, sibling of invoice. Its
 		// payment_application ledger is now the source of truth for invoice AR
 		// balances (spec docs/superpowers/specs/2026-07-13-payments-module-design.md).
-		payOps := controllers.NewPaymentOps(cp)
+		payOps := controllers.NewPaymentOps(cp).WithPaymentChangeHook(qboAutoSync.Trigger)
 		mux.Handle("GET /api/tenant/payments", tenantChain(payOps.List))
 		mux.Handle("POST /api/tenant/payments/search", tenantChain(payOps.Search))
 		mux.Handle("POST /api/tenant/payments", tenantChain(payOps.Create))

@@ -122,48 +122,21 @@ func (s *Service) SyncCreditMemos(ctx context.Context, pool *pgxpool.Pool) (Sync
 // findCreditItem looks for the credit item in QuickBooks; it is created later, only if a
 // memo needs it.
 func (c *creditSync) findCreditItem() error {
-	rows, err := c.svc.Query(c.ctx, c.pool, "Item", "select * from Item where Name = "+qboQuote(creditItemName))
-	if err != nil {
-		return err
-	}
-	for _, raw := range rows {
-		var q qboItem
-		if err := json.Unmarshal(raw, &q); err != nil {
-			return fmt.Errorf("quickbooks: decode item: %w", err)
-		}
-		c.creditItem = q.ID
-		return nil
-	}
-	return nil
+	id, err := c.svc.findItemID(c.ctx, c.pool, creditItemName)
+	c.creditItem = id
+	return err
 }
 
 // ensureCreditItem returns the credit item's id, creating the item on an income account
 // when QuickBooks has none yet.
 func (c *creditSync) ensureCreditItem() (string, error) {
-	if c.creditItem != "" {
-		return c.creditItem, nil
+	if c.creditItem == "" {
+		id, err := c.svc.createPlaceholderItem(c.ctx, c.pool, creditItemName)
+		if err != nil {
+			return "", err
+		}
+		c.creditItem = id
 	}
-	rows, err := c.svc.Query(c.ctx, c.pool, "Account", "select * from Account where AccountType = 'Income' and Active = true")
-	if err != nil {
-		return "", err
-	}
-	if len(rows) == 0 {
-		return "", errors.New(reasonNoIncomeAcc)
-	}
-	var acc struct {
-		ID string `json:"Id"`
-	}
-	if err := json.Unmarshal(rows[0], &acc); err != nil {
-		return "", fmt.Errorf("quickbooks: decode account: %w", err)
-	}
-	var resp struct {
-		Item qboItem `json:"Item"`
-	}
-	body := map[string]any{"Name": creditItemName, "Type": itemTypeService, "IncomeAccountRef": qboRef{Value: acc.ID}}
-	if err := c.svc.Call(c.ctx, c.pool, http.MethodPost, "item", nil, body, &resp); err != nil {
-		return "", err
-	}
-	c.creditItem = resp.Item.ID
 	return c.creditItem, nil
 }
 

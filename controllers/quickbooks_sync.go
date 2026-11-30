@@ -157,3 +157,25 @@ func (h *QuickBooksOps) SyncCreditMemos(w http.ResponseWriter, r *http.Request) 
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "result": res})
 }
+
+// SyncRefunds POST /api/tenant/integrations/quickbooks/sync/refunds (integration:configure).
+// Runs one two-way refund sync (StoneSuite's sent refunds against QuickBooks refund receipts),
+// newest edit winning, and answers with what it did. Customers must be synced first.
+func (h *QuickBooksOps) SyncRefunds(w http.ResponseWriter, r *http.Request) {
+	pool, _, ok := h.authQBO(w, r, authz.ActionConfigure)
+	if !ok {
+		return
+	}
+	res, err := h.svc.SyncRefunds(r.Context(), pool)
+	if err != nil {
+		var apiErr *quickbooks.APIError
+		if errors.As(err, &apiErr) {
+			slog.Warn("quickbooks refund sync rejected", "request_id", middleware.RequestIDFromContext(r.Context()), "err", err)
+			fail(w, http.StatusBadGateway, "QuickBooks rejected the request. See recent activity for details.")
+			return
+		}
+		qboFail(w, r, err, "Failed to sync refunds with QuickBooks.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "result": res})
+}

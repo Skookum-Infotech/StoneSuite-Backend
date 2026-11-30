@@ -23,6 +23,23 @@ import (
 
 type RefundOps struct {
 	cp *tenancy.ControlPlane
+	// refundChanged, when set, is told after a refund is edited, approved or changes
+	// status, so QuickBooks can be brought up to date (see quickbooks.AutoSyncTrigger).
+	// It must return quickly.
+	refundChanged func(pool *pgxpool.Pool)
+}
+
+// WithRefundChangeHook returns h set to call fn after a refund changes.
+func (h *RefundOps) WithRefundChangeHook(fn func(pool *pgxpool.Pool)) *RefundOps {
+	h.refundChanged = fn
+	return h
+}
+
+// notifyRefundChanged calls the refund-change hook, if any.
+func (h *RefundOps) notifyRefundChanged(pool *pgxpool.Pool) {
+	if h.refundChanged != nil {
+		h.refundChanged(pool)
+	}
 }
 
 func NewRefundOps(cp *tenancy.ControlPlane) *RefundOps { return &RefundOps{cp: cp} }
@@ -301,6 +318,7 @@ func (h *RefundOps) Approve(w http.ResponseWriter, r *http.Request) {
 	if approvalFinalized(rf.StatusCode) {
 		notifyCustomerApproved(r.Context(), h.cp, identityID, rf.Customer.ID, "refund", "Refund", rf.Number, rf.Amount, uuid)
 	}
+	h.notifyRefundChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "refund": rf})
 }
 
@@ -320,6 +338,7 @@ func (h *RefundOps) Update(w http.ResponseWriter, r *http.Request) {
 		refundFail(w, err, "Failed to update refund.")
 		return
 	}
+	h.notifyRefundChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "refund": after})
 }
 

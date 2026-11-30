@@ -37,6 +37,7 @@ import (
 	"stonesuite-backend/invoice"
 	"stonesuite-backend/jobqueue"
 	"stonesuite-backend/logship"
+	"stonesuite-backend/malware"
 	"stonesuite-backend/metrics"
 	"stonesuite-backend/middleware"
 	"stonesuite-backend/models"
@@ -980,6 +981,12 @@ func main() {
 		// when R2 env vars are absent — presign/download endpoints return 503;
 		// list/metadata still work.
 		attachOps := controllers.NewAttachmentOps(r2Client)
+		if addr := config.AppConfig.ClamAVAddr; addr != "" {
+			attachOps.WithScanner(malware.NewClient(addr, config.AppConfig.ClamAVTimeout))
+			log.Println("Record attachment malware scanning is on.")
+		} else {
+			log.Println("CLAMAV_ADDR is not set: record attachments are not scanned for malware.")
+		}
 		// presign-batch must be registered before the bare /attachments routes so
 		// the more-specific pattern wins in Go's http.ServeMux.
 		mux.Handle("POST /api/tenant/records/{id}/attachments/presign-batch", tenantChain(attachOps.PresignBatch))

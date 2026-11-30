@@ -28,3 +28,5 @@ fly status
 `fly.toml` is source-controlled — never edit deploy config via the Fly dashboard. `CORS_ORIGIN`/`FRONTEND_URL` must match the deployed frontend's exact origin (Cloudflare Pages URL); a mismatch blocks all browser API calls with CORS errors.
 
 **Never use down-migrations** — recovery is via Neon point-in-time restore or branching.
+
+**Attachment malware scanning (optional, off by default):** `clamav/fly.toml` runs ClamAV as its own always-on app (`stonesuite-clamav`, private network only — clamd has no authentication). One-time: `fly apps create stonesuite-clamav`, `fly volumes create clamav_data -a stonesuite-clamav -r iad -s 5`, `fly deploy -c clamav/fly.toml --no-public-ips`, then set `CLAMAV_ADDR=stonesuite-clamav.internal:3310` on the backend once `fly logs -a stonesuite-clamav` shows clamd listening. With `CLAMAV_ADDR` set, uploads fail closed (503) while clamd is unreachable. Covers record attachments only (`POST /api/tenant/records/{id}/attachments`), not feedback, record-email, import or document-extraction uploads, and does not rescan older files.

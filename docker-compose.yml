@@ -70,5 +70,19 @@ services:
       postgres:
         condition: service_healthy
 
+  # Optional virus scanner for record attachments:
+  #   docker compose --profile scan up -d clamav
+  # then set CLAMAV_ADDR=localhost:3310 (or clamav:3310 from another container).
+  clamav:
+    image: clamav/clamav:stable
+    container_name: stonesuite-clamav
+    restart: unless-stopped
+    profiles: ["scan"]
+    ports:
+      - "127.0.0.1:3310:3310"
+    volumes:
+      - clamav_data:/var/lib/clamav
+
 volumes:
   postgres_data:
+  clamav_data:

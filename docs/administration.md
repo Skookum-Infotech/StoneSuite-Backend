@@ -206,6 +206,15 @@ workspace at once without changing any rule; reminders resume when you switch it
 back on. If StoneSuite support has turned automation off for the whole platform,
 a banner says so and rules marked On will start sending once it is turned back on.
 
+## Attachment virus scanning
+
+Where virus scanning is turned on for StoneSuite, every file you attach to a
+record is checked before it is saved. If a file contains malware the upload is
+rejected and nothing from that upload is attached; remove the file and upload
+the others again. If the scanner cannot be reached, the upload is refused with
+a message asking you to try again. Files attached before scanning was turned on
+have not been checked.
+
 ## Dashboard widgets
 
 Configure → Dashboard Widgets controls which widgets each role can see on

@@ -13400,6 +13400,37 @@
         ]
       }
     },
+    "/api/tenant/integrations/quickbooks/sync/invoices": {
+      "post": {
+        "operationId": "post_tenant_integrations_quickbooks_sync_invoices",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.SyncInvoices",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
     "/api/tenant/integrations/quickbooks/sync/items": {
       "post": {
         "operationId": "post_tenant_integrations_quickbooks_sync_items",

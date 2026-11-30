@@ -90,3 +90,25 @@ func (h *QuickBooksOps) SyncItems(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "result": res})
 }
+
+// SyncInvoices POST /api/tenant/integrations/quickbooks/sync/invoices (integration:configure).
+// Runs one two-way invoice sync, newest edit winning, and answers with what it did.
+// Customers and items must be synced first: an invoice only goes once both are linked.
+func (h *QuickBooksOps) SyncInvoices(w http.ResponseWriter, r *http.Request) {
+	pool, _, ok := h.authQBO(w, r, authz.ActionConfigure)
+	if !ok {
+		return
+	}
+	res, err := h.svc.SyncInvoices(r.Context(), pool)
+	if err != nil {
+		var apiErr *quickbooks.APIError
+		if errors.As(err, &apiErr) {
+			slog.Warn("quickbooks invoice sync rejected", "request_id", middleware.RequestIDFromContext(r.Context()), "err", err)
+			fail(w, http.StatusBadGateway, "QuickBooks rejected the request. See recent activity for details.")
+			return
+		}
+		qboFail(w, r, err, "Failed to sync invoices with QuickBooks.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "result": res})
+}

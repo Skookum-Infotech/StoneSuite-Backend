@@ -31,6 +31,7 @@ func (h *InvoiceOps) Transition(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	notifyCustomerStatus(r.Context(), h.cp, identityID, inv.Customer.ID, custResInvoice, inv.StatusCode, custDisplayInvoice, inv.Number, inv.GrandTotal, id)
+	h.notifyInvoiceChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "invoice": inv})
 }
 

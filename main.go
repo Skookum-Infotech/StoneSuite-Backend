@@ -939,6 +939,7 @@ func main() {
 		mux.Handle("GET /api/tenant/integrations/quickbooks/sync-log", tenantChain(qboOps.SyncLog))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/customers", tenantChain(qboOps.SyncCustomers))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/items", tenantChain(qboOps.SyncItems))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/invoices", tenantChain(qboOps.SyncInvoices))
 		mux.Handle("PUT /api/tenant/integrations/quickbooks/auto-sync", tenantChain(qboOps.SetAutoSync))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/disconnect", tenantChain(qboOps.Disconnect))
 
@@ -1850,7 +1851,7 @@ func main() {
 		mux.Handle("GET /api/tenant/expenses/{uuid}/audit", tenantChain(expOps.Audit))
 
 		// Invoice: dedicated v2 relational module, sibling of sales order.
-		invOps := controllers.NewInvoiceOps(cp)
+		invOps := controllers.NewInvoiceOps(cp).WithInvoiceChangeHook(qboAutoSync.Trigger)
 		mux.Handle("GET /api/tenant/invoices", tenantChain(invOps.List))
 		mux.Handle("POST /api/tenant/invoices/search", tenantChain(invOps.Search))
 		mux.Handle("POST /api/tenant/invoices", tenantChain(invOps.Create))

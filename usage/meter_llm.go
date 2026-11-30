@@ -34,8 +34,7 @@ type tokenBounded interface {
 // rag.StreamingLLMClient companions and WithMaxTokens, delegating to the
 // wrapped client; it is meant to wrap a client that has them all.
 //
-// TODO(usage): embedding calls are not metered — go-rag's Ollama embed
-// response does not decode prompt_eval_count yet.
+// Embedding calls are metered by MeteredEmbedder.
 type MeteredLLM struct {
 	inner ragcore.LLMClient
 	model string
@@ -112,24 +111,26 @@ func (m *MeteredLLM) meter(ctx context.Context, call func(context.Context) error
 	err := call(inner)
 	u := *slot
 	ragcore.ReportUsage(ctx, u)
-	m.record(ctx, u)
+	recordUsage(ctx, m.rec, m.model, m.now, u)
 	return err
 }
 
-func (m *MeteredLLM) record(ctx context.Context, u ragcore.Usage) {
+// recordUsage queues u for the tenant ctx works for. Empty usage, platform work
+// and warm-ups are not recorded.
+func recordUsage(ctx context.Context, rec entryRecorder, model string, now func() time.Time, u ragcore.Usage) {
 	if u.PromptTokens == 0 && u.CompletionTokens == 0 {
 		return
 	}
 	tenantID := TenantFrom(ctx)
 	source := SourceFrom(ctx)
-	if tenantID == "" || source == SourceWarmup || m.rec == nil {
+	if tenantID == "" || source == SourceWarmup || rec == nil {
 		return
 	}
-	m.rec.Record(TokenEntry{
+	rec.Record(TokenEntry{
 		TenantID:         tenantID,
-		Day:              midnightUTC(m.now()),
+		Day:              midnightUTC(now()),
 		Source:           source,
-		Model:            m.model,
+		Model:            model,
 		PromptTokens:     int64(u.PromptTokens),
 		CompletionTokens: int64(u.CompletionTokens),
 	})

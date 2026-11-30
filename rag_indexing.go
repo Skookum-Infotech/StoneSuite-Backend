@@ -165,7 +165,7 @@ func newDocEmbedder() *ollama.Embedder {
 // tenant, not package-level globals) so every tenant's loop sees the same
 // 30s-TTL toggle cache and the same catch-up nudge registry the platform and
 // tenant AI-settings handlers can also reach.
-func startRAGIndexing(ctx context.Context, cp *tenancy.ControlPlane, router *tenancy.Router, aiCache *aisettings.Cache, coordinator *IndexCoordinator, gate *tenancy.MigrationGate, rescan <-chan struct{}) {
+func startRAGIndexing(ctx context.Context, cp *tenancy.ControlPlane, router *tenancy.Router, aiCache *aisettings.Cache, coordinator *IndexCoordinator, gate *tenancy.MigrationGate, rescan <-chan struct{}, rec *usage.Recorder) {
 	started := map[string]context.CancelFunc{}
 	defer func() {
 		for _, cancel := range started {
@@ -201,8 +201,10 @@ func startRAGIndexing(ctx context.Context, cp *tenancy.ControlPlane, router *ten
 			}
 			store := crmstore.For(t.DesignVersion)
 			q := index.NewQueue(pool)
-			w := index.NewWorker(q, newRAGLoaderRouter(crmstore.NewRAGRecordLoader(store, pool), pool), newDocEmbedder(), ai.NewRagStore(pool))
-			tenantCtx, cancel := context.WithCancel(ctx)
+			embedder := usage.NewMeteredEmbedder(newDocEmbedder(), config.AppConfig.AIEmbedModel, rec)
+			w := index.NewWorker(q, newRAGLoaderRouter(crmstore.NewRAGRecordLoader(store, pool), pool), embedder, ai.NewRagStore(pool))
+			tenantCtx, cancel := context.WithCancel(
+				usage.WithSource(usage.WithTenant(ctx, t.ID), usage.SourceIndex))
 			started[t.ID] = cancel
 			nudge := coordinator.register(t.ID)
 			wake := coordinator.registerWake(t.ID)

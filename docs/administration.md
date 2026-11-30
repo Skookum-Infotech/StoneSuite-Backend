@@ -231,7 +231,8 @@ workspace keeps — record and email attachments, imports, your company logo,
 and documents uploaded for Create from document. It is a running total, not
 a monthly figure: it only goes down when files are deleted. It is re-measured
 every few hours when you open the page, so it can lag slightly behind a fresh
-upload. AI tokens count what the StoneSuite Assistant, Create from document,
+upload. AI tokens count what the StoneSuite Assistant (including indexing your
+records so it can search them), Create from document,
 the custom report builder and document import used in the current monthly
 billing period, broken down by feature; the count resets to zero when the
 next period begins, and the page shows that date. Seeing this page needs the

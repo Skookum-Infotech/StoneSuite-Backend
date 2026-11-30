@@ -169,6 +169,7 @@ func (c *customerSync) fail(direction, localID, qboID, name string, err error) {
 
 func (c *customerSync) skip(direction, localID, qboID, name, why string) {
 	c.res.Skipped++
+	c.hold = c.hold || holdsCursor(direction, localID)
 	c.record(direction, localID, qboID, StatusError, "Skipped "+name+": "+why)
 }
 

@@ -143,7 +143,15 @@ type qboInvoice struct {
 // voided reports whether QuickBooks has voided the invoice (it zeroes the total and
 // leaves "Voided" as the memo).
 func (q qboInvoice) voided() bool {
-	return q.TotalAmt == 0 && strings.EqualFold(strings.TrimSpace(q.PrivateNote), qboVoidedNote)
+	return q.TotalAmt == 0 && voidedNote(q.PrivateNote)
+}
+
+// voidedNote reports whether a QuickBooks memo marks a voided transaction. QuickBooks
+// sets it to "Voided", or keeps an existing memo after a "Voided - " prefix, so an
+// exact match would miss every voided transaction that had a memo.
+func voidedNote(note string) bool {
+	n := strings.ToLower(strings.TrimSpace(note))
+	return n == qboVoidedNote || strings.HasPrefix(n, qboVoidedNote+" - ")
 }
 
 // taxRatePercent is the sales tax rate QuickBooks charged on the invoice, as a share

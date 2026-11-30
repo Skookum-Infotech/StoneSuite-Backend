@@ -63,6 +63,17 @@ func setCursor(ctx context.Context, pool *pgxpool.Pool, entityType string, t tim
 	return nil
 }
 
+// holdsCursor reports whether a skipped record must keep the pull cursor where it
+// was. A QuickBooks record skipped with no local record (an import that did not
+// happen) is waiting on something on this side, such as its customer being
+// activated or its items being synced. The next pull only asks QuickBooks for
+// records edited after the cursor, so moving past it would never retry it. A
+// skip on a record that is already linked is not held: it was decided by an edit,
+// and another edit re-surfaces it.
+func holdsCursor(direction, localID string) bool {
+	return direction == DirectionPull && localID == ""
+}
+
 // mappingIndex holds an entity type's links both ways and keeps them current as
 // a sync run adds or changes them.
 type mappingIndex struct {

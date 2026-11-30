@@ -111,7 +111,7 @@ type qboPayment struct {
 // voided reports whether QuickBooks has voided the payment (it zeroes the total and
 // leaves "Voided" as the memo).
 func (q qboPayment) voided() bool {
-	return q.TotalAmt == 0 && strings.EqualFold(strings.TrimSpace(q.PrivateNote), qboVoidedNote)
+	return q.TotalAmt == 0 && voidedNote(q.PrivateNote)
 }
 
 // fieldsFromQBOPayment reduces a QBO payment to the compared fields. The second value

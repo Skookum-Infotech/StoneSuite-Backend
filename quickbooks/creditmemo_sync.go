@@ -180,6 +180,7 @@ func (c *creditSync) failEntity(entity, direction, localID, qboID, name string, 
 }
 
 func (c *creditSync) skip(direction, localID, qboID, name, why string) {
+	c.hold = c.hold || holdsCursor(direction, localID)
 	c.skipEntity(EntityCreditMemo, direction, localID, qboID, name, why)
 }
 

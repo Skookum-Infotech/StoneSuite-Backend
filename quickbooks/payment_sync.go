@@ -193,6 +193,7 @@ func (c *paymentSync) fail(direction, localID, qboID, name string, err error) {
 
 func (c *paymentSync) skip(direction, localID, qboID, name, why string) {
 	c.res.Skipped++
+	c.hold = c.hold || holdsCursor(direction, localID)
 	c.record(direction, localID, qboID, StatusError, "Skipped "+name+": "+why)
 }
 
@@ -407,6 +408,14 @@ func (c *paymentSync) push(l localPayment, lf PaymentFields, q *qboPayment, fres
 	return true
 }
 
+// paymentVoidParams are the query parameters that void a QuickBooks payment: a sparse
+// update with include=void. A Payment is not voided with operation=void the way an
+// invoice is; QuickBooks answers that with a misleading "can't void this credit card
+// amount" business error.
+func paymentVoidParams() url.Values {
+	return url.Values{"operation": {"update"}, "include": {"void"}}
+}
+
 // voidInQuickBooks voids the QuickBooks payment that matches a voided StoneSuite one.
 func (c *paymentSync) voidInQuickBooks(l localPayment, q *qboPayment) bool {
 	name := paymentName(l)
@@ -422,7 +431,7 @@ func (c *paymentSync) voidInQuickBooks(l localPayment, q *qboPayment) bool {
 		Payment qboPayment `json:"Payment"`
 	}
 	body := map[string]any{"Id": q.ID, "SyncToken": q.SyncToken, "sparse": true}
-	if err := c.svc.Call(c.ctx, c.pool, http.MethodPost, "payment", url.Values{"operation": {"void"}}, body, &resp); err != nil {
+	if err := c.svc.Call(c.ctx, c.pool, http.MethodPost, "payment", paymentVoidParams(), body, &resp); err != nil {
 		c.fail(DirectionPush, l.UUID, q.ID, name, err)
 		return false
 	}

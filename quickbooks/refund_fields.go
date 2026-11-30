@@ -62,7 +62,7 @@ type qboRefund struct {
 // voided reports whether QuickBooks has voided the receipt (it zeroes the total and
 // leaves "Voided" as the memo).
 func (q qboRefund) voided() bool {
-	return q.TotalAmt == 0 && strings.EqualFold(strings.TrimSpace(q.PrivateNote), qboVoidedNote)
+	return q.TotalAmt == 0 && voidedNote(q.PrivateNote)
 }
 
 // fieldsFromQBORefund reduces a QBO refund receipt to the compared fields.

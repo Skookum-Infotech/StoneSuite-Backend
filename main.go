@@ -941,6 +941,7 @@ func main() {
 		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/items", tenantChain(qboOps.SyncItems))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/invoices", tenantChain(qboOps.SyncInvoices))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/payments", tenantChain(qboOps.SyncPayments))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/credit-memos", tenantChain(qboOps.SyncCreditMemos))
 		mux.Handle("PUT /api/tenant/integrations/quickbooks/auto-sync", tenantChain(qboOps.SetAutoSync))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/disconnect", tenantChain(qboOps.Disconnect))
 
@@ -1889,7 +1890,7 @@ func main() {
 		// the non-cash half of an invoice's balance_due — payment_application
 		// remains the cash half (spec
 		// docs/superpowers/specs/2026-07-15-credit-memo-module-design.md).
-		cmOps := controllers.NewCreditMemoOps(cp)
+		cmOps := controllers.NewCreditMemoOps(cp).WithCreditMemoChangeHook(qboAutoSync.Trigger)
 		mux.Handle("GET /api/tenant/credit-memos", tenantChain(cmOps.List))
 		mux.Handle("POST /api/tenant/credit-memos/search", tenantChain(cmOps.Search))
 		mux.Handle("POST /api/tenant/credit-memos", tenantChain(cmOps.Create))

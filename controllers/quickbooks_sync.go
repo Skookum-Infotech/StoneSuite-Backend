@@ -134,3 +134,26 @@ func (h *QuickBooksOps) SyncPayments(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "result": res})
 }
+
+// SyncCreditMemos POST /api/tenant/integrations/quickbooks/sync/credit-memos (integration:configure).
+// Runs one two-way credit memo sync (the memos, then where each was applied to an invoice),
+// newest edit winning, and answers with what it did. Customers, items and invoices must be
+// synced first.
+func (h *QuickBooksOps) SyncCreditMemos(w http.ResponseWriter, r *http.Request) {
+	pool, _, ok := h.authQBO(w, r, authz.ActionConfigure)
+	if !ok {
+		return
+	}
+	res, err := h.svc.SyncCreditMemos(r.Context(), pool)
+	if err != nil {
+		var apiErr *quickbooks.APIError
+		if errors.As(err, &apiErr) {
+			slog.Warn("quickbooks credit memo sync rejected", "request_id", middleware.RequestIDFromContext(r.Context()), "err", err)
+			fail(w, http.StatusBadGateway, "QuickBooks rejected the request. See recent activity for details.")
+			return
+		}
+		qboFail(w, r, err, "Failed to sync credit memos with QuickBooks.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "result": res})
+}

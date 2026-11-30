@@ -18,6 +18,9 @@ const (
 	maxQBOPaymentNote = 4000
 	linkedInvoice     = "Invoice"
 	linkedCreditMemo  = "CreditMemo"
+	// reasonPayCreditApp marks a payment that applies a credit memo: the credit memo
+	// sync owns those, so the payment sync passes over them without comment.
+	reasonPayCreditApp = "it applies a credit memo (those sync with credit memos)"
 )
 
 // PaymentApp is the part of a payment that settles one invoice (a QuickBooks invoice id).
@@ -130,7 +133,7 @@ func fieldsFromQBOPayment(q qboPayment) (PaymentFields, string) {
 					f.Apps = append(f.Apps, PaymentApp{Invoice: t.TxnID, Cents: toCents(l.Amount)})
 				}
 			case linkedCreditMemo:
-				return f, "it applies a credit memo (those sync with credit memos)"
+				return f, reasonPayCreditApp
 			default:
 				return f, "it is linked to a " + t.TxnType + ", which StoneSuite cannot hold"
 			}

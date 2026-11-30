@@ -46,7 +46,7 @@ func (r *SyncResult) add(o SyncResult) {
 }
 
 // AutoSync is the unattended sync (the daily tick and the on-change trigger): customers,
-// then items, invoices and payments. It does nothing, without error, when the tenant is not connected, has
+// then items, invoices, payments and credit memos. It does nothing, without error, when the tenant is not connected, has
 // switched automatic sync off, or another sync is already running; an expired
 // connection is logged and left for a person to reconnect. A failure in one entity
 // does not stop the next; the errors are returned together.
@@ -65,6 +65,8 @@ func (s *Service) AutoSync(ctx context.Context, pool *pgxpool.Pool) (SyncResult,
 		{"invoices", func() (SyncResult, error) { return s.SyncInvoices(ctx, pool) }},
 		// Payments after invoices: one is sent only once the invoices it pays are linked.
 		{"payments", func() (SyncResult, error) { return s.SyncPayments(ctx, pool) }},
+		// Credit memos last: they and where they were applied need the invoices linked.
+		{"credit memos", func() (SyncResult, error) { return s.SyncCreditMemos(ctx, pool) }},
 	}
 	var (
 		total SyncResult

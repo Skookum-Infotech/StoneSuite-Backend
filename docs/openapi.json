@@ -13369,6 +13369,37 @@
         ]
       }
     },
+    "/api/tenant/integrations/quickbooks/sync/credit-memos": {
+      "post": {
+        "operationId": "post_tenant_integrations_quickbooks_sync_credit_memos",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.SyncCreditMemos",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
     "/api/tenant/integrations/quickbooks/sync/customers": {
       "post": {
         "operationId": "post_tenant_integrations_quickbooks_sync_customers",

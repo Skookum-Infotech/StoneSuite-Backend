@@ -118,8 +118,11 @@ type qboItem struct {
 }
 
 // syncable reports whether the item is one of the kinds this sync handles (not a
-// category or a bundle).
+// category or a bundle, and not the placeholder credit memos are booked against).
 func (q qboItem) syncable() bool {
+	if strings.EqualFold(strings.TrimSpace(q.Name), creditItemName) {
+		return false
+	}
 	switch q.Type {
 	case itemTypeCreated, itemTypeService, itemTypeInventory:
 		return true

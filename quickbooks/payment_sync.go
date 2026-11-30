@@ -335,6 +335,9 @@ func (c *paymentSync) reconcile(l localPayment, q *qboPayment, m Mapping, fresh 
 		return
 	}
 	qf, qwhy := fieldsFromQBOPayment(*q)
+	if qwhy == reasonPayCreditApp {
+		return
+	}
 	if qwhy != "" {
 		c.skip(DirectionPull, l.UUID, q.ID, name, qwhy)
 		return
@@ -496,7 +499,7 @@ func (c *paymentSync) pull(l localPayment, q *qboPayment, lf, qf PaymentFields) 
 func (c *paymentSync) importOne(q *qboPayment) {
 	label := "QuickBooks payment " + q.ID
 	qf, why := fieldsFromQBOPayment(*q)
-	if qf.Voided {
+	if qf.Voided || why == reasonPayCreditApp {
 		return
 	}
 	if why != "" {

@@ -98,6 +98,14 @@ func UpsertMapping(ctx context.Context, pool *pgxpool.Pool, m Mapping) error {
 	return nil
 }
 
+// DeleteMapping forgets the link of one StoneSuite record. No row is not an error.
+func DeleteMapping(ctx context.Context, pool *pgxpool.Pool, entityType, localID string) error {
+	if _, err := pool.Exec(ctx, `DELETE FROM qbo_entity_map WHERE entity_type = $1 AND local_id = $2`, entityType, localID); err != nil {
+		return fmt.Errorf("quickbooks: delete mapping: %w", err)
+	}
+	return nil
+}
+
 // LogSync appends one row to the sync log. Logging failures are returned so
 // callers can decide; they must never mask the sync's own outcome.
 func LogSync(ctx context.Context, pool *pgxpool.Pool, e LogEntry) error {
@@ -165,4 +173,3 @@ func (s *Service) Check(ctx context.Context, pool *pgxpool.Pool) (CompanyInfo, e
 	}
 	return resp.CompanyInfo, callErr
 }
-

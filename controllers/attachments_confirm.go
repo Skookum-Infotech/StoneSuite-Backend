@@ -27,8 +27,8 @@ type confirmBatchRequest struct {
 
 // ConfirmAttachments inserts attachment metadata rows after the client has
 // finished uploading to R2. RBAC: record:update.
-// For v1, status is set immediately to 'clean'; see workflow.InsertAttachment
-// for the malware-scanning extension point comment.
+// With a scanner configured (WithScanner) every file is scanned first and the
+// row points at the scanned copy; a row is only ever saved as 'clean'.
 func (h *AttachmentOps) ConfirmAttachments(w http.ResponseWriter, r *http.Request) {
 	if !h.r2.IsConfigured() {
 		fail(w, http.StatusServiceUnavailable, "File storage is not configured.")
@@ -87,13 +87,39 @@ func (h *AttachmentOps) ConfirmAttachments(w http.ResponseWriter, r *http.Reques
 		failObjectVerify(w, err)
 		return
 	}
-	var incoming int64
+	contentTypes := make([]string, len(req.Attachments))
 	for i, a := range req.Attachments {
-		if vErr := validateAttachFile(a.FileName, storedContentType(objects[i], a.ContentType), objects[i].Size); vErr != nil {
+		contentTypes[i] = storedContentType(objects[i], a.ContentType)
+		if vErr := validateAttachFile(a.FileName, contentTypes[i], objects[i].Size); vErr != nil {
 			fail(w, http.StatusBadRequest, fmt.Sprintf("Attachment %d: %s", i+1, vErr.Error()))
 			return
 		}
-		incoming += objects[i].Size
+	}
+
+	// saved counts the rows written, so a failure can remove the scanned copies
+	// that never got one.
+	var sealed []sealedFile
+	saved := 0
+	if h.scanner != nil {
+		store := h.r2ForTenant(tenant)
+		sealed, err = sealScanned(r.Context(), store, h.scanner, prefix, keys, contentTypes)
+		if err != nil {
+			failScan(w, r, identityID, recordID, err)
+			return
+		}
+		defer func() {
+			for _, s := range sealed[saved:] {
+				deleteObject(r.Context(), store, s.key)
+			}
+		}()
+		for i, s := range sealed {
+			objects[i].Size = s.size
+		}
+	}
+
+	var incoming int64
+	for _, o := range objects {
+		incoming += o.Size
 	}
 	existing, err := workflow.CurrentAttachmentBytes(r.Context(), pool, recordID)
 	if err != nil {
@@ -109,13 +135,16 @@ func (h *AttachmentOps) ConfirmAttachments(w http.ResponseWriter, r *http.Reques
 	inserted := make([]workflow.Attachment, 0, len(req.Attachments))
 	for i, a := range req.Attachments {
 		safe := workflow.SanitizeFileName(a.FileName)
-		size, contentType := objects[i].Size, storedContentType(objects[i], a.ContentType)
+		size, contentType, storageKey := objects[i].Size, contentTypes[i], a.StorageKey
+		if sealed != nil {
+			storageKey = sealed[i].key
+		}
 		id, insErr := workflow.InsertAttachment(r.Context(), pool, workflow.Attachment{
 			RecordID:         recordID,
 			FileName:         safe,
 			ContentType:      contentType,
 			SizeBytes:        size,
-			StorageKey:       a.StorageKey,
+			StorageKey:       storageKey,
 			ChecksumSHA256:   a.ChecksumSHA256,
 			UploadedByUserID: actorUserID,
 		})
@@ -123,12 +152,17 @@ func (h *AttachmentOps) ConfirmAttachments(w http.ResponseWriter, r *http.Reques
 			fail(w, http.StatusInternalServerError, "Failed to save attachment metadata.")
 			return
 		}
+		saved++
+		if sealed != nil {
+			// The row points at the scanned copy; drop the original upload.
+			deleteObject(r.Context(), h.r2ForTenant(tenant), a.StorageKey)
+		}
 		inserted = append(inserted, workflow.Attachment{
 			ID:         id,
 			RecordID:   recordID,
 			FileName:   safe,
-			Status:     "clean",
-			StorageKey: a.StorageKey,
+			Status:     attachmentStatusClean,
+			StorageKey: storageKey,
 			SizeBytes:  size,
 		})
 

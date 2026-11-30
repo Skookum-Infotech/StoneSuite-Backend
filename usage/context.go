@@ -17,6 +17,8 @@ const (
 	SourceReportInterpret Source = "report_interpret"
 	SourceDocExtract      Source = "doc_extract"
 	SourceImport          Source = "import"
+	// SourceIndex is embedding records so the assistant can search them.
+	SourceIndex Source = "indexing"
 	// SourceOther is recorded for a tenant call no caller tagged.
 	SourceOther Source = "other"
 	// SourceWarmup marks platform-initiated model warm-ups; never recorded.

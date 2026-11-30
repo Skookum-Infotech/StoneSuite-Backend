@@ -454,9 +454,8 @@ func GetAttachment(ctx context.Context, q Querier, recordID, attachmentID string
 }
 
 // InsertAttachment inserts a single attachment metadata row.
-// For v1, status is set to 'clean' immediately.
-// TODO(malware-scanning): change status to 'pending' here and let an async
-// scanner set it to 'clean'/'infected'/'failed' — status is the extension point.
+// The row is saved as 'clean': when malware scanning is on, the caller has
+// already scanned the file and rejects anything that does not pass.
 func InsertAttachment(ctx context.Context, q Querier, a Attachment) (string, error) {
 	var id string
 	err := q.QueryRow(ctx, `

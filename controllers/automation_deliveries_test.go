@@ -81,6 +81,22 @@ func TestAutomationDeliveries_Validation(t *testing.T) {
 	}
 }
 
+func TestAutomationDeliveries_RequiresAllScope(t *testing.T) {
+	for _, scope := range []authz.Scope{authz.ScopeOwn, ""} {
+		t.Run("scope="+string(scope), func(t *testing.T) {
+			store := &fakeDeliveryStore{rows: 1}
+			h := &AutomationDeliveryOps{resolve: func(*http.Request) (automationDeliveryEnv, error) {
+				return automationDeliveryEnv{store: store, check: func(context.Context, string, authz.Action) (authz.Decision, error) {
+					return authz.Decision{Allowed: true, Scope: scope}, nil
+				}}, nil
+			}}
+			rec := getDeliveries(h, "", true)
+			assert.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+			assert.Zero(t, store.got.Limit, "the store must not be queried")
+		})
+	}
+}
+
 func TestAutomationDeliveries_Limits(t *testing.T) {
 	read := map[authz.Action]bool{authz.ActionRead: true}
 	tests := []struct {

@@ -17,6 +17,8 @@ const (
 	expiryEventType   = "automation.expiry_reminder"
 	expiryEmailReason = "you own a sent %s that is about to expire"
 	expiryChannelApp  = "in_app"
+	// expiryRecordRoute is the app page of a quote or estimate (resource, uuid).
+	expiryRecordRoute = "/sales/%s/%s"
 	// reasonOwnerChanged drops a delivery whose document now belongs to someone other than the planned recipient.
 	reasonOwnerChanged = "owner_changed"
 )
@@ -128,9 +130,9 @@ func (r expiryRenderer) Render(ctx context.Context, env JobEnv, g Group) (servic
 			dropped[it.OccurrenceKey] = reasonOwnerChanged
 			continue
 		}
-		if r.deps.LinkURL != nil {
-			doc.Link = r.deps.LinkURL(env.Tenant.ID, doc.UUID)
-		}
+		// The reader is the owner, so link the record in the app. Deps.LinkURL is
+		// the anonymous, expiring PDF download meant for customers.
+		doc.Link = services.AppURL(fmt.Sprintf(expiryRecordRoute, r.spec.Resource, doc.UUID))
 		kept = append(kept, it)
 		live = append(live, doc)
 	}

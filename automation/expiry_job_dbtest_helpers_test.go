@@ -10,10 +10,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
+	"stonesuite-backend/config"
 	"stonesuite-backend/tenancy"
 )
 
-const expiryJobTenantID = "tenant-expiry-job"
+const (
+	expiryJobTenantID = "tenant-expiry-job"
+	expiryFrontendURL = "https://app.example.test"
+)
 
 // expiryJobFx commits fixture rows (the job runs on the pool, not a tx) and
 // removes them on cleanup.
@@ -49,6 +53,9 @@ func newExpiryJobFx(t *testing.T) *expiryJobFx {
 			Today: TenantToday(now, "America/Chicago", nil), Loc: chicago},
 	}
 	t.Cleanup(f.cleanup)
+	oldFrontend := config.AppConfig.FrontendURL
+	config.AppConfig.FrontendURL = expiryFrontendURL
+	t.Cleanup(func() { config.AppConfig.FrontendURL = oldFrontend })
 	return f
 }
 
@@ -124,7 +131,7 @@ func (f *expiryJobFx) cleanup() {
 }
 
 func (f *expiryJobFx) job() *ExpiryReminders {
-	return &ExpiryReminders{deps: Deps{Send: f.send, LinkURL: func(tenantID, id string) string { return "https://app.test/" + tenantID + "/" + id }}}
+	return &ExpiryReminders{deps: Deps{Send: f.send, LinkURL: func(_, id string) string { return "https://api.example.test/public/" + id }}}
 }
 
 func (f *expiryJobFx) run() Result {

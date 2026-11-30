@@ -37,6 +37,7 @@ import (
 	"stonesuite-backend/invoice"
 	"stonesuite-backend/jobqueue"
 	"stonesuite-backend/logship"
+	"stonesuite-backend/malware"
 	"stonesuite-backend/metrics"
 	"stonesuite-backend/middleware"
 	"stonesuite-backend/models"
@@ -232,6 +233,12 @@ func main() {
 		// future long-running work (e.g. workflow transition actions).
 		jobQueue = jobqueue.New(cp.Pool())
 
+		// Per-tenant token metering: every chat client (usage.MeteredLLM) and
+		// tenant embedder (usage.MeteredEmbedder) reports here, and the totals
+		// reach the Subscription page. Started before the index workers use it.
+		usageRecorder = usage.NewRecorder(usage.NewStore(cp.Pool()), usage.DefaultRecorderBuffer)
+		usageRecorder.Start()
+
 		// Cloudflare client — shared by provisioner and admin repair endpoints.
 		cfClient := storage.NewCFClient(config.AppConfig.CloudflareAccountID, config.AppConfig.CloudflareAPIToken, config.AppConfig.R2HTTPTimeout)
 		if cfClient.IsConfigured() {
@@ -317,7 +324,7 @@ func main() {
 			// (see ai/index.Worker). Tied to shutdownCtx since these are
 			// long-running loops that must stop on server shutdown.
 			workflow.RegisterAuditObserver(ragAuditObserver)
-			go startRAGIndexing(shutdownCtx, cp, tenantRouter, aiSettingsCache, indexCoordinator, migrationGate, (<-chan struct{})(ragRescan))
+			go startRAGIndexing(shutdownCtx, cp, tenantRouter, aiSettingsCache, indexCoordinator, migrationGate, (<-chan struct{})(ragRescan), usageRecorder)
 		} else {
 			log.Println("Note: PROVISION_ADMIN_DB_URL not set — tenant provisioning disabled.")
 		}
@@ -483,11 +490,6 @@ func main() {
 
 	// Tenant-scoped demo route: JWT -> tenant resolution -> per-tenant DB query.
 	if resolver != nil {
-		// Every chat client below is metered (usage.MeteredLLM) so each
-		// tenant's Ollama token consumption reaches the Subscription page.
-		usageRecorder = usage.NewRecorder(usage.NewStore(cpPool), usage.DefaultRecorderBuffer)
-		usageRecorder.Start()
-
 		tenantMe := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			tenant, err := tenancy.TenantFromContext(r.Context())
 			if err != nil {
@@ -980,6 +982,12 @@ func main() {
 		// when R2 env vars are absent — presign/download endpoints return 503;
 		// list/metadata still work.
 		attachOps := controllers.NewAttachmentOps(r2Client)
+		if addr := config.AppConfig.ClamAVAddr; addr != "" {
+			attachOps.WithScanner(malware.NewClient(addr, config.AppConfig.ClamAVTimeout))
+			log.Println("Record attachment malware scanning is on.")
+		} else {
+			log.Println("CLAMAV_ADDR is not set: record attachments are not scanned for malware.")
+		}
 		// presign-batch must be registered before the bare /attachments routes so
 		// the more-specific pattern wins in Go's http.ServeMux.
 		mux.Handle("POST /api/tenant/records/{id}/attachments/presign-batch", tenantChain(attachOps.PresignBatch))
@@ -1903,7 +1911,9 @@ func main() {
 		// (ADR-001) — no third-party LLM account, API key, or quota.
 		aiOps := controllers.NewAIOps(
 			cpPool,
-			ollama.NewQueryEmbedder(config.AppConfig.OllamaBaseURL, config.AppConfig.AIEmbedModel, config.AppConfig.AIEmbedDim),
+			usage.NewMeteredEmbedder(
+				ollama.NewQueryEmbedder(config.AppConfig.OllamaBaseURL, config.AppConfig.AIEmbedModel, config.AppConfig.AIEmbedDim),
+				config.AppConfig.AIEmbedModel, usageRecorder),
 			newMeteredChatClient(usageRecorder),
 			cp,
 			ollama.NewDocEmbedder(config.AppConfig.OllamaBaseURL, config.AppConfig.AIEmbedModel, config.AppConfig.AIEmbedDim),

@@ -93,6 +93,15 @@ func (h *AutomationPreviewOps) Preview(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusForbidden, "You do not have permission to read automation rules.")
 		return
 	}
+	// A preview lists every recipient and record in the tenant, so an
+	// own-scoped grant is not enough.
+	if decision.Scope != authz.ScopeAll {
+		logSecurityEvent(r, "permission_denied",
+			"identity", payload.ID, "resource", string(authz.ResourceAutomation),
+			"action", string(authz.ActionRead), "scope", string(decision.Scope))
+		fail(w, http.StatusForbidden, "Previewing a rule requires automation read access to all records.")
+		return
+	}
 	key := r.PathValue("key")
 	res, err := env.previewer.Preview(r.Context(), key)
 	switch {

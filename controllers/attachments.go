@@ -35,7 +35,8 @@ import (
 //	GET    /api/tenant/records/{id}/attachments/{attachmentId}/download
 //	DELETE /api/tenant/records/{id}/attachments/{attachmentId}
 type AttachmentOps struct {
-	r2 *storage.Client // nil when R2 is not configured (graceful degradation)
+	r2      *storage.Client // nil when R2 is not configured (graceful degradation)
+	scanner fileScanner     // nil when malware scanning is off
 }
 
 // NewAttachmentOps constructs the handler group. r2 may be nil when R2
@@ -324,6 +325,12 @@ func (h *AttachmentOps) DownloadAttachment(w http.ResponseWriter, r *http.Reques
 	if !storedKeyOwnedByRecord(att.StorageKey, tenant.Slug, recordID) {
 		logSecurityEvent(r, "attachment_key_mismatch", "identity", identityID, "record", recordID, "attachment", attachmentID)
 		fail(w, http.StatusNotFound, "Attachment not found.")
+		return
+	}
+	if att.Status != attachmentStatusClean {
+		logSecurityEvent(r, "attachment_not_clean",
+			"identity", identityID, "record", recordID, "attachment", attachmentID, "status", att.Status)
+		fail(w, http.StatusConflict, "This file has not passed the malware scan and cannot be downloaded.")
 		return
 	}
 

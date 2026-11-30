@@ -48,6 +48,26 @@ func postPreview(allowed map[authz.Action]bool, authed bool, key string) *httpte
 	return rec
 }
 
+func TestAutomationPreview_RequiresAllScope(t *testing.T) {
+	for _, scope := range []authz.Scope{authz.ScopeOwn, ""} {
+		t.Run("scope="+string(scope), func(t *testing.T) {
+			h := &AutomationPreviewOps{resolve: func(*http.Request) (automationPreviewEnv, error) {
+				return automationPreviewEnv{previewer: fakePreviewer{}, check: func(context.Context, string, authz.Action) (authz.Decision, error) {
+					return authz.Decision{Allowed: true, Scope: scope}, nil
+				}}, nil
+			}}
+			req := httptest.NewRequest(http.MethodPost, "/api/tenant/automation/rules/ar_dunning/preview", nil)
+			req.SetPathValue("key", "ar_dunning")
+			req = req.WithContext(context.WithValue(req.Context(), middleware.UserContextKey,
+				middleware.UserContextPayload{ID: "ident-1"}))
+			rec := httptest.NewRecorder()
+			h.Preview(rec, req)
+			assert.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+			assert.NotContains(t, rec.Body.String(), "a@x.com")
+		})
+	}
+}
+
 func TestAutomationPreview(t *testing.T) {
 	read := map[authz.Action]bool{authz.ActionRead: true}
 	tests := []struct {

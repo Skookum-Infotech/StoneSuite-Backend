@@ -38,7 +38,8 @@ func TestExpiryJobSendsOnce(t *testing.T) {
 			}
 		}
 	}
-	assert.Equal(t, []string{"https://app.test/" + expiryJobTenantID + "/" + q}, links)
+	assert.Equal(t, []string{expiryFrontendURL + "/sales/quote/" + q}, links,
+		"the owner gets the app page, not the public PDF link")
 
 	f.run()
 	assert.Len(t, f.send.reqs, 1, "second tick must not resend")

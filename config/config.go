@@ -99,6 +99,11 @@ type Config struct {
 	// local development against an S3-compatible server. Honoured only when
 	// APP_ENV=development; ignored everywhere else.
 	R2Endpoint string
+	// ClamAVAddr (CLAMAV_ADDR, "host:port") is the clamd that scans record
+	// attachments. Empty turns scanning off. ClamAVTimeout (CLAMAV_TIMEOUT,
+	// default 30s) bounds one file's scan.
+	ClamAVAddr    string
+	ClamAVTimeout time.Duration
 	// R2HTTPTimeout (R2_HTTP_TIMEOUT, default 30s) bounds every R2 and
 	// Cloudflare API call, including reading the body, so a stalled R2 can't
 	// hang PDF renders, attachment handling or tenant purge indefinitely.
@@ -312,6 +317,8 @@ func Load() {
 		R2AccessKeyID:       getEnv("R2_ACCESS_KEY_ID", ""),
 		R2SecretAccessKey:   getEnv("R2_SECRET_ACCESS_KEY", ""),
 		R2Endpoint:          getEnv("R2_ENDPOINT", ""),
+		ClamAVAddr:          getEnv("CLAMAV_ADDR", ""),
+		ClamAVTimeout:       getEnvDuration("CLAMAV_TIMEOUT", defaultClamAVTimeout),
 		R2HTTPTimeout:       getEnvDuration("R2_HTTP_TIMEOUT", defaultR2HTTPTimeout),
 		DBStatementTimeout:  getEnvDuration("DB_STATEMENT_TIMEOUT", defaultDBStatementTimeout),
 		DBLockTimeout:       getEnvDuration("DB_LOCK_TIMEOUT", defaultDBLockTimeout),
@@ -486,6 +493,7 @@ const (
 	defaultRequestTimeout     = 110 * time.Second
 	defaultSessionIdleTimeout = 60 * time.Minute
 	defaultSessionMaxAge      = 12 * time.Hour
+	defaultClamAVTimeout      = 30 * time.Second
 )
 
 // Document-extraction defaults (see Config.DocExtractEnabled).

@@ -21,6 +21,23 @@ import (
 
 type CreditMemoOps struct {
 	cp *tenancy.ControlPlane
+	// creditMemoChanged, when set, is told after a credit memo is edited, approved,
+	// applied, unapplied or changes status, so QuickBooks can be brought up to date
+	// (see quickbooks.AutoSyncTrigger). It must return quickly.
+	creditMemoChanged func(pool *pgxpool.Pool)
+}
+
+// WithCreditMemoChangeHook returns h set to call fn after a credit memo changes.
+func (h *CreditMemoOps) WithCreditMemoChangeHook(fn func(pool *pgxpool.Pool)) *CreditMemoOps {
+	h.creditMemoChanged = fn
+	return h
+}
+
+// notifyCreditMemoChanged calls the credit-memo-change hook, if any.
+func (h *CreditMemoOps) notifyCreditMemoChanged(pool *pgxpool.Pool) {
+	if h.creditMemoChanged != nil {
+		h.creditMemoChanged(pool)
+	}
 }
 
 // NewCreditMemoOps constructs the handler group; cp resolves the customer's
@@ -263,6 +280,7 @@ func (h *CreditMemoOps) Approve(w http.ResponseWriter, r *http.Request) {
 	if approvalFinalized(cm.StatusCode) {
 		notifyCustomerApproved(r.Context(), h.cp, identityID, cm.Customer.ID, custResCreditMemo, custDisplayCreditMemo, cm.Number, cm.GrandTotal, uuid)
 	}
+	h.notifyCreditMemoChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "creditMemo": cm})
 }
 
@@ -282,6 +300,7 @@ func (h *CreditMemoOps) Update(w http.ResponseWriter, r *http.Request) {
 		creditMemoFail(w, err, "Failed to update credit memo.")
 		return
 	}
+	h.notifyCreditMemoChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "creditMemo": after})
 }
 

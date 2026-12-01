@@ -162,6 +162,10 @@ const (
 	// controller's signature. configure is the one-time base period setup.
 	ResourceAccountingPeriod Resource = "accounting_period"
 
+	// ResourceIntegration governs third-party connections (QuickBooks Online):
+	// read sees connection status, configure connects/disconnects.
+	ResourceIntegration Resource = "integration"
+
 	// ResourceAny is the wildcard resource. Granting it matches every resource;
 	// it is how the seeded super_admin role is expressed as a single row.
 	ResourceAny Resource = "*"
@@ -489,6 +493,9 @@ var catalog = []Permission{
 	{ResourceCompanyProfile, ActionConfigure},
 
 	{ResourceSubscription, ActionRead},
+
+	{ResourceIntegration, ActionRead},
+	{ResourceIntegration, ActionConfigure},
 
 	{ResourceDashboardWidget, ActionRead},
 	{ResourceDashboardWidget, ActionConfigure},

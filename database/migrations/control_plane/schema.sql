@@ -896,3 +896,18 @@ CREATE TABLE IF NOT EXISTS tenant_usage_alerts (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tenant_usage_alerts_live
     ON tenant_usage_alerts(tenant_id, rule_key, metric_key) WHERE status <> 'resolved';
 CREATE INDEX IF NOT EXISTS idx_tenant_usage_alerts_status ON tenant_usage_alerts(status);
+
+-- QUICKBOOKS webhook routing: which tenant owns which QuickBooks company (realm).
+-- Intuit posts every connected company's events to one app-level URL carrying only
+-- the realmId, while qbo_connection lives in each tenant database — so the webhook
+-- has no way to find the right tenant without this index. Written when a tenant
+-- finishes the OAuth handshake and cleared when it disconnects; a webhook for an
+-- unknown realm triggers a one-off rebuild from the tenant databases, which also
+-- covers connections made before this table existed.
+CREATE TABLE IF NOT EXISTS qbo_realm_tenant (
+    realm_id    TEXT        PRIMARY KEY,
+    tenant_id   TEXT        NOT NULL,
+    environment TEXT        NOT NULL DEFAULT '',
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_qbo_realm_tenant_tenant ON qbo_realm_tenant(tenant_id);

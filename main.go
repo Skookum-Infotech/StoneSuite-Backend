@@ -46,6 +46,7 @@ import (
 	"stonesuite-backend/proposedentity"
 	"stonesuite-backend/provisioning"
 	"stonesuite-backend/purchaseorder"
+	"stonesuite-backend/quickbooks"
 	"stonesuite-backend/quote"
 	"stonesuite-backend/recordemail"
 	"stonesuite-backend/salesorder"
@@ -155,6 +156,8 @@ func main() {
 	var ollamaLifecycle *services.OllamaLifecycle
 	// usageRecorder meters per-tenant LLM tokens; flushed on shutdown.
 	var usageRecorder *usage.Recorder
+	// qboAutoSync syncs QuickBooks customers shortly after an approval; stopped at shutdown.
+	var qboAutoSync *quickbooks.AutoSyncTrigger
 	// requestMeter aggregates per-tenant request counts hourly; nil without a control plane.
 	var requestMeter *usage.RequestMeter
 	// aiToggler implements controllers.PlatformToggleListener: it owns the
@@ -388,6 +391,20 @@ func main() {
 	}
 	mux.Handle("GET /api/metrics", metricsHandler)
 
+	// QuickBooks Online (Configuration -> Integrations). Tokens are stored encrypted
+	// with the secret cipher; connecting fails closed without it. Built before the
+	// tenant blocks because both the routes and the automation tick use it.
+	qboService := quickbooks.NewService(quickbooks.NewClient(quickbooks.Config{
+		ClientID:     config.AppConfig.QBOClientID,
+		ClientSecret: config.AppConfig.QBOClientSecret,
+		Environment:  config.AppConfig.QBOEnvironment,
+		RedirectURI:  config.AppConfig.QBORedirectURI,
+		// Empty until the Intuit app's webhook is set up; the route then answers
+		// 503 and QuickBooks changes wait for the next sync.
+		WebhookVerifierToken: config.AppConfig.QBOWebhookVerifierToken,
+	}), cipher)
+	qboAutoSync = quickbooks.NewAutoSyncTrigger(qboService)
+
 	// Multi-tenant routes (the control plane is always configured at this point).
 	if tenantOps != nil {
 		// Internal: date-triggered automation (scheduled vendor payments, ...).
@@ -409,7 +426,7 @@ func main() {
 		// No domain-event consumers are registered yet (ships dark); future
 		// features call domainEvents.Register at boot, before the first tick.
 		domainEvents := domainevent.NewRegistry()
-		automationDeps := automation.Deps{Send: automation.NotifySender{}, LinkURL: controllers.DocLinkURL, Events: domainEvents}
+		automationDeps := automation.Deps{Send: automation.NotifySender{}, LinkURL: controllers.DocLinkURL, Events: domainEvents, QuickBooks: qboService}
 		if cp != nil {
 			automationDeps.Portal = automation.ControlPlanePortalLookup(cp)
 		}
@@ -919,6 +936,40 @@ func main() {
 		mux.Handle("PUT /api/tenant/company-profile/logo", tenantChain(companyProfileOps.UploadLogo))
 		mux.Handle("DELETE /api/tenant/company-profile/logo", tenantChain(companyProfileOps.DeleteLogo))
 
+		qboOps := controllers.NewQuickBooksOps(qboService)
+		if cp != nil && tenantRouter != nil {
+			// Keep the webhook's realm -> tenant index in step with connects and
+			// disconnects, and take Intuit's notifications. The webhook route is
+			// public: Intuit cannot carry a JWT, so the signature over the raw body
+			// is its only gate, and it stays 503 until the verifier token is set.
+			qboOps.WithRealmIndex(cp)
+			qboWebhookOps := controllers.NewQuickBooksWebhookOps(
+				qboService, qboService.WebhookVerifierToken(), cp, tenantRouter.PoolFor)
+			// Its own per-IP bucket, generous enough for Intuit batching a busy
+			// company's changes but still a cap on unsigned traffic, which costs an
+			// HMAC before it is turned away. The path is spelled out rather than
+			// built from the constant so cmd/gen-apidocs can see it.
+			qboWebhookRateLimiter := middleware.NewRateLimiter(shutdownCtx, 5, 60)
+			mux.Handle("POST /api/webhooks/quickbooks", qboWebhookRateLimiter.PerIPFunc(qboWebhookOps.Receive))
+		}
+		mux.Handle("GET /api/tenant/integrations/quickbooks", tenantChain(qboOps.GetStatus))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/connect", tenantChain(qboOps.Connect))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/callback", tenantChain(qboOps.Callback))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/check", tenantChain(qboOps.Check))
+		mux.Handle("GET /api/tenant/integrations/quickbooks/sync-log", tenantChain(qboOps.SyncLog))
+		mux.Handle("GET /api/tenant/integrations/quickbooks/record-status", tenantChain(qboOps.RecordStatus))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/sync-log/clear", tenantChain(qboOps.ClearAttention))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/customers", tenantChain(qboOps.SyncCustomers))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/items", tenantChain(qboOps.SyncItems))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/invoices", tenantChain(qboOps.SyncInvoices))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/payments", tenantChain(qboOps.SyncPayments))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/credit-memos", tenantChain(qboOps.SyncCreditMemos))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/refunds", tenantChain(qboOps.SyncRefunds))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/record", tenantChain(qboOps.SyncRecord))
+		mux.Handle("GET /api/tenant/integrations/quickbooks/accounts", tenantChain(qboOps.MatchedAccounts))
+		mux.Handle("PUT /api/tenant/integrations/quickbooks/auto-sync", tenantChain(qboOps.SetAutoSync))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/disconnect", tenantChain(qboOps.Disconnect))
+
 		// Subscription page usage: the caller's own tenant's R2 bucket size
 		// (measured on demand, see usage.StorageRefresher) and LLM tokens for the
 		// current billing period. Read-only; gated by subscription:read.
@@ -1251,7 +1302,7 @@ func main() {
 		// Portal access is granted separately and explicitly by staff (Portal
 		// Access tab / portalAccessOps below) — approving a CRM record no
 		// longer auto-grants it.
-		crm := controllers.NewCRMOps()
+		crm := controllers.NewCRMOps().WithCustomerChangeHook(qboAutoSync.Trigger)
 		// Reference data for the unified CRM core-field selects (design-agnostic).
 		crmLookups := controllers.NewCRMLookups()
 		mux.Handle("GET /api/tenant/crm/lookups", middleware.ETag(tenantChain(crmLookups.GetLookups)))
@@ -1311,7 +1362,7 @@ func main() {
 		mux.Handle("DELETE /api/tenant/config/approvers/{id}", tenantChain(crmAdminOps.DeleteApprover))
 
 		// Inventory: shared item catalog (Sales Order line items reference it).
-		inv := controllers.NewInventoryOps()
+		inv := controllers.NewInventoryOps().WithItemChangeHook(qboAutoSync.Trigger)
 		mux.Handle("GET /api/tenant/inventory/items", tenantChain(inv.List))
 		mux.Handle("POST /api/tenant/inventory/items/search", tenantChain(inv.Search))
 		mux.Handle("POST /api/tenant/inventory/items", tenantChain(inv.Create))
@@ -1833,7 +1884,7 @@ func main() {
 		mux.Handle("GET /api/tenant/expenses/{uuid}/audit", tenantChain(expOps.Audit))
 
 		// Invoice: dedicated v2 relational module, sibling of sales order.
-		invOps := controllers.NewInvoiceOps(cp)
+		invOps := controllers.NewInvoiceOps(cp).WithInvoiceChangeHook(qboAutoSync.Trigger)
 		mux.Handle("GET /api/tenant/invoices", tenantChain(invOps.List))
 		mux.Handle("POST /api/tenant/invoices/search", tenantChain(invOps.Search))
 		mux.Handle("POST /api/tenant/invoices", tenantChain(invOps.Create))
@@ -1849,7 +1900,7 @@ func main() {
 		// Payment: dedicated v2 relational module, sibling of invoice. Its
 		// payment_application ledger is now the source of truth for invoice AR
 		// balances (spec docs/superpowers/specs/2026-07-13-payments-module-design.md).
-		payOps := controllers.NewPaymentOps(cp)
+		payOps := controllers.NewPaymentOps(cp).WithPaymentChangeHook(qboAutoSync.Trigger)
 		mux.Handle("GET /api/tenant/payments", tenantChain(payOps.List))
 		mux.Handle("POST /api/tenant/payments/search", tenantChain(payOps.Search))
 		mux.Handle("POST /api/tenant/payments", tenantChain(payOps.Create))
@@ -1870,7 +1921,7 @@ func main() {
 		// the non-cash half of an invoice's balance_due — payment_application
 		// remains the cash half (spec
 		// docs/superpowers/specs/2026-07-15-credit-memo-module-design.md).
-		cmOps := controllers.NewCreditMemoOps(cp)
+		cmOps := controllers.NewCreditMemoOps(cp).WithCreditMemoChangeHook(qboAutoSync.Trigger)
 		mux.Handle("GET /api/tenant/credit-memos", tenantChain(cmOps.List))
 		mux.Handle("POST /api/tenant/credit-memos/search", tenantChain(cmOps.Search))
 		mux.Handle("POST /api/tenant/credit-memos", tenantChain(cmOps.Create))
@@ -1892,7 +1943,7 @@ func main() {
 		// unapplied balance via the refund_application ledger, which feeds the
 		// refund-owned payment_refunded_total / credit_memo_refunded_total
 		// rollups (spec docs/superpowers/specs/2026-07-16-refund-module-design.md).
-		rfndOps := controllers.NewRefundOps(cp)
+		rfndOps := controllers.NewRefundOps(cp).WithRefundChangeHook(qboAutoSync.Trigger)
 		mux.Handle("GET /api/tenant/refunds", tenantChain(rfndOps.List))
 		mux.Handle("POST /api/tenant/refunds/search", tenantChain(rfndOps.Search))
 		mux.Handle("POST /api/tenant/refunds", tenantChain(rfndOps.Create))
@@ -2126,6 +2177,9 @@ func main() {
 	}
 	if docExtractWorker != nil {
 		workers = append(workers, namedStopper{"docextract", docExtractWorker})
+	}
+	if qboAutoSync != nil {
+		workers = append(workers, namedStopper{"quickbooks-autosync", qboAutoSync})
 	}
 	stopWorkersConcurrently(workers, workerStopTimeout)
 

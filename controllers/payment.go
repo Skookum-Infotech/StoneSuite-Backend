@@ -22,9 +22,26 @@ import (
 
 type PaymentOps struct {
 	cp *tenancy.ControlPlane
+	// paymentChanged, when set, is told after a payment is created, edited, approved,
+	// applied, unapplied or changes status, so QuickBooks can be brought up to date
+	// (see quickbooks.AutoSyncTrigger). It must return quickly.
+	paymentChanged func(pool *pgxpool.Pool)
 }
 
 func NewPaymentOps(cp *tenancy.ControlPlane) *PaymentOps { return &PaymentOps{cp: cp} }
+
+// WithPaymentChangeHook returns h set to call fn after a payment changes.
+func (h *PaymentOps) WithPaymentChangeHook(fn func(pool *pgxpool.Pool)) *PaymentOps {
+	h.paymentChanged = fn
+	return h
+}
+
+// notifyPaymentChanged calls the payment-change hook, if any.
+func (h *PaymentOps) notifyPaymentChanged(pool *pgxpool.Pool) {
+	if h.paymentChanged != nil {
+		h.paymentChanged(pool)
+	}
+}
 
 func (h *PaymentOps) authPayment(w http.ResponseWriter, r *http.Request, action authz.Action) (*pgxpool.Pool, string, authz.Scope, bool) {
 	payload, err := middleware.GetUserFromContext(r.Context())
@@ -203,6 +220,7 @@ func (h *PaymentOps) Create(w http.ResponseWriter, r *http.Request) {
 		paymentFail(w, err, "Failed to create payment.")
 		return
 	}
+	h.notifyPaymentChanged(pool)
 	writeJSON(w, http.StatusCreated, map[string]any{"success": true, "payment": p})
 }
 
@@ -254,6 +272,7 @@ func (h *PaymentOps) Approve(w http.ResponseWriter, r *http.Request) {
 	if approvalFinalized(p.StatusCode) {
 		notifyCustomerApproved(r.Context(), h.cp, identityID, p.Customer.ID, "payment", "Payment", p.Number, p.Amount, uuid)
 	}
+	h.notifyPaymentChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "payment": p})
 }
 
@@ -273,6 +292,7 @@ func (h *PaymentOps) Update(w http.ResponseWriter, r *http.Request) {
 		paymentFail(w, err, "Failed to update payment.")
 		return
 	}
+	h.notifyPaymentChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "payment": after})
 }
 

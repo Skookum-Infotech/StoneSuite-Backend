@@ -37,22 +37,26 @@ func Update(ctx context.Context, pool *pgxpool.Pool, uuid string, in CreateItemI
 	// to history is the state this update actually replaced rather than a value
 	// a concurrent writer changed in between.
 	var (
-		itemID int
-		before Item
+		itemID         int
+		before         Item
+		beforeAccounts itemAccounts
 	)
 	err = tx.QueryRow(ctx, `
 		SELECT inventory_item_id, inventory_item_sku, inventory_item_name, inventory_item_unit_price,
 		       inventory_item_tracking, inventory_item_thickness_mm, inventory_item_is_active,
 		       inventory_item_track_stock, inventory_item_purchase_unit_price,
 		       inventory_item_dimension_unit, inventory_item_length_mm, inventory_item_width_mm,
-		       inventory_item_thickness_unit
+		       inventory_item_thickness_unit,
+		       inventory_item_income_account_id, inventory_item_expense_account_id,
+		       inventory_item_asset_account_id
 		FROM inventory_item
 		WHERE inventory_item_uuid = $1 AND inventory_item_deleted_at IS NULL
 		FOR UPDATE`, uuid).Scan(
 		&itemID, &before.SKU, &before.Name, &before.UnitPrice,
 		&before.Tracking, &before.ThicknessMM, &before.IsActive, &before.TrackStock,
 		&before.PurchaseUnitPrice, &before.DimensionUnit,
-		&before.LengthMM, &before.WidthMM, &before.ThicknessUnit)
+		&before.LengthMM, &before.WidthMM, &before.ThicknessUnit,
+		&beforeAccounts.Income, &beforeAccounts.Expense, &beforeAccounts.Asset)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
 	}
@@ -98,6 +102,11 @@ func Update(ctx context.Context, pool *pgxpool.Pool, uuid string, in CreateItemI
 		in.ThicknessUnit = before.ThicknessUnit
 	}
 
+	accounts, err := resolveAccounts(ctx, tx, in, beforeAccounts)
+	if err != nil {
+		return err
+	}
+
 	tag, err := tx.Exec(ctx, `
 		UPDATE inventory_item SET
 			inventory_item_sku = $2, inventory_item_name = $3, inventory_item_description = $4,
@@ -114,6 +123,8 @@ func Update(ctx context.Context, pool *pgxpool.Pool, uuid string, in CreateItemI
 			inventory_item_dimension_unit = $21,
 			inventory_item_length_mm = $22, inventory_item_width_mm = $23,
 			inventory_item_thickness_unit = $24,
+			inventory_item_income_account_id = $25, inventory_item_expense_account_id = $26,
+			inventory_item_asset_account_id = $27,
 			inventory_item_record_version = inventory_item_record_version + 1
 		WHERE inventory_item_uuid = $1 AND inventory_item_deleted_at IS NULL`,
 		uuid, in.SKU, in.Name, in.Description, in.UnitID, *in.UnitPrice,
@@ -122,7 +133,8 @@ func Update(ctx context.Context, pool *pgxpool.Pool, uuid string, in CreateItemI
 		nullableIntPtr(in.FinishID), in.ThicknessMM, nullableIntPtr(in.OriginCountryID),
 		in.Barcode, nullableIntPtr(in.DefaultWarehouseID), trackStock,
 		nullableInt(actorEmployeeID), *in.PurchaseUnitPrice, in.DimensionUnit,
-		in.LengthMM, in.WidthMM, in.ThicknessUnit)
+		in.LengthMM, in.WidthMM, in.ThicknessUnit,
+		accounts.Income, accounts.Expense, accounts.Asset)
 	if err != nil {
 		return mapItemWriteErr(err, "update")
 	}

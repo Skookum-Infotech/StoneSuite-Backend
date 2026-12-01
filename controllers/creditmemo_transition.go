@@ -49,6 +49,7 @@ func (h *CreditMemoOps) Transition(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	notifyCustomerStatus(r.Context(), h.cp, identityID, cm.Customer.ID, custResCreditMemo, cm.StatusCode, custDisplayCreditMemo, cm.Number, cm.GrandTotal, id)
+	h.notifyCreditMemoChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "creditMemo": cm})
 }
 
@@ -102,6 +103,7 @@ func (h *CreditMemoOps) Apply(w http.ResponseWriter, r *http.Request) {
 	if cm.StatusCode == creditMemoStatusApplied {
 		notifyCustomerStatus(r.Context(), h.cp, identityID, cm.Customer.ID, custResCreditMemo, creditMemoStatusApplied, custDisplayCreditMemo, cm.Number, req.Amount, id)
 	}
+	h.notifyCreditMemoChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "creditMemo": cm})
 }
 
@@ -129,5 +131,6 @@ func (h *CreditMemoOps) Unapply(w http.ResponseWriter, r *http.Request) {
 		creditMemoFail(w, err, "Failed to unapply credit memo.")
 		return
 	}
+	h.notifyCreditMemoChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "creditMemo": cm})
 }

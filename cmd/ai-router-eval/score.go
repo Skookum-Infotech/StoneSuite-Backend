@@ -138,6 +138,7 @@ func scoreCase(raw string, exp Expect) CaseScore {
 		JSONValid:  valid,
 		TemplateOK: valid && out.Template == exp.Template,
 		SlotsOK:    slotsOK,
+		Confidence: out.Confidence,
 		SlotResult: res,
 	}
 }

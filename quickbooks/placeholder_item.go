@@ -28,14 +28,14 @@ func (s *Service) findItemID(ctx context.Context, pool *pgxpool.Pool, name strin
 	if err != nil {
 		return "", err
 	}
-	for _, raw := range rows {
-		var q qboItem
-		if err := json.Unmarshal(raw, &q); err != nil {
-			return "", fmt.Errorf("quickbooks: decode item: %w", err)
-		}
-		return q.ID, nil
+	if len(rows) == 0 {
+		return "", nil
 	}
-	return "", nil
+	var q qboItem
+	if err := json.Unmarshal(rows[0], &q); err != nil {
+		return "", fmt.Errorf("quickbooks: decode item: %w", err)
+	}
+	return q.ID, nil
 }
 
 // firstAccountID returns the id of the first active QuickBooks account of the given

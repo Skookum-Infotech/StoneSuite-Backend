@@ -4,13 +4,13 @@
 > Regenerate with `go run ./cmd/gen-apidocs`.
 > Narrative and architecture live in [architecture-overview.md](architecture-overview.md).
 
-738 endpoints across 7 surfaces, read from `main.go`.
+740 endpoints across 7 surfaces, read from `main.go`.
 
 ## Auth posture at a glance
 
 | Requires | Endpoints |
 |---|---:|
-| staff token + tenant | 627 |
+| staff token + tenant | 629 |
 | portal token + tenant | 32 |
 | none (rate-limited) | 29 |
 | staff token | 28 |
@@ -412,7 +412,7 @@ Platform-admin operations across tenants.
 | `GET` | `/api/platform/usage/tenants/{tenantId}` | staff token | `platformUsageOps.TenantDetail` |
 | `GET` | `/api/platform/usage/watchlist` | staff token | `platformUsageOps.Watchlist` |
 
-## `tenant` — 626 endpoints
+## `tenant` — 628 endpoints
 
 The staff application. Every route requires a JWT and resolves a tenant database.
 
@@ -782,6 +782,7 @@ The staff application. Every route requires a JWT and resolves a tenant database
 | Method | Path | Requires | Handler |
 |---|---|---|---|
 | `GET` | `/api/tenant/integrations/quickbooks` | staff token + tenant | `qboOps.GetStatus` |
+| `GET` | `/api/tenant/integrations/quickbooks/accounts` | staff token + tenant | `qboOps.MatchedAccounts` |
 | `PUT` | `/api/tenant/integrations/quickbooks/auto-sync` | staff token + tenant | `qboOps.SetAutoSync` |
 | `POST` | `/api/tenant/integrations/quickbooks/callback` | staff token + tenant | `qboOps.Callback` |
 | `POST` | `/api/tenant/integrations/quickbooks/check` | staff token + tenant | `qboOps.Check` |
@@ -795,6 +796,7 @@ The staff application. Every route requires a JWT and resolves a tenant database
 | `POST` | `/api/tenant/integrations/quickbooks/sync/invoices` | staff token + tenant | `qboOps.SyncInvoices` |
 | `POST` | `/api/tenant/integrations/quickbooks/sync/items` | staff token + tenant | `qboOps.SyncItems` |
 | `POST` | `/api/tenant/integrations/quickbooks/sync/payments` | staff token + tenant | `qboOps.SyncPayments` |
+| `POST` | `/api/tenant/integrations/quickbooks/sync/record` | staff token + tenant | `qboOps.SyncRecord` |
 | `POST` | `/api/tenant/integrations/quickbooks/sync/refunds` | staff token + tenant | `qboOps.SyncRefunds` |
 
 ### inventory

@@ -963,6 +963,8 @@ func main() {
 		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/payments", tenantChain(qboOps.SyncPayments))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/credit-memos", tenantChain(qboOps.SyncCreditMemos))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/refunds", tenantChain(qboOps.SyncRefunds))
+		mux.Handle("POST /api/tenant/integrations/quickbooks/sync/record", tenantChain(qboOps.SyncRecord))
+		mux.Handle("GET /api/tenant/integrations/quickbooks/accounts", tenantChain(qboOps.MatchedAccounts))
 		mux.Handle("PUT /api/tenant/integrations/quickbooks/auto-sync", tenantChain(qboOps.SetAutoSync))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/disconnect", tenantChain(qboOps.Disconnect))
 

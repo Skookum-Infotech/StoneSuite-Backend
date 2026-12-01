@@ -82,9 +82,16 @@ func (s *Service) syncItems(ctx context.Context, pool *pgxpool.Pool, only pullTa
 	}
 	started := s.now()
 
-	changed, err := c.fetchChanged(cursor)
-	if err != nil {
-		return c.res, err
+	scope := scopeOf(ctx)
+	if scope.active() {
+		c.only = scope.pull(c.maps)
+		only = c.only
+	}
+	var changed []qboItem
+	if !scope.skipsPull(only) {
+		if changed, err = c.fetchChanged(cursor); err != nil {
+			return c.res, err
+		}
 	}
 	for i := range changed {
 		if err := ctx.Err(); err != nil {
@@ -92,16 +99,18 @@ func (s *Service) syncItems(ctx context.Context, pool *pgxpool.Pool, only pullTa
 		}
 		c.pullOne(&changed[i])
 	}
-	if only.targeted() {
+	if scope.endsAfterPull(only) {
 		return c.res, nil
 	}
 	for _, l := range locals {
 		if err := ctx.Err(); err != nil {
 			return c.res, err
 		}
-		c.pushOne(c.locals[l.UUID])
+		if scope.keeps(l.UUID) {
+			c.pushOne(c.locals[l.UUID])
+		}
 	}
-	if !c.hold {
+	if !c.hold && !scope.leavesCursor() {
 		if err := setCursor(ctx, pool, EntityItem, started.Add(-cursorOverlap)); err != nil {
 			return c.res, err
 		}
@@ -224,11 +233,11 @@ func (c *itemSync) pushOne(l localItem) {
 		return
 	}
 	if lf.IncomeQBOID == "" {
-		c.skip(DirectionPush, l.UUID, "", l.Name, missingIncomeAccountReason(l, accErr))
+		c.skip(DirectionPush, l.UUID, "", l.Name, c.missingIncomeAccountReason(l, accErr))
 		return
 	}
 	if accErr != nil {
-		c.skip(DirectionPush, l.UUID, "", l.Name, unmatchedAccount)
+		c.skip(DirectionPush, l.UUID, "", l.Name, c.acc.unmatchedReason(l))
 		return
 	}
 	found, err := c.findByName(lf.Name)
@@ -244,9 +253,9 @@ func (c *itemSync) pushOne(l localItem) {
 }
 
 // missingIncomeAccountReason explains why an item has no usable income account.
-func missingIncomeAccountReason(l localItem, accErr error) string {
+func (c *itemSync) missingIncomeAccountReason(l localItem, accErr error) string {
 	if accErr != nil && l.IncomeUUID != "" {
-		return unmatchedAccount
+		return c.acc.unmatchedReason(l)
 	}
 	return missingIncomeAccount
 }
@@ -255,7 +264,7 @@ func missingIncomeAccountReason(l localItem, accErr error) string {
 // first: that gives the current SyncToken and type an update needs.
 func (c *itemSync) pushLinked(l localItem, lf ItemFields, m Mapping) {
 	if lf.IncomeQBOID == "" && l.IncomeUUID != "" {
-		c.skip(DirectionPush, l.UUID, m.QBOID, l.Name, unmatchedAccount)
+		c.skip(DirectionPush, l.UUID, m.QBOID, l.Name, c.acc.unmatchedReason(l))
 		return
 	}
 	var resp struct {
@@ -272,7 +281,7 @@ func (c *itemSync) pushLinked(l localItem, lf ItemFields, m Mapping) {
 func (c *itemSync) reconcile(l localItem, q *qboItem, m Mapping, fresh bool) {
 	lf, accErr := l.fields(c.acc)
 	if accErr != nil {
-		c.skip(DirectionPush, l.UUID, q.ID, l.Name, unmatchedAccount)
+		c.skip(DirectionPush, l.UUID, q.ID, l.Name, c.acc.unmatchedReason(l))
 		return
 	}
 	// What QuickBooks lacks (a SKU it dropped, an account it cannot map) is not an edit.

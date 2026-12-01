@@ -38,6 +38,38 @@ func TestAccountMatcherUsesEachQuickBooksAccountOnce(t *testing.T) {
 	assert.Len(t, m.toQBO, 1, "two StoneSuite accounts must not claim one QuickBooks account")
 }
 
+func TestUnmatchedReasonNamesTheAccountQuickBooksLacks(t *testing.T) {
+	m := newAccountMatcher(
+		[]localAccount{
+			{ID: 1, UUID: "inc", Code: "4105", Name: "Maintenance Revenue"},
+			{ID: 2, UUID: "exp", Code: "6502", Name: "Amortization Expense"},
+			{ID: 3, UUID: "ok", Code: "4109", Name: "Sales of Product Income"},
+			{ID: 4, UUID: "plain", Name: "Freight"},
+		},
+		[]qboAccount{{ID: "79", Name: "Sales of Product Income", AcctNum: "4109", Active: true}},
+	)
+	tests := []struct {
+		name string
+		item localItem
+		want []string
+	}{
+		{"both missing", localItem{IncomeUUID: "inc", ExpenseUUID: "exp"}, []string{`income account "Maintenance Revenue" (4105)`, `expense account "Amortization Expense" (6502)`}},
+		{"only the expense", localItem{IncomeUUID: "ok", ExpenseUUID: "exp"}, []string{`expense account "Amortization Expense" (6502)`}},
+		{"an account with no code is named without one", localItem{IncomeUUID: "plain"}, []string{`income account "Freight"`}},
+		{"an account not in the active chart", localItem{IncomeUUID: "gone"}, []string{"income account that is no longer active"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := m.unmatchedReason(tt.item)
+			for _, w := range tt.want {
+				assert.Contains(t, got, w)
+			}
+			assert.Contains(t, got, "no match in QuickBooks")
+		})
+	}
+	assert.Equal(t, unmatchedAccount, m.unmatchedReason(localItem{IncomeUUID: "ok"}), "nothing lacking falls back to the general reason")
+}
+
 func TestLocalItemFields(t *testing.T) {
 	m := newAccountMatcher(
 		[]localAccount{{ID: 1, UUID: "inc", Name: "Sales"}, {ID: 2, UUID: "exp", Name: "COGS"}, {ID: 3, UUID: "lost", Name: "Lost"}},

@@ -100,9 +100,16 @@ func (s *Service) syncCreditMemos(ctx context.Context, pool *pgxpool.Pool, only 
 	}
 	started := s.now()
 
-	changed, err := c.fetchChanged(cursor)
-	if err != nil {
-		return c.res, err
+	scope := scopeOf(ctx)
+	if scope.active() {
+		c.only = scope.pull(c.maps)
+		only = c.only
+	}
+	var changed []qboInvoice
+	if !scope.skipsPull(only) {
+		if changed, err = c.fetchChanged(cursor); err != nil {
+			return c.res, err
+		}
 	}
 	for i := range changed {
 		if err := ctx.Err(); err != nil {
@@ -112,14 +119,19 @@ func (s *Service) syncCreditMemos(ctx context.Context, pool *pgxpool.Pool, only 
 	}
 	// A targeted run stops here: pushing, the cursor and the application
 	// reconciliation all belong to a full run (see pullTarget).
-	if only.targeted() {
+	if scope.endsAfterPull(only) {
 		return c.res, nil
 	}
 	for _, l := range locals {
 		if err := ctx.Err(); err != nil {
 			return c.res, err
 		}
-		c.pushOne(c.locals[l.UUID])
+		if scope.keeps(l.UUID) {
+			c.pushOne(c.locals[l.UUID])
+		}
+	}
+	if scope.leavesCursor() {
+		return c.res, nil // the cursor and the applications are the full run's
 	}
 	if !c.hold {
 		if err := setCursor(ctx, pool, EntityCreditMemo, started.Add(-cursorOverlap)); err != nil {

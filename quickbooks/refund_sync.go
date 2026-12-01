@@ -101,9 +101,16 @@ func (s *Service) syncRefunds(ctx context.Context, pool *pgxpool.Pool, only pull
 	}
 	started := s.now()
 
-	changed, err := c.fetchChanged(cursor)
-	if err != nil {
-		return c.res, err
+	scope := scopeOf(ctx)
+	if scope.active() {
+		c.only = scope.pull(c.maps)
+		only = c.only
+	}
+	var changed []qboRefund
+	if !scope.skipsPull(only) {
+		if changed, err = c.fetchChanged(cursor); err != nil {
+			return c.res, err
+		}
 	}
 	for i := range changed {
 		if err := ctx.Err(); err != nil {
@@ -111,16 +118,18 @@ func (s *Service) syncRefunds(ctx context.Context, pool *pgxpool.Pool, only pull
 		}
 		c.pullOne(&changed[i])
 	}
-	if only.targeted() {
+	if scope.endsAfterPull(only) {
 		return c.res, nil
 	}
 	for _, l := range locals {
 		if err := ctx.Err(); err != nil {
 			return c.res, err
 		}
-		c.pushOne(c.locals[l.UUID])
+		if scope.keeps(l.UUID) {
+			c.pushOne(c.locals[l.UUID])
+		}
 	}
-	if !c.hold {
+	if !c.hold && !scope.leavesCursor() {
 		if err := setCursor(ctx, pool, EntityRefund, started.Add(-cursorOverlap)); err != nil {
 			return c.res, err
 		}

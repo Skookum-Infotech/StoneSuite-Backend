@@ -98,9 +98,16 @@ func (s *Service) syncCustomers(ctx context.Context, pool *pgxpool.Pool, actorId
 	}
 	started := s.now()
 
-	changed, err := c.fetchChanged(cursor)
-	if err != nil {
-		return c.res, err
+	scope := scopeOf(ctx)
+	if scope.active() {
+		c.only = scope.pull(c.maps)
+		only = c.only
+	}
+	var changed []qboCustomer
+	if !scope.skipsPull(only) {
+		if changed, err = c.fetchChanged(cursor); err != nil {
+			return c.res, err
+		}
 	}
 	for i := range changed {
 		if err := ctx.Err(); err != nil {
@@ -108,7 +115,7 @@ func (s *Service) syncCustomers(ctx context.Context, pool *pgxpool.Pool, actorId
 		}
 		c.pullOne(&changed[i])
 	}
-	if only.targeted() {
+	if scope.endsAfterPull(only) {
 		return c.res, nil
 	}
 	sort.SliceStable(locals, func(i, j int) bool { return c.localDepth(locals[i]) < c.localDepth(locals[j]) })
@@ -116,9 +123,11 @@ func (s *Service) syncCustomers(ctx context.Context, pool *pgxpool.Pool, actorId
 		if err := ctx.Err(); err != nil {
 			return c.res, err
 		}
-		c.pushOne(c.locals[l.UUID])
+		if scope.keeps(l.UUID) {
+			c.pushOne(c.locals[l.UUID])
+		}
 	}
-	if !c.hold {
+	if !c.hold && !scope.leavesCursor() {
 		if err := setCursor(ctx, pool, EntityCustomer, started.Add(-cursorOverlap)); err != nil {
 			return c.res, err
 		}

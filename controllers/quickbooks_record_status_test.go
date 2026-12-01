@@ -44,6 +44,22 @@ func TestRecordStatusResourcesCoverEveryRecordEntity(t *testing.T) {
 	assert.Len(t, recordStatusResources, 6)
 }
 
+func TestSyncRecordNeedsASignedInUser(t *testing.T) {
+	h := NewQuickBooksOps(quickbooks.NewService(quickbooks.NewClient(quickbooks.Config{}), nil))
+	r := httptest.NewRequest(http.MethodPost, "/api/tenant/integrations/quickbooks/sync/record", nil)
+	w := httptest.NewRecorder()
+	h.SyncRecord(w, r)
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
+}
+
+func TestMatchedAccountsNeedsASignedInUser(t *testing.T) {
+	h := NewQuickBooksOps(quickbooks.NewService(quickbooks.NewClient(quickbooks.Config{}), nil))
+	r := httptest.NewRequest(http.MethodGet, "/api/tenant/integrations/quickbooks/accounts", nil)
+	w := httptest.NewRecorder()
+	h.MatchedAccounts(w, r)
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
+}
+
 func TestClearAttentionNeedsASignedInUser(t *testing.T) {
 	h := NewQuickBooksOps(quickbooks.NewService(quickbooks.NewClient(quickbooks.Config{}), nil))
 	r := httptest.NewRequest(http.MethodPost, "/api/tenant/integrations/quickbooks/sync-log/clear", nil)

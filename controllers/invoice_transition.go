@@ -31,6 +31,7 @@ func (h *InvoiceOps) Transition(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	notifyCustomerStatus(r.Context(), h.cp, identityID, inv.Customer.ID, custResInvoice, inv.StatusCode, custDisplayInvoice, inv.Number, inv.GrandTotal, id)
+	h.notifyInvoiceChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "invoice": inv})
 }
 
@@ -70,5 +71,6 @@ func (h *InvoiceOps) RecordPayment(w http.ResponseWriter, r *http.Request) {
 	if inv.StatusCode == invoiceStatusPart || inv.StatusCode == invoiceStatusPaid {
 		notifyCustomerStatus(r.Context(), h.cp, identityID, inv.Customer.ID, custResInvoice, inv.StatusCode, custDisplayInvoice, inv.Number, inv.GrandTotal, id)
 	}
+	h.notifyInvoiceChanged(pool) // the quick-pay created a payment too
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "invoice": inv})
 }

@@ -13152,6 +13152,533 @@
         ]
       }
     },
+    "/api/tenant/integrations/quickbooks": {
+      "get": {
+        "operationId": "get_tenant_integrations_quickbooks",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.GetStatus",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/accounts": {
+      "get": {
+        "operationId": "get_tenant_integrations_quickbooks_accounts",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.MatchedAccounts",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/auto-sync": {
+      "put": {
+        "operationId": "put_tenant_integrations_quickbooks_auto_sync",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.SetAutoSync",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/callback": {
+      "post": {
+        "operationId": "post_tenant_integrations_quickbooks_callback",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.Callback",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/check": {
+      "post": {
+        "operationId": "post_tenant_integrations_quickbooks_check",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.Check",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/connect": {
+      "post": {
+        "operationId": "post_tenant_integrations_quickbooks_connect",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.Connect",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/disconnect": {
+      "post": {
+        "operationId": "post_tenant_integrations_quickbooks_disconnect",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.Disconnect",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/record-status": {
+      "get": {
+        "operationId": "get_tenant_integrations_quickbooks_record_status",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.RecordStatus",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/sync-log": {
+      "get": {
+        "operationId": "get_tenant_integrations_quickbooks_sync_log",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.SyncLog",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/sync-log/clear": {
+      "post": {
+        "operationId": "post_tenant_integrations_quickbooks_sync_log_clear",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.ClearAttention",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/sync/credit-memos": {
+      "post": {
+        "operationId": "post_tenant_integrations_quickbooks_sync_credit_memos",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.SyncCreditMemos",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/sync/customers": {
+      "post": {
+        "operationId": "post_tenant_integrations_quickbooks_sync_customers",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.SyncCustomers",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/sync/invoices": {
+      "post": {
+        "operationId": "post_tenant_integrations_quickbooks_sync_invoices",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.SyncInvoices",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/sync/items": {
+      "post": {
+        "operationId": "post_tenant_integrations_quickbooks_sync_items",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.SyncItems",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/sync/payments": {
+      "post": {
+        "operationId": "post_tenant_integrations_quickbooks_sync_payments",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.SyncPayments",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/sync/record": {
+      "post": {
+        "operationId": "post_tenant_integrations_quickbooks_sync_record",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.SyncRecord",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/quickbooks/sync/refunds": {
+      "post": {
+        "operationId": "post_tenant_integrations_quickbooks_sync_refunds",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "qboOps.SyncRefunds",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
     "/api/tenant/inventory/adjustments": {
       "get": {
         "operationId": "get_tenant_inventory_adjustments",
@@ -27294,6 +27821,32 @@
         "summary": "wf.SearchRecords",
         "tags": [
           "tenant"
+        ]
+      }
+    },
+    "/api/webhooks/quickbooks": {
+      "post": {
+        "operationId": "post_webhooks_quickbooks",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "summary": "qboWebhookOps.Receive",
+        "tags": [
+          "system"
         ]
       }
     }

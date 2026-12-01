@@ -63,6 +63,12 @@ type Item struct {
 	// service, delivery or labour charge). Always true for a slab-tracked item.
 	TrackStock bool `json:"trackStock"`
 
+	// Where the item is booked. Any may be unset. IncomeAccount takes sales,
+	// ExpenseAccount purchases and cost of goods, AssetAccount the stock on hand.
+	IncomeAccount  *AccountRef `json:"incomeAccount,omitempty"`
+	ExpenseAccount *AccountRef `json:"expenseAccount,omitempty"`
+	AssetAccount   *AccountRef `json:"assetAccount,omitempty"`
+
 	// Kits are the kits this item is in. Filled by Get only — list and search
 	// rows leave it out, so a catalogue page costs no extra query per row.
 	Kits []KitRef `json:"kits,omitempty"`
@@ -117,6 +123,12 @@ type CreateItemInput struct {
 	// update (an older client must not reset an item to cm by saving) and cm on
 	// create. Otherwise one of mm, cm, in, ft, m.
 	DimensionUnit string `json:"dimensionUnit,omitempty"`
+
+	// IncomeAccountID, ExpenseAccountID and AssetAccountID are chart-of-accounts
+	// uuids. Absent (nil) leaves the account as it is, an empty string clears it.
+	IncomeAccountID  *string `json:"incomeAccountId,omitempty"`
+	ExpenseAccountID *string `json:"expenseAccountId,omitempty"`
+	AssetAccountID   *string `json:"assetAccountId,omitempty"`
 
 	// KitIDs, when present, makes exactly these kits (external uuids) the item's
 	// kits. Absent (nil) leaves its memberships alone — an older client that

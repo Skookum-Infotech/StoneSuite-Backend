@@ -47,6 +47,17 @@ type Config struct {
 	ProvisionAdminDBURL string
 	// Secret encryption: key (base64) used to encrypt tenant DB DSNs / SSO secrets at rest
 	SecretEncryptionKey string
+	// QuickBooks Online (Intuit) app credentials; the integration is off while ID/secret are empty.
+	QBOClientID     string
+	QBOClientSecret string
+	QBOEnvironment  string // sandbox | production
+	// QBORedirectURI must be registered on the Intuit app; defaults to
+	// FRONTEND_URL + /config/integrations/quickbooks/callback.
+	QBORedirectURI string
+	// QBOWebhookVerifierToken is the Intuit app's webhook verifier token, which signs
+	// every notification. While it is empty /api/webhooks/quickbooks answers 503 and
+	// QuickBooks changes are only noticed by the daily sync.
+	QBOWebhookVerifierToken string
 	// SAML configuration (optional; used for SP metadata generation and IdP metadata refresh)
 	SAMLSPEntityID              string        // e.g., https://app.stonesuite.io/saml
 	SAMLRequestTimeout          time.Duration // assertion expiry tolerance (default: 10m)
@@ -290,11 +301,17 @@ func Load() {
 		CookieSameSite:         getEnv("COOKIE_SAME_SITE_MODE", "lax"),
 		InviteExpiryHours:      getEnvInt("INVITE_EXPIRY_HOURS", 24),
 		// Multi-tenant control plane + provisioning
-		ControlPlaneDBURL:   getEnv("CONTROL_PLANE_DB_URL", ""),
-		NeonAPIKey:          getEnv("NEON_API_KEY", ""),
-		NeonProjectID:       getEnv("NEON_PROJECT_ID", ""),
-		ProvisionAdminDBURL: getEnv("PROVISION_ADMIN_DB_URL", ""),
-		SecretEncryptionKey: getEnv("SECRET_ENCRYPTION_KEY", ""),
+		ControlPlaneDBURL:       getEnv("CONTROL_PLANE_DB_URL", ""),
+		NeonAPIKey:              getEnv("NEON_API_KEY", ""),
+		NeonProjectID:           getEnv("NEON_PROJECT_ID", ""),
+		ProvisionAdminDBURL:     getEnv("PROVISION_ADMIN_DB_URL", ""),
+		SecretEncryptionKey:     getEnv("SECRET_ENCRYPTION_KEY", ""),
+		QBOClientID:             getEnv("QBO_CLIENT_ID", ""),
+		QBOClientSecret:         getEnv("QBO_CLIENT_SECRET", ""),
+		QBOEnvironment:          getEnv("QBO_ENVIRONMENT", "sandbox"),
+		QBOWebhookVerifierToken: getEnv("QBO_WEBHOOK_VERIFIER_TOKEN", ""),
+		QBORedirectURI: getEnv("QBO_REDIRECT_URI",
+			strings.TrimRight(getEnv("FRONTEND_URL", "http://localhost:5173"), "/")+"/config/integrations/quickbooks/callback"),
 		// SAML
 		SAMLSPEntityID:              getEnv("SAML_SP_ENTITY_ID", "https://app.stonesuite.io/saml"),
 		SAMLRequestTimeout:          parseDuration(getEnv("SAML_REQUEST_TIMEOUT", "10m")),
@@ -433,6 +450,11 @@ func (c Config) Validate() error {
 		} else if n := len(key); n != 16 && n != 24 && n != 32 {
 			problems = append(problems, fmt.Sprintf("SECRET_ENCRYPTION_KEY decodes to %d bytes, expected 16/24/32 (use: openssl rand -base64 32)", n))
 		}
+	}
+
+	// QuickBooks: optional, but an unknown environment would silently hit the wrong Intuit host.
+	if e := c.QBOEnvironment; e != "" && e != "sandbox" && e != "production" {
+		problems = append(problems, "QBO_ENVIRONMENT must be sandbox or production")
 	}
 
 	// Automation tick secret: optional, but a short one is guessable/brute-forceable.

@@ -20,9 +20,26 @@ import (
 
 type InvoiceOps struct {
 	cp *tenancy.ControlPlane
+	// invoiceChanged, when set, is told after an invoice is edited, approved or changes
+	// status, so QuickBooks can be brought up to date (see quickbooks.AutoSyncTrigger).
+	// It must return quickly.
+	invoiceChanged func(pool *pgxpool.Pool)
 }
 
 func NewInvoiceOps(cp *tenancy.ControlPlane) *InvoiceOps { return &InvoiceOps{cp: cp} }
+
+// WithInvoiceChangeHook returns h set to call fn after an invoice is edited or moves status.
+func (h *InvoiceOps) WithInvoiceChangeHook(fn func(pool *pgxpool.Pool)) *InvoiceOps {
+	h.invoiceChanged = fn
+	return h
+}
+
+// notifyInvoiceChanged calls the invoice-change hook, if any.
+func (h *InvoiceOps) notifyInvoiceChanged(pool *pgxpool.Pool) {
+	if h.invoiceChanged != nil {
+		h.invoiceChanged(pool)
+	}
+}
 
 func (h *InvoiceOps) authInvoice(w http.ResponseWriter, r *http.Request, action authz.Action) (*pgxpool.Pool, string, authz.Scope, bool) {
 	payload, err := middleware.GetUserFromContext(r.Context())
@@ -156,6 +173,7 @@ func (h *InvoiceOps) Approve(w http.ResponseWriter, r *http.Request) {
 	if approvalFinalized(inv.StatusCode) {
 		notifyCustomerApproved(r.Context(), h.cp, identityID, inv.Customer.ID, "invoice", "Invoice", inv.Number, inv.GrandTotal, uuid)
 	}
+	h.notifyInvoiceChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "invoice": inv})
 }
 
@@ -175,6 +193,7 @@ func (h *InvoiceOps) Update(w http.ResponseWriter, r *http.Request) {
 		invoiceFail(w, err, "Failed to update invoice.")
 		return
 	}
+	h.notifyInvoiceChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "invoice": after})
 }
 

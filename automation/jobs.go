@@ -34,9 +34,11 @@ type Deps struct {
 	// Portal finds a customer's portal login, so a customer-facing reminder can also appear in their
 	// in-app feed. nil means customers are reached by email only.
 	Portal PortalLookup
+	// QuickBooks runs the unattended customer sync; nil means QuickBooks is not wired in.
+	QuickBooks QuickBooksSyncer
 }
 
 // DefaultJobs is every date-triggered job the tick endpoint runs.
 func DefaultJobs(d Deps) []Job {
-	return []Job{VendorPaymentDispatch{}, &ARDunning{deps: d}, &ExpiryReminders{deps: d}, &ApprovalReminders{deps: d}, &InstallReminders{deps: d}, &VendorBillReminders{deps: d}, &DailyDigest{deps: d}, &DomainEventDrain{deps: d}, &ProposedActionSweep{}, &AnomalyScan{deps: d}, IdempotencyPrune{}}
+	return []Job{VendorPaymentDispatch{}, &ARDunning{deps: d}, &ExpiryReminders{deps: d}, &ApprovalReminders{deps: d}, &InstallReminders{deps: d}, &VendorBillReminders{deps: d}, &DailyDigest{deps: d}, &DomainEventDrain{deps: d}, &ProposedActionSweep{}, &AnomalyScan{deps: d}, IdempotencyPrune{}, &QuickBooksSync{deps: d}}
 }

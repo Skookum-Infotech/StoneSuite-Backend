@@ -36,6 +36,7 @@ func (h *PaymentOps) Transition(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	notifyCustomerStatus(r.Context(), h.cp, identityID, p.Customer.ID, custResPayment, p.StatusCode, custDisplayPayment, p.Number, p.Amount, id)
+	h.notifyPaymentChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "payment": p})
 }
 
@@ -85,6 +86,7 @@ func (h *PaymentOps) Apply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.notifyPaymentApplied(r, pool, identityID, p, req)
+	h.notifyPaymentChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "payment": p})
 }
 
@@ -129,5 +131,6 @@ func (h *PaymentOps) Unapply(w http.ResponseWriter, r *http.Request) {
 		paymentFail(w, err, "Failed to unapply payment.")
 		return
 	}
+	h.notifyPaymentChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "payment": p})
 }

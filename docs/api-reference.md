@@ -4,15 +4,15 @@
 > Regenerate with `go run ./cmd/gen-apidocs`.
 > Narrative and architecture live in [architecture-overview.md](architecture-overview.md).
 
-722 endpoints across 7 surfaces, read from `main.go`.
+740 endpoints across 7 surfaces, read from `main.go`.
 
 ## Auth posture at a glance
 
 | Requires | Endpoints |
 |---|---:|
-| staff token + tenant | 612 |
+| staff token + tenant | 629 |
 | portal token + tenant | 32 |
-| none (rate-limited) | 28 |
+| none (rate-limited) | 29 |
 | staff token | 28 |
 | none | 17 |
 | portal token | 3 |
@@ -69,8 +69,9 @@ Every endpoint reachable with no credential. Worth re-reading whenever this list
 | `POST` | `/api/portal/auth/reset-password` | rate-limited per IP |
 | `GET` | `/api/portal/auth/reset-password/{token}` | rate-limited per IP |
 | `GET` | `/api/readyz` | no rate limit |
+| `POST` | `/api/webhooks/quickbooks` | rate-limited per IP |
 
-## `system` — 8 endpoints
+## `system` — 9 endpoints
 
 Liveness, readiness and metrics. No credential.
 
@@ -95,6 +96,12 @@ Liveness, readiness and metrics. No credential.
 |---|---|---|---|
 | `POST` | `/api/internal/email/inbound` | none (rate-limited) | `recordEmailOps.Inbound` |
 | `PUT` | `/api/internal/email/inbound/{ref}/attachments/{attachmentId}` | none (rate-limited) | `recordEmailOps.InboundAttachment` |
+
+### quickbooks
+
+| Method | Path | Requires | Handler |
+|---|---|---|---|
+| `POST` | `/api/webhooks/quickbooks` | none (rate-limited) | `qboWebhookOps.Receive` |
 
 ### usage
 
@@ -405,7 +412,7 @@ Platform-admin operations across tenants.
 | `GET` | `/api/platform/usage/tenants/{tenantId}` | staff token | `platformUsageOps.TenantDetail` |
 | `GET` | `/api/platform/usage/watchlist` | staff token | `platformUsageOps.Watchlist` |
 
-## `tenant` — 611 endpoints
+## `tenant` — 628 endpoints
 
 The staff application. Every route requires a JWT and resolves a tenant database.
 
@@ -769,6 +776,28 @@ The staff application. Every route requires a JWT and resolves a tenant database
 | `POST` | `/api/tenant/install-appointments/{uuid}/cancel` | staff token + tenant | `installSched.Cancel` |
 | `POST` | `/api/tenant/install-appointments/{uuid}/complete` | staff token + tenant | `installSched.Complete` |
 | `GET` | `/api/tenant/install-appointments/{uuid}/history` | staff token + tenant | `installSched.History` |
+
+### integrations
+
+| Method | Path | Requires | Handler |
+|---|---|---|---|
+| `GET` | `/api/tenant/integrations/quickbooks` | staff token + tenant | `qboOps.GetStatus` |
+| `GET` | `/api/tenant/integrations/quickbooks/accounts` | staff token + tenant | `qboOps.MatchedAccounts` |
+| `PUT` | `/api/tenant/integrations/quickbooks/auto-sync` | staff token + tenant | `qboOps.SetAutoSync` |
+| `POST` | `/api/tenant/integrations/quickbooks/callback` | staff token + tenant | `qboOps.Callback` |
+| `POST` | `/api/tenant/integrations/quickbooks/check` | staff token + tenant | `qboOps.Check` |
+| `POST` | `/api/tenant/integrations/quickbooks/connect` | staff token + tenant | `qboOps.Connect` |
+| `POST` | `/api/tenant/integrations/quickbooks/disconnect` | staff token + tenant | `qboOps.Disconnect` |
+| `GET` | `/api/tenant/integrations/quickbooks/record-status` | staff token + tenant | `qboOps.RecordStatus` |
+| `GET` | `/api/tenant/integrations/quickbooks/sync-log` | staff token + tenant | `qboOps.SyncLog` |
+| `POST` | `/api/tenant/integrations/quickbooks/sync-log/clear` | staff token + tenant | `qboOps.ClearAttention` |
+| `POST` | `/api/tenant/integrations/quickbooks/sync/credit-memos` | staff token + tenant | `qboOps.SyncCreditMemos` |
+| `POST` | `/api/tenant/integrations/quickbooks/sync/customers` | staff token + tenant | `qboOps.SyncCustomers` |
+| `POST` | `/api/tenant/integrations/quickbooks/sync/invoices` | staff token + tenant | `qboOps.SyncInvoices` |
+| `POST` | `/api/tenant/integrations/quickbooks/sync/items` | staff token + tenant | `qboOps.SyncItems` |
+| `POST` | `/api/tenant/integrations/quickbooks/sync/payments` | staff token + tenant | `qboOps.SyncPayments` |
+| `POST` | `/api/tenant/integrations/quickbooks/sync/record` | staff token + tenant | `qboOps.SyncRecord` |
+| `POST` | `/api/tenant/integrations/quickbooks/sync/refunds` | staff token + tenant | `qboOps.SyncRefunds` |
 
 ### inventory
 

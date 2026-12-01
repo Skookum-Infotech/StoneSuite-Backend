@@ -744,7 +744,8 @@ func (s *relationalStore) UpdateRecord(ctx context.Context, pool *pgxpool.Pool, 
 			return err
 		}
 	}
-	resetTo := editedStatusReset(typeCode, curStatusCode, crmFieldsChanged(beforeCore, c, beforeCustom, merged))
+	fieldsChanged := crmFieldsChanged(beforeCore, c, beforeCustom, merged)
+	resetTo := editedStatusReset(typeCode, curStatusCode, fieldsChanged)
 	sets = append(sets, "customer_crm_status = "+settledStatusSQL(fmt.Sprintf("$%d", len(args)+1)))
 	args = append(args, resetTo)
 
@@ -771,8 +772,10 @@ func (s *relationalStore) UpdateRecord(ctx context.Context, pool *pgxpool.Pool, 
 
 	q := `UPDATE customer SET ` + strings.Join(sets, ", ") + `,
 		customer_updated_at = NOW(),
+		customer_edited_at = CASE WHEN $` + fmt.Sprint(len(args)+1) + `::boolean THEN NOW() ELSE customer_edited_at END,
 		customer_record_version = customer_record_version + 1
 		WHERE customer_uuid = $1 AND customer_deleted_at IS NULL`
+	args = append(args, fieldsChanged)
 	if _, err = tx.Exec(ctx, q, args...); err != nil {
 		return fmt.Errorf("update customer record: %w", err)
 	}

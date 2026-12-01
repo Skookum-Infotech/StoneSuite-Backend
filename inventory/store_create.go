@@ -79,6 +79,11 @@ func createInTx(ctx context.Context, tx pgx.Tx, in CreateItemInput, custom map[s
 		return "", err
 	}
 
+	accounts, err := resolveAccounts(ctx, tx, in, itemAccounts{})
+	if err != nil {
+		return "", err
+	}
+
 	dimensionUnit := in.DimensionUnit
 	if dimensionUnit == "" {
 		dimensionUnit = linedim.DefaultUnit
@@ -91,7 +96,7 @@ func createInTx(ctx context.Context, tx pgx.Tx, in CreateItemInput, custom map[s
 		newUUID string
 		newID   int
 	)
-	err := tx.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		INSERT INTO inventory_item (
 			inventory_item_sku, inventory_item_name, inventory_item_description,
 			inventory_item_unit_id, inventory_item_unit_price, inventory_item_currency_id,
@@ -100,8 +105,9 @@ func createInTx(ctx context.Context, tx pgx.Tx, in CreateItemInput, custom map[s
 			inventory_item_finish_id, inventory_item_thickness_mm, inventory_item_origin_country_id,
 			inventory_item_barcode, inventory_item_default_warehouse_id, inventory_item_track_stock,
 			inventory_item_created_by, inventory_item_purchase_unit_price, inventory_item_dimension_unit,
-			inventory_item_length_mm, inventory_item_width_mm, inventory_item_thickness_unit
-		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
+			inventory_item_length_mm, inventory_item_width_mm, inventory_item_thickness_unit,
+			inventory_item_income_account_id, inventory_item_expense_account_id, inventory_item_asset_account_id
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)
 		RETURNING inventory_item_uuid, inventory_item_id`,
 		in.SKU, in.Name, in.Description, in.UnitID, *in.UnitPrice,
 		nullableIntPtr(in.CurrencyID), nullableIntPtr(in.TaxRateID), custom,
@@ -110,6 +116,7 @@ func createInTx(ctx context.Context, tx pgx.Tx, in CreateItemInput, custom map[s
 		in.Barcode, nullableIntPtr(in.DefaultWarehouseID), in.TrackStock == nil || *in.TrackStock,
 		nullableInt(actorEmployeeID), *in.PurchaseUnitPrice, dimensionUnit,
 		in.LengthMM, in.WidthMM, thicknessUnit,
+		accounts.Income, accounts.Expense, accounts.Asset,
 	).Scan(&newUUID, &newID)
 	if err != nil {
 		return "", mapItemWriteErr(err, "insert")

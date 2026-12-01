@@ -31,10 +31,27 @@ import (
 //	DELETE /api/tenant/inventory/items/{uuid}       — soft delete item
 //
 // Kit routes (inventory_kits.go) live on the same handler group and the same grant.
-type InventoryOps struct{}
+type InventoryOps struct {
+	// itemChanged, when set, is told after an item is created or edited, so QuickBooks
+	// can be brought up to date (see quickbooks.AutoSyncTrigger). It must return quickly.
+	itemChanged func(pool *pgxpool.Pool)
+}
 
 // NewInventoryOps constructs the handler group.
 func NewInventoryOps() *InventoryOps { return &InventoryOps{} }
+
+// WithItemChangeHook returns h set to call fn after an item is created or edited.
+func (h *InventoryOps) WithItemChangeHook(fn func(pool *pgxpool.Pool)) *InventoryOps {
+	h.itemChanged = fn
+	return h
+}
+
+// notifyItemChanged calls the item-change hook, if any.
+func (h *InventoryOps) notifyItemChanged(pool *pgxpool.Pool) {
+	if h.itemChanged != nil {
+		h.itemChanged(pool)
+	}
+}
 
 // authInventory resolves JWT + tenant pool + the inventory_item:<action> RBAC
 // grant. Returns pool, identityID, ok.
@@ -145,6 +162,7 @@ func (h *InventoryOps) Create(w http.ResponseWriter, r *http.Request) {
 		inventoryFail(w, err, "Failed to create item.")
 		return
 	}
+	h.notifyItemChanged(pool)
 	writeJSON(w, http.StatusCreated, map[string]any{"success": true, "item": item})
 }
 
@@ -177,6 +195,7 @@ func (h *InventoryOps) Update(w http.ResponseWriter, r *http.Request) {
 		inventoryFail(w, err, "Failed to update item.")
 		return
 	}
+	h.notifyItemChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "message": "Item updated."})
 }
 

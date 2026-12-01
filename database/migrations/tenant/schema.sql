@@ -10831,3 +10831,110 @@ WHERE record_status_code = 'REIM'
 ALTER TABLE vendor_bill ADD COLUMN IF NOT EXISTS vendor_bill_expense_id INTEGER NULL REFERENCES expense(expense_id);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_vendor_bill_expense ON vendor_bill (vendor_bill_expense_id)
     WHERE vendor_bill_expense_id IS NOT NULL AND vendor_bill_deleted_at IS NULL;
+
+
+-- QUICKBOOKS ONLINE connection (one per tenant). Tokens are AES-GCM ciphertext (secret pkg).
+CREATE TABLE IF NOT EXISTS qbo_connection (
+    id                 SMALLINT    PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    realm_id           TEXT        NOT NULL,
+    company_name       TEXT        NOT NULL DEFAULT '',
+    environment        TEXT        NOT NULL DEFAULT 'sandbox',
+    access_token_enc   TEXT        NOT NULL,
+    refresh_token_enc  TEXT        NOT NULL,
+    access_expires_at  TIMESTAMPTZ NOT NULL,
+    refresh_expires_at TIMESTAMPTZ NOT NULL,
+    connected_by       UUID        REFERENCES users(id) ON DELETE SET NULL,
+    connected_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Single-use OAuth handshake states (sha256 of the state), bound to the user who started it.
+CREATE TABLE IF NOT EXISTS qbo_oauth_state (
+    state_hash TEXT        PRIMARY KEY,
+    user_id    UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TIMESTAMPTZ NOT NULL
+);
+
+
+-- QUICKBOOKS: link between a StoneSuite record and its QBO object (per entity type).
+CREATE TABLE IF NOT EXISTS qbo_entity_map (
+    entity_type    TEXT        NOT NULL,
+    local_id       TEXT        NOT NULL,
+    qbo_id         TEXT        NOT NULL,
+    sync_token     TEXT        NOT NULL DEFAULT '',
+    content_hash   TEXT        NOT NULL DEFAULT '',
+    last_synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (entity_type, local_id),
+    UNIQUE (entity_type, qbo_id)
+);
+
+-- QUICKBOOKS: one row per sync attempt (push/pull/check), shown as recent activity.
+CREATE TABLE IF NOT EXISTS qbo_sync_log (
+    id          BIGSERIAL   PRIMARY KEY,
+    entity_type TEXT        NOT NULL,
+    direction   TEXT        NOT NULL,
+    local_id    TEXT        NOT NULL DEFAULT '',
+    qbo_id      TEXT        NOT NULL DEFAULT '',
+    status      TEXT        NOT NULL,
+    message     TEXT        NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- QUICKBOOKS: per-entity pull cursor (QBO MetaData.LastUpdatedTime already seen).
+CREATE TABLE IF NOT EXISTS qbo_sync_state (
+    entity_type TEXT        PRIMARY KEY,
+    cursor_at   TIMESTAMPTZ NOT NULL,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- QUICKBOOKS: when a customer's CONTENT last changed by a person. customer_updated_at
+-- also moves on a status change (Make Active), which is not an edit, so the QuickBooks
+-- "newest edit wins" rule reads this instead. NULL = never edited since this column
+-- existed; readers fall back to customer_updated_at.
+ALTER TABLE customer ADD COLUMN IF NOT EXISTS customer_edited_at TIMESTAMP NULL;
+
+-- QUICKBOOKS: automatic sync switch. On = the daily automation tick and a customer
+-- approval/status change sync customers with QuickBooks without anyone clicking.
+ALTER TABLE qbo_connection ADD COLUMN IF NOT EXISTS auto_sync BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- ITEM ACCOUNTS: where an item's sales, costs and stock are booked. Income = Revenue /
+-- Other Income, expense = COGS / Operating / Finance, asset = Assets (checked by the app,
+-- see inventory/item_accounts.go). They are what a QuickBooks item needs to be created.
+ALTER TABLE inventory_item ADD COLUMN IF NOT EXISTS
+    inventory_item_income_account_id  INTEGER NULL REFERENCES coa_account(coa_account_id);
+ALTER TABLE inventory_item ADD COLUMN IF NOT EXISTS
+    inventory_item_expense_account_id INTEGER NULL REFERENCES coa_account(coa_account_id);
+ALTER TABLE inventory_item ADD COLUMN IF NOT EXISTS
+    inventory_item_asset_account_id   INTEGER NULL REFERENCES coa_account(coa_account_id);
+
+-- QUICKBOOKS webhook queue. Intuit wants a 200 within seconds and this backend scales
+-- to zero on Fly, so an event is written here first and pulled afterwards: whatever the
+-- request does not drain is picked up by the next automation tick instead of being lost.
+-- The partial unique index coalesces repeated events for the same record into the one
+-- pending row (a record edited five times still costs one pull), and keeps every
+-- processed row for the audit trail.
+CREATE TABLE IF NOT EXISTS qbo_webhook_event (
+    id            BIGSERIAL   PRIMARY KEY,
+    realm_id      TEXT        NOT NULL,
+    entity_type   TEXT        NOT NULL,
+    qbo_id        TEXT        NOT NULL,
+    operation     TEXT        NOT NULL DEFAULT '',
+    last_updated  TIMESTAMPTZ NULL,
+    received_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    processed_at  TIMESTAMPTZ NULL,
+    attempts      INTEGER     NOT NULL DEFAULT 0,
+    last_error    TEXT        NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_qbo_webhook_event_pending
+    ON qbo_webhook_event(entity_type, qbo_id) WHERE processed_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_qbo_webhook_event_pending
+    ON qbo_webhook_event(received_at) WHERE processed_at IS NULL;
+
+-- QUICKBOOKS: the per-record sync badge reads the newest log row that names a record.
+CREATE INDEX IF NOT EXISTS idx_qbo_sync_log_record
+    ON qbo_sync_log(entity_type, local_id, id DESC);
+
+-- QUICKBOOKS: "Clear" on Needs attention. Failed log rows up to this id are hidden from
+-- that list (the log itself is untouched). A problem that happens again writes a newer
+-- row, so it comes back by itself. 0 = nothing cleared.
+ALTER TABLE qbo_connection ADD COLUMN IF NOT EXISTS attention_cleared_through BIGINT NOT NULL DEFAULT 0;

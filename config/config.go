@@ -198,6 +198,11 @@ type Config struct {
 	// default (5m); on the scale-to-zero box a longer value only matters while
 	// the Machine is up anyway.
 	AIKeepAlive string
+	// AIThink is Ollama's "think" flag for chat requests. nil (AI_THINK unset or
+	// invalid) omits it, which is right for non-thinking models like llama3.2.
+	// Thinking models (qwen3, gemma4) need false: their hidden reasoning
+	// otherwise uses up the token cap and answers come back empty or cut off.
+	AIThink *bool
 	// AIConversationRetentionDays deletes assistant conversations idle for
 	// longer than this (0 disables). Chat history can quote record data the
 	// user has since lost access to, so it is not kept forever.
@@ -346,6 +351,7 @@ func Load() {
 		OllamaBaseURL:               getEnv("OLLAMA_BASE_URL", "http://localhost:11434"),
 		AIChatModel:                 getEnv("AI_CHAT_MODEL", "llama3.2:3b"),
 		AIKeepAlive:                 getEnv("AI_KEEP_ALIVE", ""),
+		AIThink:                     getEnvOptionalBool("AI_THINK"),
 		AIConversationRetentionDays: getEnvInt("AI_CONVERSATION_RETENTION_DAYS", 90),
 		// Must match ollama/entrypoint.sh's default pull and ollama/fly.toml —
 		// a default that names a model the box never pulled fails every embed.
@@ -550,6 +556,21 @@ func getEnvBool(key string, defaultValue bool) bool {
 		}
 	}
 	return defaultValue
+}
+
+// getEnvOptionalBool reads a boolean env var (strconv.ParseBool syntax),
+// returning nil when it is unset, empty or invalid so callers can tell "not
+// configured" apart from an explicit false.
+func getEnvOptionalBool(key string) *bool {
+	value, exists := os.LookupEnv(key)
+	if !exists {
+		return nil
+	}
+	b, err := strconv.ParseBool(value)
+	if err != nil {
+		return nil
+	}
+	return &b
 }
 
 // parseDuration parses a duration string, falling back to a 10-minute default when unset or invalid.

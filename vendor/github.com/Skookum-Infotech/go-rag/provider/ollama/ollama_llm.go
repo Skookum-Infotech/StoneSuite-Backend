@@ -40,6 +40,10 @@ type LLMClient struct {
 	// client. Defaulted from DefaultMaxPredictTokens, overridable per call
 	// site (not per request) via WithMaxTokens.
 	maxPredictTokens int
+	// think, when non-nil, is sent as Ollama's "think" flag. nil omits it so
+	// the server default applies (and non-thinking models never see the
+	// field). See WithThink.
+	think *bool
 }
 
 // DefaultMaxPredictTokens bounds how many tokens the model may generate per
@@ -130,6 +134,19 @@ func (c *LLMClient) WithKeepAlive(keepAlive string) *LLMClient {
 	return c
 }
 
+// WithThink sets Ollama's "think" flag on every request from this client.
+// Thinking models (qwen3, gemma4, deepseek-r1) reason by default and that
+// reasoning comes back in a separate field this client never reads, so with
+// thinking on, a capped num_predict is spent on hidden reasoning and the
+// answer arrives empty or cut off mid-JSON. WithThink(false) turns it off,
+// which is what schema-constrained routing and short grounded answers want.
+// Not calling WithThink omits the field entirely, leaving the server default.
+// Like WithKeepAlive, call it once when building the shared client.
+func (c *LLMClient) WithThink(enabled bool) *LLMClient {
+	c.think = &enabled
+	return c
+}
+
 // WithMaxTokens returns a shallow copy of c with its per-call num_predict
 // overridden to n — e.g. rag.WarmUp asking for a 1-token completion so
 // warm-up pays for model load without paying for a full generation. num_ctx
@@ -168,9 +185,11 @@ type ollamaChatReq struct {
 	// Format is Ollama's structured-output constraint: omitted for a plain
 	// Chat call, and a raw JSON Schema for ChatJSON. json.RawMessage so this
 	// package never has to parse or validate the schema it forwards.
-	Format    json.RawMessage   `json:"format,omitempty"`
-	KeepAlive string            `json:"keep_alive,omitempty"`
-	Options   ollamaChatOptions `json:"options"`
+	Format    json.RawMessage `json:"format,omitempty"`
+	KeepAlive string          `json:"keep_alive,omitempty"`
+	// Think is a pointer so "unset" (omitted) differs from an explicit false.
+	Think   *bool             `json:"think,omitempty"`
+	Options ollamaChatOptions `json:"options"`
 }
 
 // ollamaChatResp is both the non-streaming reply and one streamed chunk: the
@@ -229,6 +248,7 @@ func (c *LLMClient) buildRequest(system string, messages []rag.Message, stream b
 		Stream:    stream,
 		Format:    format,
 		KeepAlive: c.keepAlive,
+		Think:     c.think,
 		Options: ollamaChatOptions{
 			NumPredict:  c.maxPredictTokens,
 			NumCtx:      DefaultContextWindow,

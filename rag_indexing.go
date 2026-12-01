@@ -139,8 +139,12 @@ func (c *IndexCoordinator) CatchUpAll(ctx context.Context) {
 
 // newChatClient builds the Ollama chat client every assistant path shares.
 func newChatClient() *ollama.LLMClient {
-	return ollama.NewLLMClient(config.AppConfig.OllamaBaseURL, config.AppConfig.AIChatModel).
+	c := ollama.NewLLMClient(config.AppConfig.OllamaBaseURL, config.AppConfig.AIChatModel).
 		WithKeepAlive(config.AppConfig.AIKeepAlive)
+	if think := config.AppConfig.AIThink; think != nil {
+		c = c.WithThink(*think)
+	}
+	return c
 }
 
 // newMeteredChatClient wraps the shared chat client so every call's tokens are

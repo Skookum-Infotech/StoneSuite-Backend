@@ -127,9 +127,9 @@ func runLive(o options) (Results, error) {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	var client jsonChatter = ollama.NewLLMClient(o.base, o.model).WithKeepAlive(modelKeepAlive)
+	client := ollama.NewLLMClient(o.base, o.model).WithKeepAlive(modelKeepAlive)
 	if o.noThink {
-		client = newNoThinkClient(o.base, o.model, modelKeepAlive)
+		client = client.WithThink(false)
 	}
 	recs := runCases(ctx, client, system, schema, cases)
 	return Results{Model: o.model, Today: o.today, Records: recs, Summary: summarize(recs)}, nil

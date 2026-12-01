@@ -4,7 +4,7 @@
 > Regenerate with `go run ./cmd/gen-apidocs`.
 > Narrative and architecture live in [architecture-overview.md](architecture-overview.md).
 
-735 endpoints across 7 surfaces, read from `main.go`.
+736 endpoints across 7 surfaces, read from `main.go`.
 
 ## Auth posture at a glance
 
@@ -12,7 +12,7 @@
 |---|---:|
 | staff token + tenant | 625 |
 | portal token + tenant | 32 |
-| none (rate-limited) | 28 |
+| none (rate-limited) | 29 |
 | staff token | 28 |
 | none | 17 |
 | portal token | 3 |
@@ -69,8 +69,9 @@ Every endpoint reachable with no credential. Worth re-reading whenever this list
 | `POST` | `/api/portal/auth/reset-password` | rate-limited per IP |
 | `GET` | `/api/portal/auth/reset-password/{token}` | rate-limited per IP |
 | `GET` | `/api/readyz` | no rate limit |
+| `POST` | `/api/webhooks/quickbooks` | rate-limited per IP |
 
-## `system` — 8 endpoints
+## `system` — 9 endpoints
 
 Liveness, readiness and metrics. No credential.
 
@@ -95,6 +96,12 @@ Liveness, readiness and metrics. No credential.
 |---|---|---|---|
 | `POST` | `/api/internal/email/inbound` | none (rate-limited) | `recordEmailOps.Inbound` |
 | `PUT` | `/api/internal/email/inbound/{ref}/attachments/{attachmentId}` | none (rate-limited) | `recordEmailOps.InboundAttachment` |
+
+### quickbooks
+
+| Method | Path | Requires | Handler |
+|---|---|---|---|
+| `POST` | `/api/webhooks/quickbooks` | none (rate-limited) | `qboWebhookOps.Receive` |
 
 ### usage
 

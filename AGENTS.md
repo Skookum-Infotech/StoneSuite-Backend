@@ -284,6 +284,35 @@ machine after the response).
 8. **Install reminders (`install_tomorrow`, job `install_reminders`, `automation/install_*.go`)** go to the **customer**, not the crew. Seeded **enabled** (`enabled_at` stamped), audience `external`, `-1d` cadence relative to `install_appointment.local_start_date`. One delivery per visit, addressed to the sales order's customer (`customer_contact_email`); a customer with several visits the same day gets one email. External rows go through the drain's guards (kill switch, suppressions, weekly/daily caps) on top of the 08:00-18:00 window. A customer who has a portal login (`PortalLookup`, `automation/portal.go`) also gets an in-app copy that opens the sales order; without one it is email only. Candidates are `scheduled` install visits on live, non-`CANC` jobs dated today..today+2 (a missed stage is a catch-up send worded "today"). Skipped at plan time: `no_email`, `do_not_contact`, `customer_deleted`. The renderer re-checks live and drops `cancelled`, `completed`, `voided`, `anchor_changed`, `customer_deleted`, `do_not_contact`, `no_email`, `recipient_changed`. The email never exposes crew or internal ids. The preview endpoint does not support this rule.
 9. **Vendor bill due reminders (`vendor_bill_due`, job `vendor_bill_reminders`, `automation/vendorbill_*.go`)** are seeded **enabled** (`enabled_at` stamped) with a `-3/0`-day cadence relative to `vendor_bill_due_date`. Recipients (`vendorBillRecipients`): the bill's owner when they are an active user with an email, otherwise every live approver of vendor bills (`approvalchain.LiveApproverJoin`); a bill with neither is recorded as skipped (`no_email`). One **internal** delivery per bill x recipient (kill switch + 08:00-18:00 window only), email plus in-app, the in-app copy opens the bill. Candidates are `APPV`/`PART`/`ODUE` bills with a live balance due in [today-2, today+3]; `PINI` is excluded. The renderer re-checks live and drops `voided`, `paid`, `payment_initiated`, `not_payable`, `anchor_changed`, and per recipient `recipient_changed`. The preview endpoint does not support this rule.
 10. **Daily digest (`daily_digest`, job `daily_digest`, `automation/digest_*.go`)** is seeded **enabled** (`enabled_at` stamped) but sends nothing until a user opts in: preferences live in `automation_digest_prefs` (no row = off; `send_hour` 8..17 tenant-local, flags `include_installs` / `include_vendor_bills` / `include_approvals`, `skip_empty`), read/written by the caller only via `GET`/`PUT /api/tenant/automation/digest/me` (self-service: login + tenant, no id in the request) and edited in Account Settings > Notifications. No cadence. One **internal** delivery per opted-in user per tenant-local day, email plus one in-app notification. Sections: installations today..+3 days the user is on the crew of or owns the job for; vendor bills due within 3 days or overdue that the user is responsible for (same owner-else-approvers rule as item 9); pending approvals for `quote`/`estimate`/`sales_order` only (`approvalinbox.CountWith` with a check that denies every other module). Each section also needs the user's read permission on what it reports. The renderer re-reads prefs and content live and drops `digest_off`, `recipient_changed`, `empty`. The preview endpoint does not support this rule.
+### QuickBooks (`quickbooks/` + `POST /api/webhooks/quickbooks`)
+Two-way sync with one QuickBooks Online company per tenant. `Service.AutoSync` runs the
+entities in dependency order — **customers → items → invoices → payments → credit memos →
+refunds** — because a record only syncs once the records it points at are linked. Never add a
+path that syncs one entity out of that order; `pullTarget` is the one exception and it pulls
+only (no push, no cursor move).
+1. **The webhook is the only push from Intuit, and it is public.** Intuit cannot carry a JWT,
+   so `controllers.QuickBooksWebhookOps.Receive` is registered outside `RequireAuth` and the
+   base64 HMAC-SHA256 over the **raw body** (`QBO_WEBHOOK_VERIFIER_TOKEN`) is its only gate.
+   Verify before parsing, and never re-marshal the body first — that breaks the signature.
+   Nothing else is signed, so there is no replay window to check.
+2. **Realm → tenant lives in the control plane** (`qbo_realm_tenant`, `tenancy/qbo_realms.go`).
+   Intuit posts every company's events to one app-level URL naming only the `realmId`, while
+   `qbo_connection` is per tenant database. `QuickBooksOps` writes the index on connect and
+   clears it on disconnect; a webhook for an unknown realm rebuilds it from the tenant
+   databases **at most once per `rebuildCooldown`**, which also covers pre-index connections.
+3. **Record first, pull second** (`qbo_webhook_event`). Intuit wants a prompt 200 and this
+   machine scales to zero, so events are queued, acknowledged, then drained in the same
+   request; the daily tick drains whatever is left (`QuickBooksSync.Run` drains before it
+   syncs). The partial unique index collapses repeat events for one record onto one pending
+   row. A drain that meets `ErrSyncInProgress` leaves everything pending — that run covers it.
+4. **Status codes drive Intuit's retries.** Anything we cannot act on (a realm nobody owns, an
+   entity we do not sync, an unreadable body) is acknowledged with 200; only a failure a retry
+   could fix answers 5xx. A failed *pull* never changes the answer — the queue already has it.
+5. **A targeted pull must not move the pull cursor.** The webhook said nothing about the rest
+   of the window, so the next full sync must still cover it. Re-pulling is free (content hash).
+6. **The UI has one Sync now, not one per entity** (`useQuickBooksSync`). Per-entity buttons
+   produce "…is not in StoneSuite yet (sync invoices first)" skips by running out of order.
+
 ### Record Filter Engine (`query/`)
 The `query` package is the **single, store-agnostic** way to do server-side filtering, sorting, and keyset pagination on records. Both record-list designs (v1 JSONB `workflow.ListRecordsFiltered`, v2 relational `relationalStore.SearchRecords`) route through it. Do not hand-roll record filtering elsewhere.
 1. **Filter ⨯ scope is ANDed, never OR.** The RBAC scope clause and the user filter compose with `AND` — a filter can only narrow the caller's permitted set, never widen it. Keep `workflow/filter_test.go` green.

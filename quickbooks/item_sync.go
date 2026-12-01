@@ -33,6 +33,8 @@ type itemSync struct {
 	res    SyncResult
 	// hold keeps the pull cursor where it was, so a failed pull is retried.
 	hold bool
+	// only narrows the run to named QuickBooks records (see pullTarget).
+	only pullTarget
 }
 
 // SyncItems brings StoneSuite's items and QuickBooks' in step, newest edit winning
@@ -40,6 +42,12 @@ type itemSync struct {
 // StoneSuite keeps the stock). Their income and expense accounts are matched to
 // QuickBooks accounts by account number, then name; accounts are never created.
 func (s *Service) SyncItems(ctx context.Context, pool *pgxpool.Pool) (SyncResult, error) {
+	return s.syncItems(ctx, pool, nil)
+}
+
+// syncItems is SyncItems; a non-empty only narrows it to those QuickBooks items,
+// pushing nothing and leaving the cursor alone (see pullTarget).
+func (s *Service) syncItems(ctx context.Context, pool *pgxpool.Pool, only pullTarget) (SyncResult, error) {
 	st, err := s.Status(ctx, pool)
 	if err != nil {
 		return SyncResult{}, err
@@ -53,7 +61,7 @@ func (s *Service) SyncItems(ctx context.Context, pool *pgxpool.Pool) (SyncResult
 	}
 	defer release()
 
-	c := &itemSync{ctx: ctx, svc: s, pool: pool, done: map[string]bool{}}
+	c := &itemSync{ctx: ctx, svc: s, pool: pool, done: map[string]bool{}, only: only}
 	if c.acc, err = loadAccountMatcher(ctx, s, pool); err != nil {
 		return c.res, err
 	}
@@ -84,6 +92,9 @@ func (s *Service) SyncItems(ctx context.Context, pool *pgxpool.Pool) (SyncResult
 		}
 		c.pullOne(&changed[i])
 	}
+	if only.targeted() {
+		return c.res, nil
+	}
 	for _, l := range locals {
 		if err := ctx.Err(); err != nil {
 			return c.res, err
@@ -101,7 +112,10 @@ func (s *Service) SyncItems(ctx context.Context, pool *pgxpool.Pool) (SyncResult
 // fetchChanged returns the QuickBooks items (active or not) edited since cursor.
 func (c *itemSync) fetchChanged(cursor time.Time) ([]qboItem, error) {
 	q := "select * from Item where Active in (true, false)"
-	if !cursor.IsZero() {
+	switch {
+	case c.only.targeted():
+		q += " and " + c.only.idClause()
+	case !cursor.IsZero():
 		q += " and Metadata.LastUpdatedTime > " + qboQuote(cursor.UTC().Format(qboTimeLayout))
 	}
 	rows, err := c.svc.Query(c.ctx, c.pool, "Item", q+" ORDERBY Id")

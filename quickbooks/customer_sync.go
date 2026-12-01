@@ -50,12 +50,20 @@ type customerSync struct {
 	res    SyncResult
 	// hold keeps the pull cursor where it was, so a failed pull is retried.
 	hold bool
+	// only narrows the run to named QuickBooks records (see pullTarget).
+	only pullTarget
 }
 
 // SyncCustomers brings StoneSuite's customers and QuickBooks' in step, newest
 // edit winning when both changed. Draft customers are left alone. actorIdentityID
 // is recorded as the creator of customers imported from QuickBooks.
 func (s *Service) SyncCustomers(ctx context.Context, pool *pgxpool.Pool, actorIdentityID string) (SyncResult, error) {
+	return s.syncCustomers(ctx, pool, actorIdentityID, nil)
+}
+
+// syncCustomers is SyncCustomers; a non-empty only narrows it to those QuickBooks
+// customers, pushing nothing and leaving the cursor alone (see pullTarget).
+func (s *Service) syncCustomers(ctx context.Context, pool *pgxpool.Pool, actorIdentityID string, only pullTarget) (SyncResult, error) {
 	st, err := s.Status(ctx, pool)
 	if err != nil {
 		return SyncResult{}, err
@@ -69,7 +77,7 @@ func (s *Service) SyncCustomers(ctx context.Context, pool *pgxpool.Pool, actorId
 	}
 	defer release()
 
-	c := &customerSync{ctx: ctx, svc: s, pool: pool, actor: actorIdentityID, done: map[string]bool{}}
+	c := &customerSync{ctx: ctx, svc: s, pool: pool, actor: actorIdentityID, done: map[string]bool{}, only: only}
 	if c.g, err = loadGeo(ctx, pool); err != nil {
 		return c.res, err
 	}
@@ -100,6 +108,9 @@ func (s *Service) SyncCustomers(ctx context.Context, pool *pgxpool.Pool, actorId
 		}
 		c.pullOne(&changed[i])
 	}
+	if only.targeted() {
+		return c.res, nil
+	}
 	sort.SliceStable(locals, func(i, j int) bool { return c.localDepth(locals[i]) < c.localDepth(locals[j]) })
 	for _, l := range locals {
 		if err := ctx.Err(); err != nil {
@@ -119,7 +130,10 @@ func (s *Service) SyncCustomers(ctx context.Context, pool *pgxpool.Pool, actorId
 // cursor, parents before their sub-customers.
 func (c *customerSync) fetchChanged(cursor time.Time) ([]qboCustomer, error) {
 	q := "select * from Customer where Active in (true, false)"
-	if !cursor.IsZero() {
+	switch {
+	case c.only.targeted():
+		q += " and " + c.only.idClause()
+	case !cursor.IsZero():
 		q += " and Metadata.LastUpdatedTime > " + qboQuote(cursor.UTC().Format(qboTimeLayout))
 	}
 	rows, err := c.svc.Query(c.ctx, c.pool, "Customer", q+" ORDERBY Id")

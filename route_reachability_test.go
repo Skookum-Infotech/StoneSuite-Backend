@@ -201,6 +201,14 @@ func TestUnauthenticatedEndpointsArePinned(t *testing.T) {
 		// scheme and secret as the tick; not gated by the automation switch.
 		"POST /api/internal/usage/rollup": true,
 
+		// Machine-only: Intuit's QuickBooks data-change notifications. Intuit cannot
+		// carry a JWT, so the only credential is the base64 HMAC-SHA256 over the raw
+		// body with QBO_WEBHOOK_VERIFIER_TOKEN, checked before the body is parsed or
+		// any tenant database is opened. Nothing in the payload is trusted to name a
+		// tenant: the realm is looked up in the control plane's own index. Per-IP
+		// rate-limited, and 503 while the verifier token is unset.
+		"POST /api/webhooks/quickbooks": true,
+
 		// Machine-only: stonesuite-notify forwarding a customer's reply to an
 		// order email (it receives Resend's email.received webhook and fetches the
 		// mail; this backend never contacts Resend). No JWT; HMAC-signed with

@@ -45,6 +45,10 @@ type Status struct {
 	RefreshExpiresAt *time.Time `json:"refreshExpiresAt,omitempty"`
 	// AutoSync reports whether syncs run on their own (daily tick, on customer approval).
 	AutoSync bool `json:"autoSync"`
+	// Webhooks reports whether this server is set up to receive Intuit's
+	// notifications, so a change made in QuickBooks reaches StoneSuite within
+	// seconds instead of waiting for the next sync.
+	Webhooks bool `json:"webhooks"`
 	// LastSyncedAt is when the last customer sync finished cleanly; nil before the first.
 	LastSyncedAt *time.Time `json:"lastSyncedAt,omitempty"`
 }
@@ -61,6 +65,10 @@ func NewService(client *Client, cipher *secret.Cipher) *Service {
 	return &Service{client: client, cipher: cipher, now: time.Now}
 }
 
+// WebhookVerifierToken is the Intuit app's webhook verifier token, or "" when
+// notifications are not set up on this server.
+func (s *Service) WebhookVerifierToken() string { return s.client.cfg.WebhookVerifierToken }
+
 func hashState(state string) string {
 	sum := sha256.Sum256([]byte(state))
 	return hex.EncodeToString(sum[:])
@@ -68,7 +76,11 @@ func hashState(state string) string {
 
 // Status reports whether the server is configured and whether the tenant is connected.
 func (s *Service) Status(ctx context.Context, pool *pgxpool.Pool) (Status, error) {
-	st := Status{Configured: s.client.cfg.Configured(), Environment: s.client.cfg.Environment}
+	st := Status{
+		Configured:  s.client.cfg.Configured(),
+		Environment: s.client.cfg.Environment,
+		Webhooks:    s.WebhookVerifierToken() != "",
+	}
 	var (
 		connAt, refExp time.Time
 		by             *string

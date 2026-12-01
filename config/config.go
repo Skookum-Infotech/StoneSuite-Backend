@@ -54,6 +54,10 @@ type Config struct {
 	// QBORedirectURI must be registered on the Intuit app; defaults to
 	// FRONTEND_URL + /config/integrations/quickbooks/callback.
 	QBORedirectURI string
+	// QBOWebhookVerifierToken is the Intuit app's webhook verifier token, which signs
+	// every notification. While it is empty /api/webhooks/quickbooks answers 503 and
+	// QuickBooks changes are only noticed by the daily sync.
+	QBOWebhookVerifierToken string
 	// SAML configuration (optional; used for SP metadata generation and IdP metadata refresh)
 	SAMLSPEntityID              string        // e.g., https://app.stonesuite.io/saml
 	SAMLRequestTimeout          time.Duration // assertion expiry tolerance (default: 10m)
@@ -300,7 +304,8 @@ func Load() {
 		QBOClientID:         getEnv("QBO_CLIENT_ID", ""),
 		QBOClientSecret:     getEnv("QBO_CLIENT_SECRET", ""),
 		QBOEnvironment:      getEnv("QBO_ENVIRONMENT", "sandbox"),
-		QBORedirectURI: getEnv("QBO_REDIRECT_URI",
+		QBOWebhookVerifierToken: getEnv("QBO_WEBHOOK_VERIFIER_TOKEN", ""),
+		QBORedirectURI:          getEnv("QBO_REDIRECT_URI",
 			strings.TrimRight(getEnv("FRONTEND_URL", "http://localhost:5173"), "/")+"/config/integrations/quickbooks/callback"),
 		// SAML
 		SAMLSPEntityID:              getEnv("SAML_SP_ENTITY_ID", "https://app.stonesuite.io/saml"),

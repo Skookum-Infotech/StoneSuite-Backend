@@ -39,6 +39,8 @@ type invoiceSync struct {
 	res       SyncResult
 	// hold keeps the pull cursor where it was, so a failed pull is retried.
 	hold bool
+	// only narrows the run to named QuickBooks records (see pullTarget).
+	only pullTarget
 }
 
 // SyncInvoices brings StoneSuite's issued invoices and QuickBooks' in step, newest edit
@@ -46,6 +48,12 @@ type invoiceSync struct {
 // sent once its customer and every item on it are linked. Drafts and invoices still
 // awaiting approval are not sent; sales tax is worked out by QuickBooks.
 func (s *Service) SyncInvoices(ctx context.Context, pool *pgxpool.Pool) (SyncResult, error) {
+	return s.syncInvoices(ctx, pool, nil)
+}
+
+// syncInvoices is SyncInvoices; a non-empty only narrows it to those QuickBooks
+// invoices, pushing nothing and leaving the cursor alone (see pullTarget).
+func (s *Service) syncInvoices(ctx context.Context, pool *pgxpool.Pool, only pullTarget) (SyncResult, error) {
 	st, err := s.Status(ctx, pool)
 	if err != nil {
 		return SyncResult{}, err
@@ -59,7 +67,7 @@ func (s *Service) SyncInvoices(ctx context.Context, pool *pgxpool.Pool) (SyncRes
 	}
 	defer release()
 
-	c := &invoiceSync{ctx: ctx, svc: s, pool: pool, done: map[string]bool{}}
+	c := &invoiceSync{ctx: ctx, svc: s, pool: pool, done: map[string]bool{}, only: only}
 	if c.customers, err = loadMappings(ctx, pool, EntityCustomer); err != nil {
 		return c.res, err
 	}
@@ -93,6 +101,9 @@ func (s *Service) SyncInvoices(ctx context.Context, pool *pgxpool.Pool) (SyncRes
 		}
 		c.pullOne(&changed[i])
 	}
+	if only.targeted() {
+		return c.res, nil
+	}
 	for _, l := range locals {
 		if err := ctx.Err(); err != nil {
 			return c.res, err
@@ -110,7 +121,10 @@ func (s *Service) SyncInvoices(ctx context.Context, pool *pgxpool.Pool) (SyncRes
 // fetchChanged returns the QuickBooks invoices edited since cursor, oldest edit first.
 func (c *invoiceSync) fetchChanged(cursor time.Time) ([]qboInvoice, error) {
 	q := "select * from Invoice"
-	if !cursor.IsZero() {
+	switch {
+	case c.only.targeted():
+		q += " where " + c.only.idClause()
+	case !cursor.IsZero():
 		q += " where Metadata.LastUpdatedTime > " + qboQuote(cursor.UTC().Format(qboTimeLayout))
 	}
 	rows, err := c.svc.Query(c.ctx, c.pool, "Invoice", q+" ORDERBY Id")

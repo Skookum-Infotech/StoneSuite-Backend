@@ -3,6 +3,7 @@ package automation
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -17,6 +18,7 @@ const quickBooksSyncJobName = "quickbooks_sync"
 // tenant that is not connected or has automatic sync switched off.
 type QuickBooksSyncer interface {
 	AutoSync(ctx context.Context, pool *pgxpool.Pool) (quickbooks.SyncResult, error)
+	DrainWebhookEvents(ctx context.Context, pool *pgxpool.Pool) (quickbooks.SyncResult, error)
 }
 
 // QuickBooksSync keeps customers in step with QuickBooks on every tick. It rides
@@ -35,7 +37,23 @@ func (j *QuickBooksSync) Run(ctx context.Context, pool *pgxpool.Pool, _ JobEnv) 
 	if j.deps.QuickBooks == nil {
 		return Result{}, nil
 	}
-	res, err := j.deps.QuickBooks.AutoSync(WithSystemActor(ctx), pool)
+	sysCtx := WithSystemActor(ctx)
+	// Webhook events first: they name exactly what QuickBooks changed, so draining
+	// them is cheaper than the full sync and leaves it less to reconcile. This is
+	// also the backstop for a machine that stopped before its webhook finished.
+	res, err := j.deps.QuickBooks.DrainWebhookEvents(sysCtx, pool)
+	if err != nil {
+		// A stuck queue must not stop the sync that would fix it.
+		slog.WarnContext(ctx, "quickbooks webhook drain failed; continuing with the full sync", "err", err)
+		res = quickbooks.SyncResult{}
+	}
+	full, err := j.deps.QuickBooks.AutoSync(sysCtx, pool)
+	res.Sent += full.Sent
+	res.Received += full.Received
+	res.Imported += full.Imported
+	res.Linked += full.Linked
+	res.Skipped += full.Skipped
+	res.Failed += full.Failed
 	out := Result{Transitioned: res.Sent + res.Received + res.Imported + res.Linked, Skipped: res.Skipped, Failed: res.Failed}
 	if err != nil {
 		return out, fmt.Errorf("quickbooks customer sync: %w", err)

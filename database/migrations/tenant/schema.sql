@@ -10906,3 +10906,26 @@ ALTER TABLE inventory_item ADD COLUMN IF NOT EXISTS
     inventory_item_expense_account_id INTEGER NULL REFERENCES coa_account(coa_account_id);
 ALTER TABLE inventory_item ADD COLUMN IF NOT EXISTS
     inventory_item_asset_account_id   INTEGER NULL REFERENCES coa_account(coa_account_id);
+
+-- QUICKBOOKS webhook queue. Intuit wants a 200 within seconds and this backend scales
+-- to zero on Fly, so an event is written here first and pulled afterwards: whatever the
+-- request does not drain is picked up by the next automation tick instead of being lost.
+-- The partial unique index coalesces repeated events for the same record into the one
+-- pending row (a record edited five times still costs one pull), and keeps every
+-- processed row for the audit trail.
+CREATE TABLE IF NOT EXISTS qbo_webhook_event (
+    id            BIGSERIAL   PRIMARY KEY,
+    realm_id      TEXT        NOT NULL,
+    entity_type   TEXT        NOT NULL,
+    qbo_id        TEXT        NOT NULL,
+    operation     TEXT        NOT NULL DEFAULT '',
+    last_updated  TIMESTAMPTZ NULL,
+    received_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    processed_at  TIMESTAMPTZ NULL,
+    attempts      INTEGER     NOT NULL DEFAULT 0,
+    last_error    TEXT        NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_qbo_webhook_event_pending
+    ON qbo_webhook_event(entity_type, qbo_id) WHERE processed_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_qbo_webhook_event_pending
+    ON qbo_webhook_event(received_at) WHERE processed_at IS NULL;

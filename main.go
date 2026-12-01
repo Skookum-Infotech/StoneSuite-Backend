@@ -392,6 +392,9 @@ func main() {
 		ClientSecret: config.AppConfig.QBOClientSecret,
 		Environment:  config.AppConfig.QBOEnvironment,
 		RedirectURI:  config.AppConfig.QBORedirectURI,
+		// Empty until the Intuit app's webhook is set up; the route then answers
+		// 503 and QuickBooks changes wait for the next sync.
+		WebhookVerifierToken: config.AppConfig.QBOWebhookVerifierToken,
 	}), cipher)
 	qboAutoSync = quickbooks.NewAutoSyncTrigger(qboService)
 
@@ -932,6 +935,21 @@ func main() {
 		mux.Handle("DELETE /api/tenant/company-profile/logo", tenantChain(companyProfileOps.DeleteLogo))
 
 		qboOps := controllers.NewQuickBooksOps(qboService)
+		if cp != nil && tenantRouter != nil {
+			// Keep the webhook's realm -> tenant index in step with connects and
+			// disconnects, and take Intuit's notifications. The webhook route is
+			// public: Intuit cannot carry a JWT, so the signature over the raw body
+			// is its only gate, and it stays 503 until the verifier token is set.
+			qboOps.WithRealmIndex(cp)
+			qboWebhookOps := controllers.NewQuickBooksWebhookOps(
+				qboService, qboService.WebhookVerifierToken(), cp, tenantRouter.PoolFor)
+			// Its own per-IP bucket, generous enough for Intuit batching a busy
+			// company's changes but still a cap on unsigned traffic, which costs an
+			// HMAC before it is turned away. The path is spelled out rather than
+			// built from the constant so cmd/gen-apidocs can see it.
+			qboWebhookRateLimiter := middleware.NewRateLimiter(shutdownCtx, 5, 60)
+			mux.Handle("POST /api/webhooks/quickbooks", qboWebhookRateLimiter.PerIPFunc(qboWebhookOps.Receive))
+		}
 		mux.Handle("GET /api/tenant/integrations/quickbooks", tenantChain(qboOps.GetStatus))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/connect", tenantChain(qboOps.Connect))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/callback", tenantChain(qboOps.Callback))

@@ -55,6 +55,9 @@ type Config struct {
 	ClientSecret string
 	Environment  string // EnvSandbox or EnvProduction
 	RedirectURI  string // must match a redirect URI registered on the Intuit app
+	// WebhookVerifierToken signs Intuit's data-change notifications. Empty means
+	// webhooks are off: QuickBooks changes are then only noticed by a sync.
+	WebhookVerifierToken string
 }
 
 // Configured reports whether the credentials needed to start OAuth are present.

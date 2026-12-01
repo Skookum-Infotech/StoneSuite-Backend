@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -32,11 +33,51 @@ import (
 //	POST /disconnect — revoke and delete the connection (integration:configure)
 type QuickBooksOps struct {
 	svc *quickbooks.Service
+	// realms indexes realm -> tenant for the webhook, which otherwise has no way
+	// to tell whose company Intuit is reporting on. nil leaves the index unwritten,
+	// and the webhook's own rebuild covers it instead.
+	realms qboRealmIndex
+}
+
+// qboRealmIndex is the part of the tenant registry that records which tenant owns
+// which QuickBooks company. tenancy.ControlPlane implements it.
+type qboRealmIndex interface {
+	LinkQBORealm(ctx context.Context, realmID, tenantID, environment string) error
+	UnlinkQBORealmsFor(ctx context.Context, tenantID string) error
 }
 
 // NewQuickBooksOps constructs the handler group.
 func NewQuickBooksOps(svc *quickbooks.Service) *QuickBooksOps {
 	return &QuickBooksOps{svc: svc}
+}
+
+// WithRealmIndex keeps the webhook's realm -> tenant index in step with connects
+// and disconnects, and returns h.
+func (h *QuickBooksOps) WithRealmIndex(realms qboRealmIndex) *QuickBooksOps {
+	h.realms = realms
+	return h
+}
+
+// indexRealm records (or forgets) which tenant owns the connected company. An index
+// write never fails the request it rides on: the connection itself is already
+// stored, and the webhook rebuilds the index when it meets a realm it does not know.
+func (h *QuickBooksOps) indexRealm(r *http.Request, realmID, environment string, connected bool) {
+	if h.realms == nil {
+		return
+	}
+	tenant, err := tenancy.TenantFromContext(r.Context())
+	if err != nil {
+		return
+	}
+	if connected {
+		err = h.realms.LinkQBORealm(r.Context(), realmID, tenant.ID, environment)
+	} else {
+		err = h.realms.UnlinkQBORealmsFor(r.Context(), tenant.ID)
+	}
+	if err != nil {
+		slog.Warn("quickbooks: realm index not updated",
+			"request_id", middleware.RequestIDFromContext(r.Context()), "tenant", tenant.ID, "err", err)
+	}
 }
 
 // authQBO resolves JWT + tenant pool + the integration:<action> grant. It
@@ -155,6 +196,7 @@ func (h *QuickBooksOps) Callback(w http.ResponseWriter, r *http.Request) {
 		qboFail(w, r, err, "Failed to complete the QuickBooks connection.")
 		return
 	}
+	h.indexRealm(r, st.RealmID, st.Environment, true)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "status": st})
 }
 
@@ -208,5 +250,6 @@ func (h *QuickBooksOps) Disconnect(w http.ResponseWriter, r *http.Request) {
 		qboFail(w, r, err, "Failed to disconnect QuickBooks.")
 		return
 	}
+	h.indexRealm(r, "", "", false)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "revoked": revoked})
 }

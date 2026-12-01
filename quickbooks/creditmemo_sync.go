@@ -40,6 +40,8 @@ type creditSync struct {
 	creditItem string
 	// hold keeps the pull cursor where it was, so a failed pull is retried.
 	hold bool
+	// only narrows the run to named QuickBooks records (see pullTarget).
+	only pullTarget
 }
 
 // SyncCreditMemos brings StoneSuite's approved credit memos and QuickBooks' in step, newest
@@ -48,6 +50,12 @@ type creditSync struct {
 // customers, items and invoices. An approved credit memo's lines and amount never change in
 // StoneSuite, so a QuickBooks edit to those is reported, not copied; voids are copied.
 func (s *Service) SyncCreditMemos(ctx context.Context, pool *pgxpool.Pool) (SyncResult, error) {
+	return s.syncCreditMemos(ctx, pool, nil)
+}
+
+// syncCreditMemos is SyncCreditMemos; a non-empty only narrows it to those QuickBooks
+// credit memos, pushing nothing and leaving the cursor alone (see pullTarget).
+func (s *Service) syncCreditMemos(ctx context.Context, pool *pgxpool.Pool, only pullTarget) (SyncResult, error) {
 	st, err := s.Status(ctx, pool)
 	if err != nil {
 		return SyncResult{}, err
@@ -61,7 +69,7 @@ func (s *Service) SyncCreditMemos(ctx context.Context, pool *pgxpool.Pool) (Sync
 	}
 	defer release()
 
-	c := &creditSync{ctx: ctx, svc: s, pool: pool, done: map[string]bool{}}
+	c := &creditSync{ctx: ctx, svc: s, pool: pool, done: map[string]bool{}, only: only}
 	for _, load := range []struct {
 		dst    **mappingIndex
 		entity string
@@ -101,6 +109,11 @@ func (s *Service) SyncCreditMemos(ctx context.Context, pool *pgxpool.Pool) (Sync
 			return c.res, err
 		}
 		c.pullOne(&changed[i])
+	}
+	// A targeted run stops here: pushing, the cursor and the application
+	// reconciliation all belong to a full run (see pullTarget).
+	if only.targeted() {
+		return c.res, nil
 	}
 	for _, l := range locals {
 		if err := ctx.Err(); err != nil {
@@ -143,7 +156,10 @@ func (c *creditSync) ensureCreditItem() (string, error) {
 // fetchChanged returns the QuickBooks credit memos edited since cursor, oldest edit first.
 func (c *creditSync) fetchChanged(cursor time.Time) ([]qboInvoice, error) {
 	q := "select * from CreditMemo"
-	if !cursor.IsZero() {
+	switch {
+	case c.only.targeted():
+		q += " where " + c.only.idClause()
+	case !cursor.IsZero():
 		q += " where Metadata.LastUpdatedTime > " + qboQuote(cursor.UTC().Format(qboTimeLayout))
 	}
 	rows, err := c.svc.Query(c.ctx, c.pool, "CreditMemo", q+" ORDERBY Id")

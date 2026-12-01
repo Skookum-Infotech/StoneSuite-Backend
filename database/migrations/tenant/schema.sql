@@ -10929,3 +10929,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_qbo_webhook_event_pending
     ON qbo_webhook_event(entity_type, qbo_id) WHERE processed_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_qbo_webhook_event_pending
     ON qbo_webhook_event(received_at) WHERE processed_at IS NULL;
+
+-- QUICKBOOKS: the per-record sync badge reads the newest log row that names a record.
+CREATE INDEX IF NOT EXISTS idx_qbo_sync_log_record
+    ON qbo_sync_log(entity_type, local_id, id DESC);

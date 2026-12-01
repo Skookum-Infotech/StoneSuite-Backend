@@ -1,11 +1,14 @@
 package controllers
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 
@@ -108,6 +111,13 @@ func (h *QuickBooksWebhookOps) Receive(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"success": true, "queued": 0})
 		return
 	}
+	if len(events) == 0 && !bytes.Contains(body, []byte("eventNotifications")) {
+		// Intuit is moving webhooks to a CloudEvents payload. A signed body that
+		// is not in the format we read is acknowledged, but say so loudly: this is
+		// the line to look for if events stop arriving after a format change.
+		slog.WarnContext(r.Context(), "quickbooks webhook: payload is not in the eventNotifications format; nothing queued",
+			"bytes", len(body))
+	}
 
 	pools, queued, status := h.queueByRealm(r.Context(), events)
 	if status != http.StatusOK {
@@ -118,7 +128,14 @@ func (h *QuickBooksWebhookOps) Receive(w http.ResponseWriter, r *http.Request) {
 	// before the pulls start. The pulls still run inside the request — a machine
 	// that scales to zero cannot be trusted to finish work begun after it — but
 	// their cost is no longer Intuit's to wait for.
-	writeJSON(w, http.StatusOK, map[string]any{"success": true, "queued": queued})
+	// An explicit Content-Length is what makes the flushed answer a complete
+	// response: without it the body is chunked and the client may wait for the
+	// final chunk, which only goes out when this handler returns.
+	answer, _ := json.Marshal(map[string]any{"success": true, "queued": queued})
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Length", strconv.Itoa(len(answer)))
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(answer)
 	if f, ok := w.(http.Flusher); ok {
 		f.Flush()
 	}

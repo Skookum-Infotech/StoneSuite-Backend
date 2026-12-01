@@ -123,6 +123,28 @@ func TestWebhookRebuildIsRateLimited(t *testing.T) {
 	assert.Equal(t, 2, tenants.listCalls, "the cooldown has passed, so one more rebuild is allowed")
 }
 
+func TestWebhookAnswerIsCompleteWithAContentLength(t *testing.T) {
+	// A flushed body with no Content-Length is chunked, and a client may then wait
+	// for the final chunk, which only goes out when the handler returns. Over a
+	// real server, check the answer declares its own length.
+	h, _ := newTestWebhookOps(t, webhookVerifier)
+	body := `{"eventNotifications":[{"realmId":"nobody","dataChangeEvent":{"entities":[` +
+		`{"name":"Invoice","id":"1","operation":"Update"}]}}]}`
+	srv := httptest.NewServer(http.HandlerFunc(h.Receive))
+	t.Cleanup(srv.Close)
+
+	req, err := http.NewRequest(http.MethodPost, srv.URL, strings.NewReader(body))
+	require.NoError(t, err)
+	req.Header.Set(quickbooks.SignatureHeader, sign(webhookVerifier, body))
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = resp.Body.Close() })
+
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.Positive(t, resp.ContentLength, "an explicit Content-Length, not a chunked body")
+	assert.Empty(t, resp.TransferEncoding)
+}
+
 func TestWebhookAcknowledgesABodyItCannotRead(t *testing.T) {
 	h, _ := newTestWebhookOps(t, webhookVerifier)
 	body := "this is not json"

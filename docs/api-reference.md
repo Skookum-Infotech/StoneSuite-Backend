@@ -4,13 +4,13 @@
 > Regenerate with `go run ./cmd/gen-apidocs`.
 > Narrative and architecture live in [architecture-overview.md](architecture-overview.md).
 
-736 endpoints across 7 surfaces, read from `main.go`.
+737 endpoints across 7 surfaces, read from `main.go`.
 
 ## Auth posture at a glance
 
 | Requires | Endpoints |
 |---|---:|
-| staff token + tenant | 625 |
+| staff token + tenant | 626 |
 | portal token + tenant | 32 |
 | none (rate-limited) | 29 |
 | staff token | 28 |
@@ -412,7 +412,7 @@ Platform-admin operations across tenants.
 | `GET` | `/api/platform/usage/tenants/{tenantId}` | staff token | `platformUsageOps.TenantDetail` |
 | `GET` | `/api/platform/usage/watchlist` | staff token | `platformUsageOps.Watchlist` |
 
-## `tenant` — 624 endpoints
+## `tenant` — 625 endpoints
 
 The staff application. Every route requires a JWT and resolves a tenant database.
 
@@ -787,6 +787,7 @@ The staff application. Every route requires a JWT and resolves a tenant database
 | `POST` | `/api/tenant/integrations/quickbooks/check` | staff token + tenant | `qboOps.Check` |
 | `POST` | `/api/tenant/integrations/quickbooks/connect` | staff token + tenant | `qboOps.Connect` |
 | `POST` | `/api/tenant/integrations/quickbooks/disconnect` | staff token + tenant | `qboOps.Disconnect` |
+| `GET` | `/api/tenant/integrations/quickbooks/record-status` | staff token + tenant | `qboOps.RecordStatus` |
 | `GET` | `/api/tenant/integrations/quickbooks/sync-log` | staff token + tenant | `qboOps.SyncLog` |
 | `POST` | `/api/tenant/integrations/quickbooks/sync/credit-memos` | staff token + tenant | `qboOps.SyncCreditMemos` |
 | `POST` | `/api/tenant/integrations/quickbooks/sync/customers` | staff token + tenant | `qboOps.SyncCustomers` |

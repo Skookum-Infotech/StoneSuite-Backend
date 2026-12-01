@@ -26,11 +26,11 @@ func TestVerifyWebhookSignature(t *testing.T) {
 	good := signWebhook(t, testVerifier, body)
 
 	tests := []struct {
-		name     string
-		token    string
-		body     []byte
-		header   string
-		wantErr  error
+		name    string
+		token   string
+		body    []byte
+		header  string
+		wantErr error
 	}{
 		{name: "a signature Intuit made", token: testVerifier, body: body, header: good},
 		{name: "spaces around the header are tolerated", token: testVerifier, body: body, header: "  " + good + "\n"},

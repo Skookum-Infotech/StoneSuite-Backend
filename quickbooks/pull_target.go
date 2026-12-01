@@ -52,7 +52,9 @@ func (t pullTarget) chunk() []pullTarget {
 // leaves the events pending for the next drain.
 func (s *Service) PullByQBOID(ctx context.Context, pool *pgxpool.Pool, entityType string, ids []string) (SyncResult, error) {
 	run, ok := map[string]func(context.Context, *pgxpool.Pool, pullTarget) (SyncResult, error){
-		EntityCustomer:   func(c context.Context, p *pgxpool.Pool, t pullTarget) (SyncResult, error) { return s.syncCustomers(c, p, "", t) },
+		EntityCustomer: func(c context.Context, p *pgxpool.Pool, t pullTarget) (SyncResult, error) {
+			return s.syncCustomers(c, p, "", t)
+		},
 		EntityItem:       s.syncItems,
 		EntityInvoice:    s.syncInvoices,
 		EntityPayment:    s.syncPayments,

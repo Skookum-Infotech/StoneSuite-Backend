@@ -126,8 +126,8 @@ func (s *Service) DrainWebhookEvents(ctx context.Context, pool *pgxpool.Pool) (S
 	// it come after.
 	SortWebhookEvents(events)
 	var (
-		total SyncResult
-		order []string
+		total  SyncResult
+		order  []string
 		byType = map[string][]string{}
 	)
 	for _, e := range events {

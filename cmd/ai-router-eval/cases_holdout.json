@@ -1,0 +1,568 @@
+[
+  {
+    "id": "ho-01",
+    "category": "list_records",
+    "question": "show me bluestone builders invoices over 8k",
+    "expect": {
+      "template": "list_records",
+      "slots": {
+        "record_type": "invoice",
+        "customer_name": "Bluestone Builders",
+        "amount_min": 8000
+      }
+    }
+  },
+  {
+    "id": "ho-02",
+    "category": "list_records",
+    "question": "pull up vendor bills from Cosentino above $2,500",
+    "expect": {
+      "template": "list_records",
+      "slots": {
+        "record_type": "vendor_bill",
+        "vendor_name": "Cosentino",
+        "amount_min": 2500
+      }
+    }
+  },
+  {
+    "id": "ho-03",
+    "category": "list_records",
+    "question": "which quotes for Pioneer Homes are under 1,500 this month",
+    "expect": {
+      "template": "list_records",
+      "slots": {
+        "record_type": "quote",
+        "customer_name": "Pioneer Homes",
+        "amount_max": 1500,
+        "date_field": "created",
+        "date_from": "2026-11-01",
+        "date_to": "2026-11-29"
+      }
+    }
+  },
+  {
+    "id": "ho-04",
+    "category": "list_records",
+    "question": "list purchase orders to arizona tile that are still open",
+    "expect": {
+      "template": "list_records",
+      "slots": {
+        "record_type": "purchase_order",
+        "vendor_name": "Arizona Tile",
+        "status": "open"
+      }
+    }
+  },
+  {
+    "id": "ho-05",
+    "category": "list_records",
+    "question": "which invoices are late for vista remodeling",
+    "expect": {
+      "template": "list_records",
+      "slots": {
+        "record_type": "invoice",
+        "customer_name": "Vista Remodeling",
+        "overdue": true
+      }
+    }
+  },
+  {
+    "id": "ho-06",
+    "category": "list_records",
+    "question": "show granite depot POs from last week",
+    "expect": {
+      "template": "list_records",
+      "slots": {
+        "record_type": "purchase_order",
+        "vendor_name": "Granite Depot",
+        "date_field": "created",
+        "date_from": "2026-11-16",
+        "date_to": "2026-11-22"
+      }
+    }
+  },
+  {
+    "id": "ho-07",
+    "category": "list_records",
+    "question": "list the fabrication jobs for Vista Remodeling over 10000",
+    "expect": {
+      "template": "list_records",
+      "slots": {
+        "record_type": "fabrication_job",
+        "customer_name": "Vista Remodeling",
+        "amount_min": 10000
+      }
+    }
+  },
+  {
+    "id": "ho-08",
+    "category": "list_records",
+    "question": "any vendor credits from Cascade Cabinets under $300 last quarter",
+    "expect": {
+      "template": "list_records",
+      "slots": {
+        "record_type": "vendor_credit",
+        "vendor_name": "Cascade Cabinets",
+        "amount_max": 300,
+        "date_field": "created",
+        "date_from": "2026-07-01",
+        "date_to": "2026-09-30"
+      }
+    }
+  },
+  {
+    "id": "ho-09",
+    "category": "sum_amount",
+    "question": "total of bluestone builders invoices this year",
+    "expect": {
+      "template": "sum_amount",
+      "slots": {
+        "record_type": "invoice",
+        "customer_name": "Bluestone Builders",
+        "date_field": "created",
+        "date_from": "2026-01-01",
+        "date_to": "2026-11-29"
+      }
+    }
+  },
+  {
+    "id": "ho-10",
+    "category": "sum_amount",
+    "question": "how much outstanding do we owe cosentino on bills",
+    "expect": {
+      "template": "sum_amount",
+      "slots": {
+        "record_type": "vendor_bill",
+        "vendor_name": "Cosentino"
+      }
+    }
+  },
+  {
+    "id": "ho-11",
+    "category": "sum_amount",
+    "question": "value of quotes for Pioneer Homes over $5,000 last month",
+    "expect": {
+      "template": "sum_amount",
+      "slots": {
+        "record_type": "quote",
+        "customer_name": "Pioneer Homes",
+        "amount_min": 5000,
+        "date_field": "created",
+        "date_from": "2026-10-01",
+        "date_to": "2026-10-31"
+      }
+    }
+  },
+  {
+    "id": "ho-12",
+    "category": "sum_amount",
+    "question": "total outstanding invoices due this month",
+    "expect": {
+      "template": "sum_amount",
+      "slots": {
+        "record_type": "invoice",
+        "date_field": "due",
+        "date_from": "2026-11-01",
+        "date_to": "2026-11-30"
+      }
+    }
+  },
+  {
+    "id": "ho-13",
+    "category": "sum_amount",
+    "question": "total of arizona tile purchase orders the last 30 days",
+    "expect": {
+      "template": "sum_amount",
+      "slots": {
+        "record_type": "purchase_order",
+        "vendor_name": "Arizona Tile",
+        "date_field": "created",
+        "date_from": "2026-10-31",
+        "date_to": "2026-11-29"
+      }
+    }
+  },
+  {
+    "id": "ho-14",
+    "category": "count_records",
+    "question": "how many approved sales orders are there",
+    "expect": {
+      "template": "count_records",
+      "slots": {
+        "record_type": "sales_order",
+        "status": "approved"
+      }
+    }
+  },
+  {
+    "id": "ho-15",
+    "category": "count_records",
+    "question": "how many estimates did we make this week",
+    "expect": {
+      "template": "count_records",
+      "slots": {
+        "record_type": "estimate",
+        "date_field": "created",
+        "date_from": "2026-11-23",
+        "date_to": "2026-11-29"
+      }
+    }
+  },
+  {
+    "id": "ho-16",
+    "category": "count_records",
+    "question": "how many leads came in last month",
+    "expect": {
+      "template": "count_records",
+      "slots": {
+        "record_type": "lead",
+        "date_field": "created",
+        "date_from": "2026-10-01",
+        "date_to": "2026-10-31"
+      }
+    }
+  },
+  {
+    "id": "ho-17",
+    "category": "count_records",
+    "question": "how many invoices are past due for granite depot",
+    "expect": {
+      "template": "count_records",
+      "slots": {
+        "record_type": "invoice",
+        "customer_name": "Granite Depot",
+        "overdue": true
+      }
+    }
+  },
+  {
+    "id": "ho-18",
+    "category": "count_records",
+    "question": "number of vendor bills from cascade cabinets due this quarter",
+    "expect": {
+      "template": "count_records",
+      "slots": {
+        "record_type": "vendor_bill",
+        "vendor_name": "Cascade Cabinets",
+        "date_field": "due",
+        "date_from": "2026-10-01",
+        "date_to": "2026-12-31"
+      }
+    }
+  },
+  {
+    "id": "ho-19",
+    "category": "lookup_record",
+    "question": "pull up invoice INV-5518",
+    "expect": {
+      "template": "lookup_record",
+      "slots": {
+        "record_type": "invoice",
+        "number": "INV-5518"
+      }
+    }
+  },
+  {
+    "id": "ho-20",
+    "category": "lookup_record",
+    "question": "open po-20931 for me",
+    "expect": {
+      "template": "lookup_record",
+      "slots": {
+        "record_type": "purchase_order",
+        "number": "PO-20931"
+      }
+    }
+  },
+  {
+    "id": "ho-21",
+    "category": "lookup_record",
+    "question": "find quote qt-3307",
+    "expect": {
+      "template": "lookup_record",
+      "slots": {
+        "record_type": "quote",
+        "number": "QT-3307"
+      }
+    }
+  },
+  {
+    "id": "ho-22",
+    "category": "follow_up",
+    "question": "just the ones from this year",
+    "history": [
+      {
+        "role": "user",
+        "content": "show Bluestone Builders invoices over 8k"
+      },
+      {
+        "role": "assistant",
+        "content": "Found 6 invoices for Bluestone Builders over $8,000."
+      }
+    ],
+    "expect": {
+      "template": "list_records",
+      "slots": {
+        "record_type": "invoice",
+        "customer_name": "Bluestone Builders",
+        "amount_min": 8000,
+        "date_field": "created",
+        "date_from": "2026-01-01",
+        "date_to": "2026-11-29"
+      }
+    }
+  },
+  {
+    "id": "ho-23",
+    "category": "follow_up",
+    "question": "and how many of those are for Pioneer Homes",
+    "history": [
+      {
+        "role": "user",
+        "content": "how many open quotes do we have"
+      },
+      {
+        "role": "assistant",
+        "content": "There are 14 open quotes."
+      }
+    ],
+    "expect": {
+      "template": "count_records",
+      "slots": {
+        "record_type": "quote",
+        "status": "open",
+        "customer_name": "Pioneer Homes"
+      }
+    }
+  },
+  {
+    "id": "ho-24",
+    "category": "follow_up",
+    "question": "make it only the ones over $2,000",
+    "history": [
+      {
+        "role": "user",
+        "content": "show overdue invoices"
+      },
+      {
+        "role": "assistant",
+        "content": "There are 9 overdue invoices."
+      }
+    ],
+    "expect": {
+      "template": "list_records",
+      "slots": {
+        "record_type": "invoice",
+        "overdue": true,
+        "amount_min": 2000
+      }
+    }
+  },
+  {
+    "id": "ho-25",
+    "category": "follow_up",
+    "question": "and what about just the outstanding ones",
+    "history": [
+      {
+        "role": "user",
+        "content": "total of cosentino vendor bills last quarter"
+      },
+      {
+        "role": "assistant",
+        "content": "The total is $41,200."
+      }
+    ],
+    "expect": {
+      "template": "sum_amount",
+      "slots": {
+        "record_type": "vendor_bill",
+        "vendor_name": "Cosentino",
+        "date_field": "created",
+        "date_from": "2026-07-01",
+        "date_to": "2026-09-30"
+      }
+    }
+  },
+  {
+    "id": "ho-26",
+    "category": "follow_up",
+    "question": "only the ones from last month",
+    "history": [
+      {
+        "role": "user",
+        "content": "show the purchase orders for arizona tile"
+      },
+      {
+        "role": "assistant",
+        "content": "Found 4 purchase orders for Arizona Tile."
+      }
+    ],
+    "expect": {
+      "template": "list_records",
+      "slots": {
+        "record_type": "purchase_order",
+        "vendor_name": "Arizona Tile",
+        "date_field": "created",
+        "date_from": "2026-10-01",
+        "date_to": "2026-10-31"
+      }
+    }
+  },
+  {
+    "id": "ho-27",
+    "category": "follow_up",
+    "question": "same for last week",
+    "history": [
+      {
+        "role": "user",
+        "content": "how many estimates did we make this week"
+      },
+      {
+        "role": "assistant",
+        "content": "You made 7 estimates this week."
+      }
+    ],
+    "expect": {
+      "template": "count_records",
+      "slots": {
+        "record_type": "estimate",
+        "date_field": "created",
+        "date_from": "2026-11-16",
+        "date_to": "2026-11-22"
+      }
+    }
+  },
+  {
+    "id": "ho-28",
+    "category": "ar_followup_open_quotes",
+    "question": "which customers owe us money and still have open quotes, 30+ days late",
+    "expect": {
+      "template": "ar_followup_open_quotes",
+      "slots": {
+        "days": 30
+      }
+    }
+  },
+  {
+    "id": "ho-29",
+    "category": "ar_followup_open_quotes",
+    "question": "chase granite depot, they have quotes open and invoices more than 60 days past due",
+    "expect": {
+      "template": "ar_followup_open_quotes",
+      "slots": {
+        "days": 60,
+        "customer_name": "Granite Depot"
+      }
+    }
+  },
+  {
+    "id": "ho-30",
+    "category": "followup_stale_quotes",
+    "question": "quotes that have gone 2 weeks without a response, make follow-ups",
+    "expect": {
+      "template": "followup_stale_quotes",
+      "slots": {
+        "days": 14
+      }
+    }
+  },
+  {
+    "id": "ho-31",
+    "category": "followup_stale_quotes",
+    "question": "sent quotes sitting more than 30 days, draft follow-ups for them",
+    "expect": {
+      "template": "followup_stale_quotes",
+      "slots": {
+        "days": 30
+      }
+    }
+  },
+  {
+    "id": "ho-32",
+    "category": "reorder_low_stock",
+    "question": "reorder quartz slabs that are running low",
+    "expect": {
+      "template": "reorder_low_stock",
+      "slots": {}
+    }
+  },
+  {
+    "id": "ho-33",
+    "category": "reorder_low_stock",
+    "question": "draft POs for low stock items from Cosentino",
+    "expect": {
+      "template": "reorder_low_stock",
+      "slots": {
+        "vendor_name": "Cosentino"
+      }
+    }
+  },
+  {
+    "id": "ho-34",
+    "category": "customer_brief",
+    "question": "give me a summary of Vista Remodeling",
+    "expect": {
+      "template": "customer_brief",
+      "slots": {
+        "customer_name": "Vista Remodeling"
+      }
+    }
+  },
+  {
+    "id": "ho-35",
+    "category": "customer_brief",
+    "question": "brief on Bluestone Builders, their AR and open quotes",
+    "expect": {
+      "template": "customer_brief",
+      "slots": {
+        "customer_name": "Bluestone Builders"
+      }
+    }
+  },
+  {
+    "id": "ho-36",
+    "category": "help",
+    "question": "how do I record a customer payment against an invoice",
+    "expect": {
+      "template": "help",
+      "slots": {}
+    }
+  },
+  {
+    "id": "ho-37",
+    "category": "help",
+    "question": "where can I set up a new vendor?",
+    "expect": {
+      "template": "help",
+      "slots": {}
+    }
+  },
+  {
+    "id": "ho-38",
+    "category": "help",
+    "question": "can I set up approval rules for purchase orders",
+    "expect": {
+      "template": "help",
+      "slots": {}
+    }
+  },
+  {
+    "id": "ho-39",
+    "category": "unsupported",
+    "question": "delete all the Cascade Cabinets invoices from 2024",
+    "expect": {
+      "template": "unsupported",
+      "slots": {}
+    }
+  },
+  {
+    "id": "ho-40",
+    "category": "unsupported",
+    "question": "make marcus an admin so he can approve everything",
+    "expect": {
+      "template": "unsupported",
+      "slots": {}
+    }
+  }
+]

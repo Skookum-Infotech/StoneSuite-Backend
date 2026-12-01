@@ -141,6 +141,15 @@ func (h *AutomationDeliveryOps) List(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusForbidden, "You do not have permission to read automation deliveries.")
 		return
 	}
+	// The log spans every record and recipient in the tenant and is not
+	// narrowed to the caller's own, so an own-scoped grant is not enough.
+	if decision.Scope != authz.ScopeAll {
+		logSecurityEvent(r, "permission_denied",
+			"identity", payload.ID, "resource", string(authz.ResourceAutomation),
+			"action", string(authz.ActionRead), "scope", string(decision.Scope))
+		fail(w, http.StatusForbidden, "Viewing the delivery log requires automation read access to all records.")
+		return
+	}
 	filter, msg := parseDeliveryFilter(r)
 	if msg != "" {
 		fail(w, http.StatusBadRequest, msg)

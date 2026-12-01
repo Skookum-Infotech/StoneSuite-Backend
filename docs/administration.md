@@ -206,6 +206,15 @@ workspace at once without changing any rule; reminders resume when you switch it
 back on. If StoneSuite support has turned automation off for the whole platform,
 a banner says so and rules marked On will start sending once it is turned back on.
 
+## Attachment virus scanning
+
+Where virus scanning is turned on for StoneSuite, every file you attach to a
+record is checked before it is saved. If a file contains malware the upload is
+rejected and nothing from that upload is attached; remove the file and upload
+the others again. If the scanner cannot be reached, the upload is refused with
+a message asking you to try again. Files attached before scanning was turned on
+have not been checked.
+
 ## Dashboard widgets
 
 Configure → Dashboard Widgets controls which widgets each role can see on
@@ -222,7 +231,8 @@ workspace keeps — record and email attachments, imports, your company logo,
 and documents uploaded for Create from document. It is a running total, not
 a monthly figure: it only goes down when files are deleted. It is re-measured
 every few hours when you open the page, so it can lag slightly behind a fresh
-upload. AI tokens count what the StoneSuite Assistant, Create from document,
+upload. AI tokens count what the StoneSuite Assistant (including indexing your
+records so it can search them), Create from document,
 the custom report builder and document import used in the current monthly
 billing period, broken down by feature; the count resets to zero when the
 next period begins, and the page shows that date. Seeing this page needs the

@@ -1,0 +1,25 @@
+# ClamAV daemon that scans record attachments (see malware/ and CLAMAV_ADDR).
+# Private network only: never allocate a public IP for this app. clamd has no
+# authentication.
+app            = "stonesuite-clamav"
+primary_region = "iad"
+
+[build]
+  image = "clamav/clamav:stable"
+
+# Signature databases, kept across restarts so a boot does not re-download them.
+[mounts]
+  source      = "clamav_data"
+  destination = "/var/lib/clamav"
+
+# No [http_service] or [[services]]: the backend reaches clamd directly over
+# Fly's private network at stonesuite-clamav.internal:3310. The Machine stays
+# on, because loading the signatures takes minutes and uploads are refused while
+# clamd is unreachable.
+
+[[vm]]
+  # clamd holds the signature database in memory and briefly needs twice that
+  # while reloading after an update.
+  memory   = "4gb"
+  cpu_kind = "shared"
+  cpus     = 2

@@ -1,0 +1,37 @@
+{
+  "model": "sample-model:1b",
+  "today": "2026-11-29",
+  "records": [
+    {
+      "case": {"id": "c1", "category": "count_records", "question": "how many draft invoices",
+               "expect": {"template": "count_records", "slots": {"record_type": "invoice", "status": "draft"}}},
+      "raw": "{\"template\":\"count_records\",\"confidence\":0.9,\"slots\":{\"record_type\":\"invoice\",\"status\":\"Draft\"}}",
+      "latency_ms": 100, "prompt_tokens": 1000, "completion_tokens": 20, "score": {"json_valid": false, "template_ok": false, "slots_ok": false}
+    },
+    {
+      "case": {"id": "c2", "category": "list_records", "question": "Acme quotes over 5k",
+               "expect": {"template": "list_records", "slots": {"record_type": "quote", "customer_name": "Acme", "amount_min": 5000}}},
+      "raw": "{\"template\":\"list_records\",\"confidence\":0.8,\"slots\":{\"record_type\":\"quote\",\"customer_name\":\"ACME\",\"amount_min\":5000.0}}",
+      "latency_ms": 200, "prompt_tokens": 1000, "completion_tokens": 30, "score": {}
+    },
+    {
+      "case": {"id": "c3", "category": "sum_amount", "question": "total of invoices",
+               "expect": {"template": "sum_amount", "slots": {"record_type": "invoice"}}},
+      "raw": "{\"template\":\"sum_amount\",\"confidence\":0.7,\"slots\":{\"record_type\":\"invoice\",\"overdue\":true}}",
+      "latency_ms": 300, "prompt_tokens": 1000, "completion_tokens": 40, "score": {}
+    },
+    {
+      "case": {"id": "c4", "category": "lookup_record", "question": "show INV-1042",
+               "expect": {"template": "lookup_record", "slots": {"record_type": "invoice", "number": "INV-1042"}}},
+      "raw": "{\"template\":\"list_records\",\"confidence\":0.6,\"slots\":{\"record_type\":\"invoice\"}}",
+      "latency_ms": 400, "prompt_tokens": 1000, "completion_tokens": 50, "score": {}
+    },
+    {
+      "case": {"id": "c5", "category": "help", "question": "how do I convert a quote?",
+               "expect": {"template": "help", "slots": {}}},
+      "raw": "not json at all",
+      "latency_ms": 500, "prompt_tokens": 1000, "completion_tokens": 60, "score": {}
+    }
+  ],
+  "summary": {}
+}

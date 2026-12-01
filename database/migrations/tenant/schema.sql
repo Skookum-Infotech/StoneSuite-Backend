@@ -10933,3 +10933,8 @@ CREATE INDEX IF NOT EXISTS idx_qbo_webhook_event_pending
 -- QUICKBOOKS: the per-record sync badge reads the newest log row that names a record.
 CREATE INDEX IF NOT EXISTS idx_qbo_sync_log_record
     ON qbo_sync_log(entity_type, local_id, id DESC);
+
+-- QUICKBOOKS: "Clear" on Needs attention. Failed log rows up to this id are hidden from
+-- that list (the log itself is untouched). A problem that happens again writes a newer
+-- row, so it comes back by itself. 0 = nothing cleared.
+ALTER TABLE qbo_connection ADD COLUMN IF NOT EXISTS attention_cleared_through BIGINT NOT NULL DEFAULT 0;

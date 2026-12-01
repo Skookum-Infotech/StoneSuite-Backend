@@ -49,7 +49,10 @@ type Status struct {
 	// notifications, so a change made in QuickBooks reaches StoneSuite within
 	// seconds instead of waiting for the next sync.
 	Webhooks bool `json:"webhooks"`
-	// LastSyncedAt is when the last customer sync finished cleanly; nil before the first.
+	// LastSyncedAt is when any entity's pull last finished cleanly; nil before the first.
+	// It reads every entity's cursor, not just customers': a customer cursor stays put
+	// while a customer import is still being held back, which made a company that had
+	// been syncing for hours read "Not synced yet".
 	LastSyncedAt *time.Time `json:"lastSyncedAt,omitempty"`
 }
 
@@ -87,9 +90,9 @@ func (s *Service) Status(ctx context.Context, pool *pgxpool.Pool) (Status, error
 	)
 	err := pool.QueryRow(ctx, `
 		SELECT c.realm_id, c.company_name, c.connected_at, c.refresh_expires_at, u.email, c.auto_sync,
-		       (SELECT s.updated_at FROM qbo_sync_state s WHERE s.entity_type = $1)
+		       (SELECT MAX(s.updated_at) FROM qbo_sync_state s)
 		FROM qbo_connection c LEFT JOIN users u ON u.id = c.connected_by
-		WHERE c.id = 1`, EntityCustomer).Scan(&st.RealmID, &st.CompanyName, &connAt, &refExp, &by, &st.AutoSync, &st.LastSyncedAt)
+		WHERE c.id = 1`).Scan(&st.RealmID, &st.CompanyName, &connAt, &refExp, &by, &st.AutoSync, &st.LastSyncedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return st, nil
 	}

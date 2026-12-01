@@ -29,6 +29,7 @@ import (
 //	POST /callback   — finish OAuth with code/state/realmId (integration:configure)
 //	POST /check      — live CompanyInfo call proving the tokens work (integration:configure)
 //	GET  /sync-log   — recent sync activity (integration:read)
+//	POST /sync-log/clear — hide logged failures from Needs attention (integration:configure)
 //	POST /sync/customers — two-way customer sync, newest edit wins (integration:configure)
 //	POST /disconnect — revoke and delete the connection (integration:configure)
 type QuickBooksOps struct {
@@ -237,6 +238,21 @@ func (h *QuickBooksOps) SyncLog(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "entries": entries})
+}
+
+// ClearAttention POST /api/tenant/integrations/quickbooks/sync-log/clear — hides the
+// failures logged so far from Needs attention (integration:configure). Nothing is
+// deleted; a problem that happens again is a new row and shows up again.
+func (h *QuickBooksOps) ClearAttention(w http.ResponseWriter, r *http.Request) {
+	pool, _, ok := h.authQBO(w, r, authz.ActionConfigure)
+	if !ok {
+		return
+	}
+	if err := quickbooks.ClearAttention(r.Context(), pool); err != nil {
+		qboFail(w, r, err, "Failed to clear QuickBooks problems.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true})
 }
 
 // Disconnect POST /api/tenant/integrations/quickbooks/disconnect

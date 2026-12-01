@@ -52,6 +52,9 @@ type LogEntry struct {
 	Status     string    `json:"status"`
 	Message    string    `json:"message,omitempty"`
 	CreatedAt  time.Time `json:"createdAt"`
+	// Dismissed marks a row an admin cleared from Needs attention. The row is still in
+	// the log and still shows in recent activity.
+	Dismissed bool `json:"dismissed,omitempty"`
 }
 
 // GetMappingByLocal returns the mapping for a StoneSuite record, or ok=false.
@@ -129,8 +132,9 @@ func RecentLog(ctx context.Context, pool *pgxpool.Pool, limit int) ([]LogEntry, 
 	}
 	limit = min(limit, MaxLogLimit)
 	rows, err := pool.Query(ctx, `
-		SELECT id, entity_type, direction, local_id, qbo_id, status, message, created_at
-		FROM qbo_sync_log ORDER BY id DESC LIMIT $1`, limit)
+		SELECT l.id, l.entity_type, l.direction, l.local_id, l.qbo_id, l.status, l.message, l.created_at,
+		       l.id <= COALESCE((SELECT attention_cleared_through FROM qbo_connection WHERE id = 1), 0)
+		FROM qbo_sync_log l ORDER BY l.id DESC LIMIT $1`, limit)
 	if err != nil {
 		return nil, fmt.Errorf("quickbooks: list sync log: %w", err)
 	}
@@ -138,7 +142,7 @@ func RecentLog(ctx context.Context, pool *pgxpool.Pool, limit int) ([]LogEntry, 
 	out := []LogEntry{}
 	for rows.Next() {
 		var e LogEntry
-		if err := rows.Scan(&e.ID, &e.EntityType, &e.Direction, &e.LocalID, &e.QBOID, &e.Status, &e.Message, &e.CreatedAt); err != nil {
+		if err := rows.Scan(&e.ID, &e.EntityType, &e.Direction, &e.LocalID, &e.QBOID, &e.Status, &e.Message, &e.CreatedAt, &e.Dismissed); err != nil {
 			return nil, fmt.Errorf("quickbooks: scan sync log: %w", err)
 		}
 		out = append(out, e)
@@ -147,6 +151,24 @@ func RecentLog(ctx context.Context, pool *pgxpool.Pool, limit int) ([]LogEntry, 
 		return nil, fmt.Errorf("quickbooks: read sync log: %w", err)
 	}
 	return out, nil
+}
+
+// ClearAttention hides every failure logged so far from the Needs attention list. It
+// moves a watermark rather than deleting or flagging rows: the log stays complete, and
+// a problem that happens again is a newer row, so it shows up again on its own.
+// ErrNotConnected when there is no connection to hold the watermark.
+func ClearAttention(ctx context.Context, pool *pgxpool.Pool) error {
+	tag, err := pool.Exec(ctx, `
+		UPDATE qbo_connection
+		SET attention_cleared_through = COALESCE((SELECT MAX(id) FROM qbo_sync_log), 0)
+		WHERE id = 1`)
+	if err != nil {
+		return fmt.Errorf("quickbooks: clear attention: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotConnected
+	}
+	return nil
 }
 
 // Check makes a live CompanyInfo call through the normal token/retry path and

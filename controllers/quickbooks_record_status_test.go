@@ -43,3 +43,11 @@ func TestRecordStatusResourcesCoverEveryRecordEntity(t *testing.T) {
 	}
 	assert.Len(t, recordStatusResources, 6)
 }
+
+func TestClearAttentionNeedsASignedInUser(t *testing.T) {
+	h := NewQuickBooksOps(quickbooks.NewService(quickbooks.NewClient(quickbooks.Config{}), nil))
+	r := httptest.NewRequest(http.MethodPost, "/api/tenant/integrations/quickbooks/sync-log/clear", nil)
+	w := httptest.NewRecorder()
+	h.ClearAttention(w, r)
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
+}

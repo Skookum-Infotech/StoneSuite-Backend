@@ -159,7 +159,7 @@ func knownTemplate(name string) error {
 // airouter's sanitizer unchanged: a slot the template does not allow, an unknown key, a placeholder
 // value or a customer/vendor name on the wrong side would otherwise be silently rewritten.
 func validateExpectSlots(exp Expect) error {
-	raw, err := json.Marshal(probeRoute{Template: exp.Template, Slots: exp.Slots})
+	raw, err := json.Marshal(probeRoute(exp))
 	if err != nil {
 		return fmt.Errorf("marshal expected route: %w", err)
 	}

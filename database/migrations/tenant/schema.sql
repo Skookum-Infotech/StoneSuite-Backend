@@ -10987,3 +10987,5 @@ CREATE TABLE IF NOT EXISTS hs_sync_log (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_hs_sync_log_record ON hs_sync_log(local_id, id DESC);
+-- HUBSPOT: push leads, prospects and customers automatically shortly after they change (on by default).
+ALTER TABLE hs_connection ADD COLUMN IF NOT EXISTS auto_sync BOOLEAN NOT NULL DEFAULT TRUE;

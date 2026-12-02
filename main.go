@@ -159,6 +159,9 @@ func main() {
 	var usageRecorder *usage.Recorder
 	// qboAutoSync syncs QuickBooks customers shortly after an approval; stopped at shutdown.
 	var qboAutoSync *quickbooks.AutoSyncTrigger
+	// hsAutoSync pushes leads, prospects and customers to HubSpot shortly after they
+	// change; stopped at shutdown.
+	var hsAutoSync *hubspot.AutoSyncTrigger
 	// requestMeter aggregates per-tenant request counts hourly; nil without a control plane.
 	var requestMeter *usage.RequestMeter
 	// aiToggler implements controllers.PlatformToggleListener: it owns the
@@ -413,6 +416,7 @@ func main() {
 		ClientSecret: config.AppConfig.HubSpotClientSecret,
 		RedirectURI:  config.AppConfig.HubSpotRedirectURI,
 	}), cipher)
+	hsAutoSync = hubspot.NewAutoSyncTrigger(hubspotService)
 
 	// Multi-tenant routes (the control plane is always configured at this point).
 	if tenantOps != nil {
@@ -988,6 +992,7 @@ func main() {
 		mux.Handle("POST /api/tenant/integrations/hubspot/sync", tenantChain(hubspotOps.Sync))
 		mux.Handle("POST /api/tenant/integrations/hubspot/sync/record", tenantChain(hubspotOps.SyncRecord))
 		mux.Handle("GET /api/tenant/integrations/hubspot/log", tenantChain(hubspotOps.Log))
+		mux.Handle("PUT /api/tenant/integrations/hubspot/auto-sync", tenantChain(hubspotOps.SetAutoSync))
 
 		// Subscription page usage: the caller's own tenant's R2 bucket size
 		// (measured on demand, see usage.StorageRefresher) and LLM tokens for the
@@ -1321,7 +1326,9 @@ func main() {
 		// Portal access is granted separately and explicitly by staff (Portal
 		// Access tab / portalAccessOps below) — approving a CRM record no
 		// longer auto-grants it.
-		crm := controllers.NewCRMOps().WithCustomerChangeHook(qboAutoSync.Trigger)
+		crm := controllers.NewCRMOps().
+			WithCustomerChangeHook(qboAutoSync.Trigger).
+			WithRecordChangeHook(hsAutoSync.Trigger)
 		// Reference data for the unified CRM core-field selects (design-agnostic).
 		crmLookups := controllers.NewCRMLookups()
 		mux.Handle("GET /api/tenant/crm/lookups", middleware.ETag(tenantChain(crmLookups.GetLookups)))
@@ -2199,6 +2206,9 @@ func main() {
 	}
 	if qboAutoSync != nil {
 		workers = append(workers, namedStopper{"quickbooks-autosync", qboAutoSync})
+	}
+	if hsAutoSync != nil {
+		workers = append(workers, namedStopper{"hubspot-autosync", hsAutoSync})
 	}
 	stopWorkersConcurrently(workers, workerStopTimeout)
 

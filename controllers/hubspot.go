@@ -30,6 +30,7 @@ import (
 //	POST /sync       — push changed leads/prospects/customers (integration:configure)
 //	POST /sync/record — push one record now (integration:configure)
 //	GET  /log        — recent sync activity (integration:read)
+//	PUT  /auto-sync  — switch automatic pushing on or off (integration:configure)
 type HubSpotOps struct {
 	svc *hubspot.Service
 }
@@ -92,6 +93,8 @@ func hubspotFail(w http.ResponseWriter, r *http.Request, err error, serverMsg st
 		fail(w, http.StatusNotFound, "HubSpot is not connected.")
 	case errors.Is(err, hubspot.ErrReauthRequired):
 		fail(w, http.StatusConflict, "The HubSpot connection has expired. Disconnect and connect again.")
+	case errors.Is(err, hubspot.ErrSyncInProgress):
+		fail(w, http.StatusConflict, "A HubSpot sync is already running. Try again in a moment.")
 	default:
 		slog.Error("hubspot request failed",
 			"request_id", middleware.RequestIDFromContext(r.Context()), "err", err)

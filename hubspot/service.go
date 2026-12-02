@@ -48,6 +48,9 @@ type Status struct {
 	ConnectedAt *time.Time `json:"connectedAt,omitempty"`
 	ConnectedBy string     `json:"connectedBy,omitempty"`
 
+	// AutoSync pushes leads, prospects and customers shortly after they change.
+	AutoSync bool `json:"autoSync"`
+
 	// MissingScopes are scopes StoneSuite now asks for that this connection was
 	// not granted (it was made before they were added); reconnecting grants them.
 	MissingScopes []string `json:"missingScopes,omitempty"`
@@ -102,9 +105,9 @@ func (s *Service) Status(ctx context.Context, pool *pgxpool.Pool) (Status, error
 		by     *string
 	)
 	err := pool.QueryRow(ctx, `
-		SELECT c.hub_id, c.hub_domain, c.scopes, c.connected_at, u.email
+		SELECT c.hub_id, c.hub_domain, c.scopes, c.connected_at, u.email, c.auto_sync
 		FROM hs_connection c LEFT JOIN users u ON u.id = c.connected_by
-		WHERE c.id = 1`).Scan(&st.HubID, &st.HubDomain, &scopes, &connAt, &by)
+		WHERE c.id = 1`).Scan(&st.HubID, &st.HubDomain, &scopes, &connAt, &by, &st.AutoSync)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return st, nil
 	}

@@ -50,6 +50,38 @@ func (h *HubSpotOps) Sync(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "result": res})
 }
 
+type hubspotAutoSyncRequest struct {
+	Enabled *bool `json:"enabled"`
+}
+
+// SetAutoSync PUT /api/tenant/integrations/hubspot/auto-sync  body {"enabled":bool}
+// (integration:configure). Switches automatic pushing on or off and answers with
+// the refreshed connection status.
+func (h *HubSpotOps) SetAutoSync(w http.ResponseWriter, r *http.Request) {
+	pool, _, ok := h.authHubSpot(w, r, authz.ActionConfigure)
+	if !ok {
+		return
+	}
+	var req hubspotAutoSyncRequest
+	if _, ok := readJSONBody(w, r, &req); !ok {
+		return
+	}
+	if req.Enabled == nil {
+		fail(w, http.StatusBadRequest, "enabled is required.")
+		return
+	}
+	if err := h.svc.SetAutoSync(r.Context(), pool, *req.Enabled); err != nil {
+		hubspotFail(w, r, err, "Failed to change automatic HubSpot sync.")
+		return
+	}
+	st, err := h.svc.Status(r.Context(), pool)
+	if err != nil {
+		hubspotFail(w, r, err, "Failed to load HubSpot status.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "status": st})
+}
+
 type hubspotRecordSyncRequest struct {
 	ID string `json:"id"`
 }

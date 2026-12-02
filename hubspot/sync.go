@@ -66,6 +66,11 @@ func (s *Service) prepare(ctx context.Context, pool *pgxpool.Pool) (*api, bool, 
 // (at most MaxPushPerRun). One record failing does not stop the run: it is
 // counted and written to the log.
 func (s *Service) SyncAll(ctx context.Context, pool *pgxpool.Pool) (SyncResult, error) {
+	release, err := lockSync(ctx, pool)
+	if err != nil {
+		return SyncResult{}, err
+	}
+	defer release()
 	a, custom, err := s.prepare(ctx, pool)
 	if err != nil {
 		return SyncResult{}, err
@@ -121,6 +126,11 @@ func (s *Service) SyncRecord(ctx context.Context, pool *pgxpool.Pool, uuid strin
 	if !rec.identifiable() {
 		return RecordResult{}, ErrNothingToSync
 	}
+	release, err := lockSync(ctx, pool)
+	if err != nil {
+		return RecordResult{}, err
+	}
+	defer release()
 	a, custom, err := s.prepare(ctx, pool)
 	if err != nil {
 		return RecordResult{}, err

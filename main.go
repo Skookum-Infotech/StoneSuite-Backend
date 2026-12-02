@@ -33,6 +33,7 @@ import (
 	"stonesuite-backend/docpdf"
 	"stonesuite-backend/domainevent"
 	"stonesuite-backend/estimate"
+	"stonesuite-backend/hubspot"
 	"stonesuite-backend/importer"
 	"stonesuite-backend/invoice"
 	"stonesuite-backend/jobqueue"
@@ -404,6 +405,14 @@ func main() {
 		WebhookVerifierToken: config.AppConfig.QBOWebhookVerifierToken,
 	}), cipher)
 	qboAutoSync = quickbooks.NewAutoSyncTrigger(qboService)
+
+	// HubSpot (Configuration -> Integrations). Same token handling as QuickBooks:
+	// stored encrypted with the secret cipher, connecting fails closed without it.
+	hubspotService := hubspot.NewService(hubspot.NewClient(hubspot.Config{
+		ClientID:     config.AppConfig.HubSpotClientID,
+		ClientSecret: config.AppConfig.HubSpotClientSecret,
+		RedirectURI:  config.AppConfig.HubSpotRedirectURI,
+	}), cipher)
 
 	// Multi-tenant routes (the control plane is always configured at this point).
 	if tenantOps != nil {
@@ -969,6 +978,13 @@ func main() {
 		mux.Handle("GET /api/tenant/integrations/quickbooks/accounts", tenantChain(qboOps.MatchedAccounts))
 		mux.Handle("PUT /api/tenant/integrations/quickbooks/auto-sync", tenantChain(qboOps.SetAutoSync))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/disconnect", tenantChain(qboOps.Disconnect))
+
+		hubspotOps := controllers.NewHubSpotOps(hubspotService)
+		mux.Handle("GET /api/tenant/integrations/hubspot", tenantChain(hubspotOps.GetStatus))
+		mux.Handle("POST /api/tenant/integrations/hubspot/connect", tenantChain(hubspotOps.Connect))
+		mux.Handle("POST /api/tenant/integrations/hubspot/callback", tenantChain(hubspotOps.Callback))
+		mux.Handle("POST /api/tenant/integrations/hubspot/check", tenantChain(hubspotOps.Check))
+		mux.Handle("POST /api/tenant/integrations/hubspot/disconnect", tenantChain(hubspotOps.Disconnect))
 
 		// Subscription page usage: the caller's own tenant's R2 bucket size
 		// (measured on demand, see usage.StorageRefresher) and LLM tokens for the

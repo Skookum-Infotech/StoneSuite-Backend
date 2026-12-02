@@ -10938,3 +10938,25 @@ CREATE INDEX IF NOT EXISTS idx_qbo_sync_log_record
 -- that list (the log itself is untouched). A problem that happens again writes a newer
 -- row, so it comes back by itself. 0 = nothing cleared.
 ALTER TABLE qbo_connection ADD COLUMN IF NOT EXISTS attention_cleared_through BIGINT NOT NULL DEFAULT 0;
+
+-- HUBSPOT connection (one per tenant). Tokens are AES-GCM ciphertext (secret pkg).
+-- HubSpot refresh tokens do not expire, so only the access token has an expiry.
+CREATE TABLE IF NOT EXISTS hs_connection (
+    id                SMALLINT    PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    hub_id            BIGINT      NOT NULL,
+    hub_domain        TEXT        NOT NULL DEFAULT '',
+    scopes            TEXT        NOT NULL DEFAULT '',
+    access_token_enc  TEXT        NOT NULL,
+    refresh_token_enc TEXT        NOT NULL,
+    access_expires_at TIMESTAMPTZ NOT NULL,
+    connected_by      UUID        REFERENCES users(id) ON DELETE SET NULL,
+    connected_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- HUBSPOT: single-use OAuth handshake states (sha256 of the state), bound to the user who started it.
+CREATE TABLE IF NOT EXISTS hs_oauth_state (
+    state_hash TEXT        PRIMARY KEY,
+    user_id    UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TIMESTAMPTZ NOT NULL
+);

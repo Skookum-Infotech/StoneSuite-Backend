@@ -23,6 +23,7 @@ var aiPriorityDocument = []string{"number", "status", "customer", "date", "grand
 
 var _ = addAI("quote", AIHooks{
 	OwnScoped: true,
+	Filter:    aiFilterQuote,
 	Label:     "quote",
 	Load:      loadQuoteAI,
 	Count: func(ctx context.Context, pool *pgxpool.Pool, scope authz.Scope, identityID string) (int, error) {
@@ -103,6 +104,7 @@ func loadEstimateAI(ctx context.Context, pool *pgxpool.Pool, id string) (AIRecor
 
 var _ = addAI("sales_order", AIHooks{
 	OwnScoped: true,
+	Filter:    aiFilterSalesOrder,
 	Label:     "sales order",
 	Load:      loadSalesOrderAI,
 	Count: func(ctx context.Context, pool *pgxpool.Pool, scope authz.Scope, identityID string) (int, error) {
@@ -143,6 +145,7 @@ func loadSalesOrderAI(ctx context.Context, pool *pgxpool.Pool, id string) (AIRec
 
 var _ = addAI("invoice", AIHooks{
 	OwnScoped: true,
+	Filter:    aiFilterInvoice,
 	Label:     "invoice",
 	Load:      loadInvoiceAI,
 	Count: func(ctx context.Context, pool *pgxpool.Pool, scope authz.Scope, identityID string) (int, error) {

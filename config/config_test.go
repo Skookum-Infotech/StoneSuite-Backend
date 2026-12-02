@@ -320,3 +320,31 @@ func TestGetEnvOptionalBool(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadAIRouterEnabled(t *testing.T) {
+	tests := []struct {
+		name string
+		env  string
+		set  bool
+		want bool
+	}{
+		{"unset defaults to false", "", false, false},
+		{"true", "true", true, true},
+		{"one", "1", true, true},
+		{"false", "false", true, false},
+		{"invalid falls back to false", "maybe", true, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("JWT_SECRET", "x")
+			t.Setenv("AI_ROUTER_ENABLED", "")
+			if tt.set {
+				t.Setenv("AI_ROUTER_ENABLED", tt.env)
+			}
+			Load()
+			if AppConfig.AIRouterEnabled != tt.want {
+				t.Fatalf("AIRouterEnabled = %v, want %v", AppConfig.AIRouterEnabled, tt.want)
+			}
+		})
+	}
+}

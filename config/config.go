@@ -214,6 +214,9 @@ type Config struct {
 	// Thinking models (qwen3, gemma4) need false: their hidden reasoning
 	// otherwise uses up the token cap and answers come back empty or cut off.
 	AIThink *bool
+	// AIRouterEnabled turns on the template router (AI_ROUTER_ENABLED, default
+	// false): one structured LLM call that maps a question to a template.
+	AIRouterEnabled bool
 	// AIConversationRetentionDays deletes assistant conversations idle for
 	// longer than this (0 disables). Chat history can quote record data the
 	// user has since lost access to, so it is not kept forever.
@@ -369,6 +372,7 @@ func Load() {
 		AIChatModel:                 getEnv("AI_CHAT_MODEL", "llama3.2:3b"),
 		AIKeepAlive:                 getEnv("AI_KEEP_ALIVE", ""),
 		AIThink:                     getEnvOptionalBool("AI_THINK"),
+		AIRouterEnabled:             getEnvBool("AI_ROUTER_ENABLED", false),
 		AIConversationRetentionDays: getEnvInt("AI_CONVERSATION_RETENTION_DAYS", 90),
 		// Must match ollama/entrypoint.sh's default pull and ollama/fly.toml —
 		// a default that names a model the box never pulled fails every embed.

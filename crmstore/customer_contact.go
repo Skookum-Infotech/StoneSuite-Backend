@@ -25,3 +25,20 @@ func CustomerDoNotContact(ctx context.Context, pool *pgxpool.Pool, customerUUID 
 	}
 	return dnc, nil
 }
+
+// CustomerInternalID maps a live customer's external uuid to the internal
+// customer_id the document modules key on (as text, the form their resolvers
+// compare). It returns ErrRecordNotFound for a missing or deleted customer.
+func CustomerInternalID(ctx context.Context, pool *pgxpool.Pool, customerUUID string) (string, error) {
+	var id string
+	err := pool.QueryRow(ctx, `
+		SELECT customer_id::text FROM customer
+		WHERE customer_uuid = $1 AND customer_deleted_at IS NULL`, customerUUID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrRecordNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("resolve customer internal id %s: %w", customerUUID, err)
+	}
+	return id, nil
+}

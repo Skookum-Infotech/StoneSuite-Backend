@@ -42,7 +42,6 @@ func printSummary(model string, s Summary) {
 	fmt.Printf("Overall: %s  errors=%d\n", groupText(s.Overall), s.Errors)
 	fmt.Printf("Latency: p50=%dms p95=%dms  tokens: prompt mean=%.0f completion mean=%.0f\n",
 		s.P50MS, s.P95MS, s.MeanPromptTokens, s.MeanCompletionTokens)
-	fmt.Println(confidenceText(s.Confidence))
 	fmt.Println("By category:")
 	for _, k := range sortedKeys(s.ByCategory) {
 		fmt.Printf("  %-26s %s\n", k, groupText(s.ByCategory[k]))

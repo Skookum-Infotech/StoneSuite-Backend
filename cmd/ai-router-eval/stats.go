@@ -49,7 +49,6 @@ type Summary struct {
 	Overall              Group                `json:"overall"`
 	ByCategory           map[string]Group     `json:"by_category"`
 	BySlot               map[string]*SlotStat `json:"by_slot"`
-	Confidence           ConfidenceSplit      `json:"confidence"`
 	Errors               int                  `json:"errors"`
 	P50MS                int64                `json:"p50_ms"`
 	P95MS                int64                `json:"p95_ms"`
@@ -97,7 +96,6 @@ func summarize(recs []CaseRecord) Summary {
 		cat.add(r.Score)
 		sum.ByCategory[r.Case.Category] = cat
 		addSlotStats(sum.BySlot, r.Score)
-		sum.Confidence.add(r.Score)
 		if r.Error != "" {
 			sum.Errors++
 			continue
@@ -108,7 +106,6 @@ func summarize(recs []CaseRecord) Summary {
 		sampled++
 	}
 	sum.Overall.finish()
-	sum.Confidence.finish()
 	for k, g := range sum.ByCategory {
 		g.finish()
 		sum.ByCategory[k] = g

@@ -17,7 +17,9 @@
         "crm.objects.companies.read",
         "crm.objects.companies.write",
         "crm.schemas.contacts.read",
-        "crm.schemas.companies.read"
+        "crm.schemas.contacts.write",
+        "crm.schemas.companies.read",
+        "crm.schemas.companies.write"
       ],
       "optionalScopes": [],
       "conditionallyRequiredScopes": []

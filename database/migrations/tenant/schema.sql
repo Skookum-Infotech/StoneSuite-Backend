@@ -10960,3 +10960,30 @@ CREATE TABLE IF NOT EXISTS hs_oauth_state (
     user_id    UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     expires_at TIMESTAMPTZ NOT NULL
 );
+
+-- HUBSPOT: link between a StoneSuite CRM record (customer row: lead, prospect or customer)
+-- and its HubSpot object. object_type is 'contact' or 'company'. A lead and the prospect and
+-- customer converted from it are separate rows that all point at the SAME HubSpot object, so
+-- hs_id is deliberately not unique. content_hash (contact rows) skips unchanged pushes.
+CREATE TABLE IF NOT EXISTS hs_entity_map (
+    object_type    TEXT        NOT NULL,
+    local_id       TEXT        NOT NULL,
+    hs_id          TEXT        NOT NULL,
+    content_hash   TEXT        NOT NULL DEFAULT '',
+    last_synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (object_type, local_id)
+);
+CREATE INDEX IF NOT EXISTS idx_hs_entity_map_hs ON hs_entity_map(object_type, hs_id);
+
+-- HUBSPOT: one row per sync attempt (push/check), shown as recent activity.
+CREATE TABLE IF NOT EXISTS hs_sync_log (
+    id          BIGSERIAL   PRIMARY KEY,
+    object_type TEXT        NOT NULL,
+    direction   TEXT        NOT NULL,
+    local_id    TEXT        NOT NULL DEFAULT '',
+    hs_id       TEXT        NOT NULL DEFAULT '',
+    status      TEXT        NOT NULL,
+    message     TEXT        NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_hs_sync_log_record ON hs_sync_log(local_id, id DESC);

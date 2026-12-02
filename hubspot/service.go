@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -46,6 +47,29 @@ type Status struct {
 	Scopes      []string   `json:"scopes,omitempty"`
 	ConnectedAt *time.Time `json:"connectedAt,omitempty"`
 	ConnectedBy string     `json:"connectedBy,omitempty"`
+
+	// MissingScopes are scopes StoneSuite now asks for that this connection was
+	// not granted (it was made before they were added); reconnecting grants them.
+	MissingScopes []string `json:"missingScopes,omitempty"`
+}
+
+// missingScopes lists the hubScopes not in granted. An empty grant list (HubSpot
+// did not report scopes) is not treated as missing everything.
+func missingScopes(granted []string) []string {
+	if len(granted) == 0 {
+		return nil
+	}
+	have := make(map[string]bool, len(granted))
+	for _, s := range granted {
+		have[s] = true
+	}
+	var out []string
+	for _, s := range hubScopes {
+		if !have[s] {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // Service owns connection state for tenant databases.
@@ -53,6 +77,10 @@ type Service struct {
 	client *Client
 	cipher *secret.Cipher // nil when SECRET_ENCRYPTION_KEY is unset; connecting fails closed
 	now    func() time.Time
+
+	// customReady remembers, per hub id, that the StoneSuite property group and
+	// fields exist there, so each run does not re-create them.
+	customReady sync.Map
 }
 
 // NewService builds a Service. cipher may be nil in local dev.
@@ -87,6 +115,7 @@ func (s *Service) Status(ctx context.Context, pool *pgxpool.Pool) (Status, error
 	st.ConnectedAt = &connAt
 	if scopes != "" {
 		st.Scopes = strings.Fields(scopes)
+		st.MissingScopes = missingScopes(st.Scopes)
 	}
 	if by != nil {
 		st.ConnectedBy = *by

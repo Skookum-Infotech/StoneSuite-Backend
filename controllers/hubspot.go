@@ -27,6 +27,9 @@ import (
 //	POST /callback   — finish OAuth with code/state (integration:configure)
 //	POST /check      — live read proving the tokens work (integration:configure)
 //	POST /disconnect — revoke and delete the connection (integration:configure)
+//	POST /sync       — push changed leads/prospects/customers (integration:configure)
+//	POST /sync/record — push one record now (integration:configure)
+//	GET  /log        — recent sync activity (integration:read)
 type HubSpotOps struct {
 	svc *hubspot.Service
 }

@@ -1,7 +1,7 @@
 // Package hubspot connects a tenant to its HubSpot account: the OAuth 2.0
 // authorization-code handshake, encrypted token storage with refresh, and a live
-// call that proves a connection works. Record sync builds on AccessToken and
-// lives in later steps.
+// call that proves a connection works, and the push of StoneSuite leads,
+// prospects and customers to HubSpot contacts and companies (sync.go).
 //
 // The HubSpot app itself (redirect URLs, scopes) is defined in
 // integrations/hubspot/src/app/app-hsmeta.json and uploaded with `hs project upload`;
@@ -9,6 +9,7 @@
 package hubspot
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -51,7 +52,9 @@ var hubScopes = []string{
 	"crm.objects.companies.read",
 	"crm.objects.companies.write",
 	"crm.schemas.contacts.read",
+	"crm.schemas.contacts.write", // creates the StoneSuite property group and fields
 	"crm.schemas.companies.read",
+	"crm.schemas.companies.write",
 }
 
 var (
@@ -230,6 +233,25 @@ func (c *Client) Get(ctx context.Context, accessToken, path string) ([]byte, int
 	}
 	req.Header.Set("Authorization", "Bearer "+accessToken)
 	req.Header.Set("Accept", "application/json")
+	return c.do(req)
+}
+
+// send makes an authenticated JSON call against the HubSpot API. payload may be nil.
+// The status is returned as is so the caller decides about 401 and 429.
+func (c *Client) send(ctx context.Context, accessToken, method, path string, payload []byte) ([]byte, int, error) {
+	var body io.Reader
+	if payload != nil {
+		body = bytes.NewReader(payload)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, c.apiBase+path, body)
+	if err != nil {
+		return nil, 0, fmt.Errorf("hubspot: build request: %w", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+accessToken)
+	req.Header.Set("Accept", "application/json")
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	return c.do(req)
 }
 

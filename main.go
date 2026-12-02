@@ -985,6 +985,9 @@ func main() {
 		mux.Handle("POST /api/tenant/integrations/hubspot/callback", tenantChain(hubspotOps.Callback))
 		mux.Handle("POST /api/tenant/integrations/hubspot/check", tenantChain(hubspotOps.Check))
 		mux.Handle("POST /api/tenant/integrations/hubspot/disconnect", tenantChain(hubspotOps.Disconnect))
+		mux.Handle("POST /api/tenant/integrations/hubspot/sync", tenantChain(hubspotOps.Sync))
+		mux.Handle("POST /api/tenant/integrations/hubspot/sync/record", tenantChain(hubspotOps.SyncRecord))
+		mux.Handle("GET /api/tenant/integrations/hubspot/log", tenantChain(hubspotOps.Log))
 
 		// Subscription page usage: the caller's own tenant's R2 bucket size
 		// (measured on demand, see usage.StorageRefresher) and LLM tokens for the

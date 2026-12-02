@@ -269,7 +269,7 @@ func buildSchemaDoc() outputSchema {
 			Confidence: schemaProp{Type: jsTypeNumber},
 			Slots:      slotsSchema{Type: jsTypeObject, Properties: props, AdditionalProperties: false},
 		},
-		Required:             []string{fieldTemplate, fieldSlots},
+		Required:             []string{fieldTemplate, fieldConfidence, fieldSlots},
 		AdditionalProperties: false,
 	}
 }

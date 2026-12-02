@@ -23,7 +23,7 @@ func TestBuildSchema(t *testing.T) {
 	require.NoError(t, json.Unmarshal(b, &doc))
 
 	assert.Equal(t, templateNames(), doc.Properties.Template.Enum)
-	assert.Equal(t, []string{fieldTemplate, fieldSlots}, doc.Required)
+	assert.Equal(t, []string{fieldTemplate, fieldConfidence, fieldSlots}, doc.Required)
 	assert.False(t, doc.AdditionalProperties)
 	assert.False(t, doc.Properties.Slots.AdditionalProperties)
 	assert.Equal(t, jsTypeNumber, doc.Properties.Confidence.Type)

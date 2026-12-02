@@ -146,3 +146,11 @@ func TestPercentileMS(t *testing.T) {
 		})
 	}
 }
+
+func TestScoreCaseKeepsConfidence(t *testing.T) {
+	s := scoreCase(`{"template":"help","confidence":0.9,"slots":{}}`, Expect{Template: tmplHelp})
+	if assert.NotNil(t, s.Confidence) {
+		assert.InDelta(t, 0.9, *s.Confidence, 1e-9)
+	}
+	assert.Nil(t, scoreCase(`{"template":"help","slots":{}}`, Expect{Template: tmplHelp}).Confidence)
+}

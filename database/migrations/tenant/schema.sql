@@ -10989,3 +10989,12 @@ CREATE TABLE IF NOT EXISTS hs_sync_log (
 CREATE INDEX IF NOT EXISTS idx_hs_sync_log_record ON hs_sync_log(local_id, id DESC);
 -- HUBSPOT: push leads, prospects and customers automatically shortly after they change (on by default).
 ALTER TABLE hs_connection ADD COLUMN IF NOT EXISTS auto_sync BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- INTEGRATIONS: which connected integration may change a kind of StoneSuite record (Configuration -> Integrations,
+-- Sync rules). No row = Automatic: QuickBooks when connected, else HubSpot. Every integration still receives the records.
+CREATE TABLE IF NOT EXISTS integration_sync_rule (
+    entity     TEXT        PRIMARY KEY CHECK (entity IN ('customer')),
+    source     TEXT        NOT NULL CHECK (source IN ('quickbooks', 'hubspot', 'none')),
+    updated_by UUID        REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

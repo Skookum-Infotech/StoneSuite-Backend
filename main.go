@@ -993,6 +993,10 @@ func main() {
 		mux.Handle("POST /api/tenant/integrations/hubspot/sync/record", tenantChain(hubspotOps.SyncRecord))
 		mux.Handle("GET /api/tenant/integrations/hubspot/log", tenantChain(hubspotOps.Log))
 		mux.Handle("PUT /api/tenant/integrations/hubspot/auto-sync", tenantChain(hubspotOps.SetAutoSync))
+		// Which connected integration may change customers (Configuration -> Integrations, Sync rules).
+		integrationRuleOps := controllers.NewIntegrationRuleOps()
+		mux.Handle("GET /api/tenant/integrations/sync-rules", tenantChain(integrationRuleOps.List))
+		mux.Handle("PUT /api/tenant/integrations/sync-rules", tenantChain(integrationRuleOps.Set))
 
 		// Subscription page usage: the caller's own tenant's R2 bucket size
 		// (measured on demand, see usage.StorageRefresher) and LLM tokens for the

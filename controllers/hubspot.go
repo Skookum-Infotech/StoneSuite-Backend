@@ -11,7 +11,6 @@ import (
 	"stonesuite-backend/authz"
 	"stonesuite-backend/hubspot"
 	"stonesuite-backend/middleware"
-	"stonesuite-backend/tenancy"
 )
 
 // HubSpotOps handles the HubSpot connection endpoints.
@@ -43,40 +42,7 @@ func NewHubSpotOps(svc *hubspot.Service) *HubSpotOps {
 // authHubSpot resolves JWT + tenant pool + the integration:<action> grant. It
 // returns the tenant user id (users.id), which the OAuth state is bound to.
 func (h *HubSpotOps) authHubSpot(w http.ResponseWriter, r *http.Request, action authz.Action) (*pgxpool.Pool, string, bool) {
-	payload, err := middleware.GetUserFromContext(r.Context())
-	if err != nil || payload.ID == "" {
-		fail(w, http.StatusUnauthorized, "Authentication required.")
-		return nil, "", false
-	}
-	pool, err := tenancy.PoolFromContext(r.Context())
-	if err != nil {
-		fail(w, http.StatusInternalServerError, "Tenant database not resolved.")
-		return nil, "", false
-	}
-	decision, err := authz.Check(r.Context(), pool, payload.ID, authz.ResourceIntegration, action)
-	if err != nil {
-		fail(w, http.StatusInternalServerError, "Permission check failed.")
-		return nil, "", false
-	}
-	if !decision.Allowed {
-		logSecurityEvent(r, "permission_denied",
-			"resource", string(authz.ResourceIntegration), "action", string(action))
-		fail(w, http.StatusForbidden, "You do not have permission to "+string(action)+" integrations.")
-		return nil, "", false
-	}
-	// Not every token carries the user_id claim; fall back to the tenant user
-	// row for this identity, as other handlers do.
-	userID := payload.UserID
-	if userID == "" && action == authz.ActionConfigure {
-		if err := pool.QueryRow(r.Context(),
-			`SELECT id::text FROM users WHERE identity_id = $1::uuid`, payload.ID).Scan(&userID); err != nil {
-			slog.Warn("hubspot: no tenant user for identity",
-				"request_id", middleware.RequestIDFromContext(r.Context()), "err", err)
-			fail(w, http.StatusUnauthorized, "Authentication required.")
-			return nil, "", false
-		}
-	}
-	return pool, userID, true
+	return authIntegration(w, r, action)
 }
 
 // hubspotFail maps a service error to an HTTP response.

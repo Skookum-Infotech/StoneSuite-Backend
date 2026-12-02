@@ -291,3 +291,32 @@ func TestLoadDomainEventConfig(t *testing.T) {
 		assert.Equal(t, 14, AppConfig.ProposedActionRetentionDays)
 	})
 }
+
+func TestGetEnvOptionalBool(t *testing.T) {
+	const key = "TEST_GET_ENV_OPTIONAL_BOOL"
+	yes, no := true, false
+	tests := []struct {
+		name  string
+		value string
+		set   bool
+		want  *bool
+	}{
+		{"unset is nil", "", false, nil},
+		{"empty is nil", "", true, nil},
+		{"invalid is nil", "maybe", true, nil},
+		{"false is explicit false", "false", true, &no},
+		{"0 is explicit false", "0", true, &no},
+		{"true is explicit true", "true", true, &yes},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.set {
+				t.Setenv(key, tt.value)
+			}
+			got := getEnvOptionalBool(key)
+			if (got == nil) != (tt.want == nil) || (got != nil && *got != *tt.want) {
+				t.Errorf("getEnvOptionalBool(%q=%q) = %v, want %v", key, tt.value, got, tt.want)
+			}
+		})
+	}
+}

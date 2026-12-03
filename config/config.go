@@ -64,6 +64,17 @@ type Config struct {
 	// HubSpotRedirectURI must be registered in the HubSpot app (integrations/hubspot);
 	// defaults to FRONTEND_URL + /config/integrations/hubspot/callback.
 	HubSpotRedirectURI string
+	// Salesforce app credentials; the integration is off while ID/secret are empty.
+	SalesforceClientID     string
+	SalesforceClientSecret string
+	// SalesforceRedirectURI must match the Callback URL on the External Client App
+	// (Setup > External Client App Manager); defaults to FRONTEND_URL +
+	// /config/integrations/salesforce/callback.
+	SalesforceRedirectURI string
+	// SalesforceLoginURL is where the OAuth handshake starts and tokens are
+	// requested; defaults to https://login.salesforce.com. A sandbox org instead
+	// uses https://test.salesforce.com.
+	SalesforceLoginURL string
 	// SAML configuration (optional; used for SP metadata generation and IdP metadata refresh)
 	SAMLSPEntityID              string        // e.g., https://app.stonesuite.io/saml
 	SAMLRequestTimeout          time.Duration // assertion expiry tolerance (default: 10m)
@@ -334,6 +345,11 @@ func Load() {
 		HubSpotClientSecret: getEnv("HUBSPOT_CLIENT_SECRET", ""),
 		HubSpotRedirectURI: getEnv("HUBSPOT_REDIRECT_URI",
 			strings.TrimRight(getEnv("FRONTEND_URL", "http://localhost:5173"), "/")+"/config/integrations/hubspot/callback"),
+		SalesforceClientID:     getEnv("SALESFORCE_CLIENT_ID", ""),
+		SalesforceClientSecret: getEnv("SALESFORCE_CLIENT_SECRET", ""),
+		SalesforceRedirectURI: getEnv("SALESFORCE_REDIRECT_URI",
+			strings.TrimRight(getEnv("FRONTEND_URL", "http://localhost:5173"), "/")+"/config/integrations/salesforce/callback"),
+		SalesforceLoginURL: getEnv("SALESFORCE_LOGIN_URL", ""),
 		// SAML
 		SAMLSPEntityID:              getEnv("SAML_SP_ENTITY_ID", "https://app.stonesuite.io/saml"),
 		SAMLRequestTimeout:          parseDuration(getEnv("SAML_REQUEST_TIMEOUT", "10m")),

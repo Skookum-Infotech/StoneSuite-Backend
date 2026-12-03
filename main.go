@@ -51,6 +51,7 @@ import (
 	"stonesuite-backend/quickbooks"
 	"stonesuite-backend/quote"
 	"stonesuite-backend/recordemail"
+	"stonesuite-backend/salesforce"
 	"stonesuite-backend/salesorder"
 	"stonesuite-backend/secret"
 	"stonesuite-backend/services"
@@ -418,6 +419,17 @@ func main() {
 	// A customer edited in HubSpot goes on to QuickBooks like one edited here.
 	hubspotService.WithCustomerPulledHook(qboAutoSync.Trigger)
 	hsAutoSync = hubspot.NewAutoSyncTrigger(hubspotService)
+
+	// Salesforce (Configuration -> Integrations). Same token handling as
+	// HubSpot/QuickBooks: stored encrypted with the secret cipher, connecting
+	// fails closed without it. The External Client App is created by hand in
+	// each org (Setup > External Client App Manager), not uploaded like HubSpot's.
+	salesforceService := salesforce.NewService(salesforce.NewClient(salesforce.Config{
+		ClientID:     config.AppConfig.SalesforceClientID,
+		ClientSecret: config.AppConfig.SalesforceClientSecret,
+		RedirectURI:  config.AppConfig.SalesforceRedirectURI,
+		LoginURL:     config.AppConfig.SalesforceLoginURL,
+	}), cipher)
 
 	// Multi-tenant routes (the control plane is always configured at this point).
 	if tenantOps != nil {
@@ -1007,6 +1019,13 @@ func main() {
 		mux.Handle("GET /api/tenant/integrations/hubspot/log", tenantChain(hubspotOps.Log))
 		mux.Handle("GET /api/tenant/integrations/hubspot/record-status", tenantChain(hubspotOps.RecordStatus))
 		mux.Handle("PUT /api/tenant/integrations/hubspot/auto-sync", tenantChain(hubspotOps.SetAutoSync))
+
+		salesforceOps := controllers.NewSalesforceOps(salesforceService)
+		mux.Handle("GET /api/tenant/integrations/salesforce", tenantChain(salesforceOps.GetStatus))
+		mux.Handle("POST /api/tenant/integrations/salesforce/connect", tenantChain(salesforceOps.Connect))
+		mux.Handle("POST /api/tenant/integrations/salesforce/callback", tenantChain(salesforceOps.Callback))
+		mux.Handle("POST /api/tenant/integrations/salesforce/check", tenantChain(salesforceOps.Check))
+		mux.Handle("POST /api/tenant/integrations/salesforce/disconnect", tenantChain(salesforceOps.Disconnect))
 		// Which connected integration may change customers (Configuration -> Integrations, Sync rules).
 		integrationRuleOps := controllers.NewIntegrationRuleOps()
 		mux.Handle("GET /api/tenant/integrations/sync-rules", tenantChain(integrationRuleOps.List))

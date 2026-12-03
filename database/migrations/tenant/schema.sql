@@ -11014,3 +11014,32 @@ CREATE TABLE IF NOT EXISTS hs_webhook_event (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_hs_webhook_event_pending ON hs_webhook_event(hs_id) WHERE processed_at IS NULL;
 -- HUBSPOT: how far each sync has looked for changed contacts. NULL = since the connection was made.
 ALTER TABLE hs_connection ADD COLUMN IF NOT EXISTS pull_cursor TIMESTAMPTZ NULL;
+
+-- SALESFORCE: the tenant's connected org (one row, like hs_connection/qbo_connection).
+-- instance_url is where every API call for this org must go; it can change between
+-- logins (an org moving instances), so it is refreshed whenever the tokens are.
+CREATE TABLE IF NOT EXISTS sf_connection (
+    id                SMALLINT    PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    org_id            TEXT        NOT NULL,
+    user_id           TEXT        NOT NULL DEFAULT '',
+    instance_url      TEXT        NOT NULL,
+    scopes            TEXT        NOT NULL DEFAULT '',
+    access_token_enc  TEXT        NOT NULL,
+    refresh_token_enc TEXT        NOT NULL,
+    access_expires_at TIMESTAMPTZ NOT NULL,
+    connected_by      UUID        REFERENCES users(id) ON DELETE SET NULL,
+    connected_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    -- Push leads, prospects and customers automatically shortly after they change (on by default).
+    auto_sync         BOOLEAN     NOT NULL DEFAULT TRUE
+);
+
+-- SALESFORCE: single-use OAuth handshake states (sha256 of the state), bound to the
+-- user who started it. pkce_verifier is the code verifier for that handshake's PKCE
+-- challenge, which the External Client App requires.
+CREATE TABLE IF NOT EXISTS sf_oauth_state (
+    state_hash    TEXT        PRIMARY KEY,
+    user_id       UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    pkce_verifier TEXT        NOT NULL,
+    expires_at    TIMESTAMPTZ NOT NULL
+);

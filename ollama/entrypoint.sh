@@ -20,4 +20,10 @@ if [ -n "$AI_CHAT_MODEL" ]; then
 	ollama pull "$AI_CHAT_MODEL"
 fi
 
+# Optional separate model for the template router. Needs a bigger box than the
+# default one: gemma4 alone is about 10 GB (see docs/ai-assistant.md).
+if [ -n "$AI_ROUTER_MODEL" ]; then
+	ollama pull "$AI_ROUTER_MODEL"
+fi
+
 wait "$SERVE_PID"

@@ -34,10 +34,12 @@ type platformAdminChecker interface {
 // docs). queryEmbed, docEmbed, and llm are injected so tests can substitute
 // ai.FakeEmbedder / ai.FakeLLM — no network calls in tests.
 type AIOps struct {
-	cpPool           *pgxpool.Pool
-	queryEmbed       ragcore.Embedder
-	docEmbed         ragcore.Embedder
-	llm              ragcore.LLMClient
+	cpPool     *pgxpool.Pool
+	queryEmbed ragcore.Embedder
+	docEmbed   ragcore.Embedder
+	llm        ragcore.LLMClient
+	// routerLLM is the template router's own model; nil means it shares llm.
+	routerLLM        ragcore.LLMClient
 	cp               platformAdminChecker
 	reranker         ragcore.Reranker
 	rerankCandidates int

@@ -217,6 +217,10 @@ type Config struct {
 	// AIRouterEnabled turns on the template router (AI_ROUTER_ENABLED, default
 	// false): one structured LLM call that maps a question to a template.
 	AIRouterEnabled bool
+	// AIRouterModel is the Ollama model the template router uses (AI_ROUTER_MODEL).
+	// Empty means the router shares AIChatModel. A separate model lets a stronger
+	// one pick templates while a faster one answers everything else.
+	AIRouterModel string
 	// AIConversationRetentionDays deletes assistant conversations idle for
 	// longer than this (0 disables). Chat history can quote record data the
 	// user has since lost access to, so it is not kept forever.
@@ -373,6 +377,7 @@ func Load() {
 		AIKeepAlive:                 getEnv("AI_KEEP_ALIVE", ""),
 		AIThink:                     getEnvOptionalBool("AI_THINK"),
 		AIRouterEnabled:             getEnvBool("AI_ROUTER_ENABLED", false),
+		AIRouterModel:               getEnv("AI_ROUTER_MODEL", ""),
 		AIConversationRetentionDays: getEnvInt("AI_CONVERSATION_RETENTION_DAYS", 90),
 		// Must match ollama/entrypoint.sh's default pull and ollama/fly.toml —
 		// a default that names a model the box never pulled fails every embed.

@@ -292,7 +292,7 @@ The box runs only while someone uses the assistant:
 - **Start:** the backend starts it through Fly's Machines API (`services.OllamaWaker`) on the
   first question, document extraction or DOCX/PDF import that needs it, or when the help menu
   opens (`POST /api/tenant/ai/warm`). Booting a backend does not start it.
-- **Stop:** `ollama/entrypoint.sh` stops the Machine after `IDLE_STOP_SECONDS` (120) without a
+- **Stop:** `ollama/entrypoint.sh` stops the Machine after `IDLE_STOP_SECONDS` (300) without a
   question. Background indexing does not count as use. A backend's graceful shutdown also stops it
   when no other backend holds a lease.
 

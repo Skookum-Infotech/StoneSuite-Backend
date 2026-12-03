@@ -52,8 +52,8 @@ busy() {
 date +%s >"$LAST_USE"
 while kill -0 "$SERVE_PID" 2>/dev/null; do
 	sleep "${IDLE_CHECK_SECONDS:-10}"
-	if [ $(($(date +%s) - $(cat "$LAST_USE"))) -ge "${IDLE_STOP_SECONDS:-120}" ] && ! busy; then
-		echo "idle for ${IDLE_STOP_SECONDS:-120}s, stopping"
+	if [ $(($(date +%s) - $(cat "$LAST_USE"))) -ge "${IDLE_STOP_SECONDS:-300}" ] && ! busy; then
+		echo "idle for ${IDLE_STOP_SECONDS:-300}s, stopping"
 		kill "$SERVE_PID"
 		wait "$SERVE_PID" || true
 		exit 0

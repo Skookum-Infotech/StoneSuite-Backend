@@ -14,6 +14,8 @@ primary_region = "iad"
   # slower and weaker than a large hosted model — the tradeoff for running
   # fully self-hosted with no third-party account, key, or quota.
   AI_CHAT_MODEL = "llama3.2:3b"
+  # Template router model (~10GB); needs the 16GB box below and a 20GB volume.
+  AI_ROUTER_MODEL = "gemma4"
   # Keep both the embed and chat models resident at once instead of evicting
   # one to load the other on every request (Ollama's default swaps models
   # under memory pressure) — every /ai/ask call uses both back to back.
@@ -61,6 +63,9 @@ primary_region = "iad"
   # fixed, modest Fly cost (still scale-to-zero — nothing while idle), not a
   # per-request API bill. Bumped from 1 to 2 dedicated performance cores:
   # roughly halves prefill and generation time on this CPU-only box.
-  memory   = "4gb"
+  # Bumped from 2 cores/4gb to 8/16gb for the template router: gemma4 is ~10GB
+  # on top of the chat and embed models, and needs 8 cores to answer inside the
+  # router's 20s limit (see docs/ai-assistant.md).
+  memory   = "16gb"
   cpu_kind = "performance"
-  cpus     = 2
+  cpus     = 8

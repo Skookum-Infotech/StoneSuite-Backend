@@ -51,10 +51,10 @@ func TestScoreCase(t *testing.T) {
 			wantResult: map[string]string{"amount_min": outcomeWrong},
 		},
 		{
-			name: "string where number expected is wrong", raw: `{"template":"list_records","slots":{"amount_min":"5000"}}`,
+			name: "string where number expected is rejected by Parse", raw: `{"template":"list_records","slots":{"amount_min":"5000"}}`,
 			expTemplate: "list_records", expSlots: `{"amount_min":5000}`,
 			wantValid: true, wantTemplate: true, wantSlots: false,
-			wantResult: map[string]string{"amount_min": outcomeWrong},
+			wantResult: map[string]string{"amount_min": outcomeMissing},
 		},
 		{
 			name: "missing slot", raw: `{"template":"lookup_record","slots":{"record_type":"invoice"}}`,
@@ -145,4 +145,14 @@ func TestPercentileMS(t *testing.T) {
 			assert.Equal(t, tc.want, percentileMS(tc.in, tc.p))
 		})
 	}
+}
+
+func TestScoreCaseRouteRejectedByParse(t *testing.T) {
+	// Valid shape, but "Draft" is not a status enum value: production would reject the route.
+	got := scoreCase(`{"template":"count_records","slots":{"record_type":"invoice","status":"Draft"}}`,
+		Expect{Template: "count_records", Slots: mustSlots(t, `{"record_type":"invoice","status":"draft"}`)})
+	assert.True(t, got.JSONValid)
+	assert.True(t, got.TemplateOK, "template_ok uses the raw template field")
+	assert.False(t, got.SlotsOK)
+	assert.Equal(t, map[string]string{"record_type": outcomeMissing, "status": outcomeMissing}, got.SlotResult)
 }

@@ -200,6 +200,51 @@ nothing and behaves exactly as before this existed).
 - **App-help** (`cp_rag_chunks`) has no scope clause — it's identical, non-private
   content for every tenant.
 
+## Template router
+
+With `AI_ROUTER_ENABLED=true` the assistant makes one schema-constrained chat call that maps a
+question to a template (`lookup_record`, `count_records`, `list_records`, `sum_amount`, `help`,
+`unsupported`, plus recognised-but-not-yet-handled templates) and its slots. Go validates the
+slots, resolves customer and vendor names under the caller's own read scope, runs the module's
+own filtered search and writes the answer itself, so a routed answer costs one model call and no
+generation step.
+
+- Runs after the zero-LLM fast paths and before the filtered-count router. Anything it cannot
+  handle (bad model output, a template or record type it does not cover, a filter the module
+  cannot express, any error) falls through to the existing path unchanged.
+- The model sees only the caller's own words: the current question plus up to two previous user
+  turns. Never assistant text, retrieved records or record fields.
+- A name that matches no customer or vendor, or several, gets a clarifying question rather than a
+  guess. A record number that cannot be found says so, identically for missing and out-of-scope
+  records.
+- Counts, lists and totals cover invoices, quotes, sales orders and purchase orders, and read at
+  most 500 rows; past that the answer says "more than 500".
+- Recommended model: `AI_ROUTER_MODEL=gemma4`, leaving `AI_CHAT_MODEL` on `llama3.2:3b` for everything
+  else. Set it on the Ollama app too, so the box pulls it. On an 8-CPU/16 GB Fly machine gemma4 routes
+  in 4-10 s once warm, but the first call after a restart takes 35-41 s, past the router's 20 s limit.
+  `POST /api/tenant/ai/warm` (sent when the help menu opens) loads the router's model and prompt ahead
+  of that first question.
+- Logs one `ai_router` line per attempt (template, outcome, reason, duration; never slot values).
+  Usage is metered under the `router` source.
+
+### Suggested actions
+
+With the router on, three questions create suggestions for you to review instead of answering from
+records. Each suggestion appears under the answer with **Confirm** and **Cancel** buttons.
+Nothing is created until you confirm, and no emails are sent. Suggestions expire after 15 minutes.
+
+- **Quotes with no response** (default 7 days, or "for N days"): one follow-up task per sent quote
+  that has had no response, on the quote's customer, stalest first.
+- **Customers with overdue invoices and open quotes** (optionally one customer): one follow-up task
+  per customer, listing the overdue invoices and open quotes. The days setting is not applied yet.
+- **Low stock** (optionally one vendor): one draft purchase order per vendor for items below their
+  reorder point, priced from the item's last purchase order. Items with no purchase history are
+  listed but not proposed. Needs Replenishment access.
+
+Limits: at most 10 suggestions per question ("showing the first 10 of N") and 30 per user per 24
+hours. You need permission to create tasks or purchase orders; confirming re-checks your access.
+All wording in a suggestion is built from your records, never written by the model.
+
 ## Environment variables
 
 | Variable | Required | Default | Notes |
@@ -209,6 +254,9 @@ nothing and behaves exactly as before this existed).
 | `OLLAMA_BASE_URL` | Yes | `http://localhost:11434` | Points at the self-hosted box serving both embeddings and chat — `http://stonesuite-ollama.internal:11434` in prod (see below). |
 | `AI_CHAT_MODEL` | No | `llama3.2:3b` | An Ollama model tag — must already be pulled on the box (see `ollama/entrypoint.sh`). |
 | `AI_KEEP_ALIVE` | No | *(Ollama default, 5m)* | How long the chat model stays loaded after a request, e.g. `30m`. |
+| `AI_THINK` | No | *(unset: flag not sent)* | Ollama's `think` flag for chat requests. Set `false` for thinking models (qwen3, gemma4); otherwise their hidden reasoning uses up the token cap and answers come back empty or cut off. Leave unset for llama3.2. |
+| `AI_ROUTER_ENABLED` | No | `false` | Turns on the template router (see below). Ships dark. Only takes effect when the chat client supports structured output. |
+| `AI_ROUTER_MODEL` | No | *(unset: uses `AI_CHAT_MODEL`)* | Separate Ollama model for the template router, always called with thinking off. |
 | `AI_CONVERSATION_RETENTION_DAYS` | No | `90` | Assistant conversations idle longer than this are deleted. `0` keeps them forever. |
 | `FLY_OLLAMA_API_TOKEN` | Prod only | — | Deploy-scoped token for the Ollama app (see lifecycle section below). Unset = lifecycle control skipped entirely. |
 | `FLY_OLLAMA_APP_NAME` | No | `stonesuite-ollama` | Which Fly app the backend starts/stops. |

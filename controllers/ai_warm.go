@@ -8,6 +8,7 @@ import (
 	"time"
 
 	ragcore "github.com/Skookum-Infotech/go-rag/rag"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"stonesuite-backend/middleware"
 	"stonesuite-backend/safego"
@@ -117,7 +118,7 @@ func (h *AIOps) Warm(w http.ResponseWriter, r *http.Request) {
 			// and every later warm-up request is silently skipped.
 			success := false
 			_ = safego.Do(ctx, "ai.warmUp", func() { // reported inside Do
-				success = h.runWarmUp(ctx, tenant.ID)
+				success = h.runWarmUp(ctx, tenant.ID, pool)
 			})
 			h.warmer.finish(success)
 		}()
@@ -128,15 +129,22 @@ func (h *AIOps) Warm(w http.ResponseWriter, r *http.Request) {
 
 // runWarmUp starts the Ollama box (if it isn't already up) and fires one
 // trivial embed+chat call through it, logging (never failing the caller,
-// since this always runs detached from any request) and reporting success.
-func (h *AIOps) runWarmUp(ctx context.Context, tenantID string) bool {
+// since this always runs detached from any request) and reporting success. It
+// also warms the template router when that is on (see warmRouter).
+func (h *AIOps) runWarmUp(ctx context.Context, tenantID string, pool *pgxpool.Pool) bool {
 	if err := h.waker.EnsureRunning(ctx); err != nil {
 		slog.Warn("ai warm-up: ollama did not come up", "tenant_id", tenantID, "err", err)
 		return false
 	}
 	// A warm-up is platform housekeeping, not tenant usage: never billed.
-	if err := ragcore.WarmUp(usage.WithSource(ctx, usage.SourceWarmup), h.queryEmbed, h.llm); err != nil {
+	ctx = usage.WithSource(ctx, usage.SourceWarmup)
+	if err := ragcore.WarmUp(ctx, h.queryEmbed, h.llm); err != nil {
 		slog.Warn("ai warm-up failed", "tenant_id", tenantID, "err", err)
+		return false
+	}
+	today := func(ctx context.Context) (time.Time, error) { return routerToday(ctx, pool) }
+	if err := h.warmRouter(ctx, today); err != nil {
+		slog.Warn("ai router warm-up failed", "tenant_id", tenantID, "err", err)
 		return false
 	}
 	return true

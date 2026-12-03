@@ -139,14 +139,32 @@ func (c *IndexCoordinator) CatchUpAll(ctx context.Context) {
 
 // newChatClient builds the Ollama chat client every assistant path shares.
 func newChatClient() *ollama.LLMClient {
-	return ollama.NewLLMClient(config.AppConfig.OllamaBaseURL, config.AppConfig.AIChatModel).
+	c := ollama.NewLLMClient(config.AppConfig.OllamaBaseURL, config.AppConfig.AIChatModel).
 		WithKeepAlive(config.AppConfig.AIKeepAlive)
+	if think := config.AppConfig.AIThink; think != nil {
+		c = c.WithThink(*think)
+	}
+	return c
 }
 
 // newMeteredChatClient wraps the shared chat client so every call's tokens are
 // recorded against the tenant on its context (see package usage).
 func newMeteredChatClient(rec *usage.Recorder) *usage.MeteredLLM {
 	return usage.NewMeteredLLM(newChatClient(), config.AppConfig.AIChatModel, rec)
+}
+
+// newMeteredRouterClient builds the template router's own chat client, or nil
+// when AI_ROUTER_MODEL is unset and the router shares the chat client. Thinking
+// is always off: hidden reasoning would use up the router's small token cap.
+func newMeteredRouterClient(rec *usage.Recorder) *usage.MeteredLLM {
+	model := config.AppConfig.AIRouterModel
+	if model == "" {
+		return nil
+	}
+	c := ollama.NewLLMClient(config.AppConfig.OllamaBaseURL, model).
+		WithKeepAlive(config.AppConfig.AIKeepAlive).
+		WithThink(false)
+	return usage.NewMeteredLLM(c, model, rec)
 }
 
 func newDocEmbedder() *ollama.Embedder {

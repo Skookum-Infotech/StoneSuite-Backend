@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/Skookum-Infotech/go-rag/provider/ollama"
+
+	"stonesuite-backend/airouter"
 )
 
 // Defaults for the flags.
@@ -22,6 +24,7 @@ const (
 	defaultToday     = "2026-11-29"
 	envOllamaBase    = "OLLAMA_BASE_URL"
 	modelKeepAlive   = "30m"
+	charsPerToken    = 4
 )
 
 // options are the parsed command-line flags.
@@ -115,21 +118,21 @@ func runLive(o options) (Results, error) {
 	if ids := splitIDs(o.only); ids != nil {
 		cases = filterCases(cases, ids)
 	}
-	system, err := buildSystemPrompt(today)
+	system, err := airouter.SystemPrompt(today)
 	if err != nil {
 		return Results{}, fmt.Errorf("build system prompt: %w", err)
 	}
-	schema, err := buildSchema()
+	schema, err := airouter.Schema(airouter.RecordTypes)
 	if err != nil {
-		return Results{}, err
+		return Results{}, fmt.Errorf("build schema: %w", err)
 	}
-	slog.Info("system prompt built", "chars", len(system), "approx_tokens", approxTokens(system), "cases", len(cases), "model", o.model)
+	slog.Info("system prompt built", "chars", len(system), "approx_tokens", len(system)/charsPerToken, "cases", len(cases), "model", o.model)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	var client jsonChatter = ollama.NewLLMClient(o.base, o.model).WithKeepAlive(modelKeepAlive)
+	client := ollama.NewLLMClient(o.base, o.model).WithKeepAlive(modelKeepAlive)
 	if o.noThink {
-		client = newNoThinkClient(o.base, o.model, modelKeepAlive)
+		client = client.WithThink(false)
 	}
 	recs := runCases(ctx, client, system, schema, cases)
 	return Results{Model: o.model, Today: o.today, Records: recs, Summary: summarize(recs)}, nil

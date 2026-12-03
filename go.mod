@@ -3,7 +3,7 @@ module stonesuite-backend
 go 1.26.0
 
 require (
-	github.com/Skookum-Infotech/go-rag v0.0.0-20260929033335-e56b43a8f3b8
+	github.com/Skookum-Infotech/go-rag v0.0.0-20261201060146-46277d2252f3
 	github.com/beevik/etree v1.7.0
 	github.com/getsentry/sentry-go v0.48.0
 	github.com/go-pdf/fpdf v0.9.0

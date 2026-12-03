@@ -8,6 +8,8 @@ import (
 	"github.com/Skookum-Infotech/go-rag/rag"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"stonesuite-backend/airouter"
 )
 
 const sampleFile = "testdata/recorded_sample.json"
@@ -32,11 +34,11 @@ func TestReplayRecordedSample(t *testing.T) {
 	assert.InDelta(t, 1000.0, s.MeanPromptTokens, 1e-9)
 	assert.InDelta(t, 40.0, s.MeanCompletionTokens, 1e-9)
 
-	assert.Equal(t, Group{N: 1, JSONValid: 1, TemplateOK: 1, SlotsOK: 1, JSONValidRate: 1, TemplateAcc: 1, SlotsAcc: 1}, s.ByCategory[tmplCountRecords])
-	assert.Equal(t, 1, s.ByCategory[tmplSumAmount].TemplateOK)
-	assert.Equal(t, 0, s.ByCategory[tmplSumAmount].SlotsOK)
-	assert.Equal(t, 0, s.ByCategory[tmplLookupRecord].TemplateOK)
-	assert.Equal(t, 0, s.ByCategory[tmplHelp].JSONValid)
+	assert.Equal(t, Group{N: 1, JSONValid: 1, TemplateOK: 1, SlotsOK: 1, JSONValidRate: 1, TemplateAcc: 1, SlotsAcc: 1}, s.ByCategory[airouter.TmplCountRecords])
+	assert.Equal(t, 1, s.ByCategory[airouter.TmplSumAmount].TemplateOK)
+	assert.Equal(t, 0, s.ByCategory[airouter.TmplSumAmount].SlotsOK)
+	assert.Equal(t, 0, s.ByCategory[airouter.TmplLookupRecord].TemplateOK)
+	assert.Equal(t, 0, s.ByCategory[airouter.TmplHelp].JSONValid)
 
 	assert.Equal(t, &SlotStat{Expected: 4, Correct: 4, Accuracy: 1}, s.BySlot[slotRecordType])
 	assert.Equal(t, &SlotStat{Expected: 1, Correct: 0, Accuracy: 0}, s.BySlot[slotNumber])
@@ -69,8 +71,8 @@ func (f fakeChat) ChatJSON(_ context.Context, _ string, msgs []rag.Message, _ []
 
 func TestRunCasesRecordsErrorsWithoutCrashing(t *testing.T) {
 	cases := []Case{
-		{ID: "a", Category: tmplHelp, Question: "q-ok", Expect: Expect{Template: tmplHelp, Slots: Slots{}}},
-		{ID: "b", Category: tmplHelp, Question: "q-err", Expect: Expect{Template: tmplHelp, Slots: Slots{}}},
+		{ID: "a", Category: airouter.TmplHelp, Question: "q-ok", Expect: Expect{Template: airouter.TmplHelp, Slots: Slots{}}},
+		{ID: "b", Category: airouter.TmplHelp, Question: "q-err", Expect: Expect{Template: airouter.TmplHelp, Slots: Slots{}}},
 	}
 	chat := fakeChat{
 		answers: map[string]string{"q-ok": `{"template":"help","slots":{}}`},
@@ -89,11 +91,10 @@ func TestRunCasesRecordsErrorsWithoutCrashing(t *testing.T) {
 	assert.InDelta(t, 0.5, sum.Overall.TemplateAcc, 1e-9)
 }
 
-func TestBuildMessagesHistoryThenQuestion(t *testing.T) {
+func TestBuildMessagesUserTurnsOnly(t *testing.T) {
 	c := Case{Question: "and for Acme?", History: []Message{{Role: roleUser, Content: "u1"}, {Role: roleAssistant, Content: "a1"}}}
 	msgs := buildMessages(c)
-	require.Len(t, msgs, 3)
-	assert.Equal(t, "u1", msgs[0].Content)
-	assert.Equal(t, "a1", msgs[1].Content)
-	assert.Equal(t, rag.Message{Role: roleUser, Content: "and for Acme?"}, msgs[2])
+	require.Len(t, msgs, 2)
+	assert.Equal(t, rag.Message{Role: roleUser, Content: "u1"}, msgs[0])
+	assert.Equal(t, rag.Message{Role: roleUser, Content: "and for Acme?"}, msgs[1])
 }

@@ -291,3 +291,60 @@ func TestLoadDomainEventConfig(t *testing.T) {
 		assert.Equal(t, 14, AppConfig.ProposedActionRetentionDays)
 	})
 }
+
+func TestGetEnvOptionalBool(t *testing.T) {
+	const key = "TEST_GET_ENV_OPTIONAL_BOOL"
+	yes, no := true, false
+	tests := []struct {
+		name  string
+		value string
+		set   bool
+		want  *bool
+	}{
+		{"unset is nil", "", false, nil},
+		{"empty is nil", "", true, nil},
+		{"invalid is nil", "maybe", true, nil},
+		{"false is explicit false", "false", true, &no},
+		{"0 is explicit false", "0", true, &no},
+		{"true is explicit true", "true", true, &yes},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.set {
+				t.Setenv(key, tt.value)
+			}
+			got := getEnvOptionalBool(key)
+			if (got == nil) != (tt.want == nil) || (got != nil && *got != *tt.want) {
+				t.Errorf("getEnvOptionalBool(%q=%q) = %v, want %v", key, tt.value, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestLoadAIRouterEnabled(t *testing.T) {
+	tests := []struct {
+		name string
+		env  string
+		set  bool
+		want bool
+	}{
+		{"unset defaults to false", "", false, false},
+		{"true", "true", true, true},
+		{"one", "1", true, true},
+		{"false", "false", true, false},
+		{"invalid falls back to false", "maybe", true, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("JWT_SECRET", "x")
+			t.Setenv("AI_ROUTER_ENABLED", "")
+			if tt.set {
+				t.Setenv("AI_ROUTER_ENABLED", tt.env)
+			}
+			Load()
+			if AppConfig.AIRouterEnabled != tt.want {
+				t.Fatalf("AIRouterEnabled = %v, want %v", AppConfig.AIRouterEnabled, tt.want)
+			}
+		})
+	}
+}

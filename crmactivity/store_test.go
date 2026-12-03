@@ -208,3 +208,52 @@ func TestSoftDelete_UnresolvedActor(t *testing.T) {
 		t.Errorf("crm_activity.deleted_by = %d, want %d (system employee)", deletedBy, systemEmployeeID)
 	}
 }
+
+func TestCreateTx_InsertsWithinTx(t *testing.T) {
+	pool := testPool(t)
+	custUUID := seedCustomer(t, pool)
+	ctx := context.Background()
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	in := CreateActivityInput{}
+	in.ActivityType = "note"
+	in.Subject = "  Tx note  "
+	got, err := CreateTx(ctx, tx, custUUID, in, 1)
+	if err != nil {
+		t.Fatalf("CreateTx: %v", err)
+	}
+	if got.Subject != "Tx note" || got.RecordID != custUUID {
+		t.Fatalf("unexpected activity: %+v", got)
+	}
+	// Not visible outside the tx until commit.
+	if _, err := Get(ctx, pool, got.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("expected ErrNotFound before commit, got %v", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+	if _, err := Get(ctx, pool, got.ID); err != nil {
+		t.Fatalf("Get after commit: %v", err)
+	}
+}
+
+func TestCreateTx_RejectsInvalidType(t *testing.T) {
+	pool := testPool(t)
+	custUUID := seedCustomer(t, pool)
+	ctx := context.Background()
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	in := CreateActivityInput{}
+	in.ActivityType = "bogus"
+	if _, err := CreateTx(ctx, tx, custUUID, in, 1); !IsClientError(err) {
+		t.Fatalf("expected client error, got %v", err)
+	}
+}

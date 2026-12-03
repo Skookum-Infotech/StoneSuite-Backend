@@ -43,6 +43,49 @@ type AICountFunc func(ctx context.Context, pool *pgxpool.Pool, scope authz.Scope
 // retrieval happened to surface.
 type AISumFunc func(ctx context.Context, pool *pgxpool.Pool, scope authz.Scope, identityID string) (total float64, n int, err error)
 
+// AIFilter is a structured, already-validated record filter the assistant's
+// template router hands to a module's Filter hook. Every field is optional;
+// set fields are ANDed together and then ANDed with the caller's RBAC scope.
+type AIFilter struct {
+	// StatusCodes are lkp_record_status codes, e.g. "SENT" (any-of).
+	StatusCodes []string
+	// CustomerID is the customer-side module's internal customer id, resolved
+	// by the caller (see AIFilterCustomerKey). Unsupported on vendor modules.
+	CustomerID string
+	// VendorUUID is the vendor's external uuid. Unsupported on customer modules.
+	VendorUUID string
+	// AmountMin and AmountMax bound grand_total, inclusive.
+	AmountMin, AmountMax *float64
+	// DateField selects the date From/To apply to: AIFilterDateCreated or
+	// AIFilterDateDue.
+	DateField string
+	// From and To are inclusive, tenant-local dates.
+	From, To *time.Time
+	// Overdue (invoice only): due_date < Today AND balance_due > 0.
+	Overdue bool
+	// Today is the tenant-local date used by Overdue.
+	Today time.Time
+}
+
+// AIFilterRow is one record returned by an AIFilterFunc.
+type AIFilterRow struct {
+	ID         string
+	Number     string
+	Party      string // customer or vendor display name
+	PartyID    string // customer uuid (invoice/quote/SO) or vendor uuid (PO)
+	StatusCode string
+	Total      float64
+	Balance    float64   // outstanding balance; 0 for modules without one
+	Date       time.Time // record creation time
+}
+
+// AIFilterFunc lists the module's live rows matching f that the caller may
+// read under scope, newest first, at most limit rows (capped at
+// AIFilterMaxRows). more is true when further matching rows exist beyond
+// limit. It returns ErrFilterUnsupported when f cannot be expressed for the
+// module.
+type AIFilterFunc func(ctx context.Context, pool *pgxpool.Pool, scope authz.Scope, identityID string, f AIFilter, limit int) (rows []AIFilterRow, more bool, err error)
+
 // AIHooks makes a registered module answerable by the assistant. A provider
 // with no entry in the AI registry is simply not indexed (the assistant then
 // says so, rather than answering from unrelated records).
@@ -69,6 +112,9 @@ type AIHooks struct {
 	// Sum is optional — nil for a module with no aggregate-able numeric field
 	// the assistant answers "total X" questions about. See AISumFunc.
 	Sum AISumFunc
+	// Filter is optional — nil for a module the template router cannot
+	// filter. See AIFilterFunc.
+	Filter AIFilterFunc
 }
 
 // aiRegistry holds the AI hooks by provider Key. It is separate from registry

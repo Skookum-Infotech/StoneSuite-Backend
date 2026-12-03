@@ -5,7 +5,8 @@ user's question. That is the one job the planned agent gives the model; Go does 
 (see `docs/superpowers/2026-11-22-ai-agent-gap-analysis.md`, sections C–E). Use it to compare models
 (e.g. `llama3.2:3b` vs `qwen3:4b` vs `qwen3:8b`) before paying for a bigger box.
 
-The catalog here is a **draft v0**, eval-only. Nothing in the app reads it yet.
+The catalog, system prompt, schema, date table and sanitizer live in the production package
+`airouter/`; this tool imports them, so it measures exactly what production sends and parses.
 
 ```bash
 # against a local or tunnelled Ollama
@@ -26,7 +27,7 @@ accuracy, 0..1, default 0 = report only).
 ### Model output (enforced via Ollama `format` = JSON schema)
 
 ```json
-{"template": "<enum>", "confidence": 0.0, "slots": { ...optional keys below... }}
+{"template": "<enum>", "slots": { ...optional keys below... }}
 ```
 `template` and `slots` are required; every slot key is optional and omitted when not stated.
 
@@ -80,7 +81,7 @@ Filters: `status`, `customer_name`, `vendor_name`, `amount_min`, `amount_max`, `
 
 Due dates are in the future, so with `date_field` `due` the "this week / month / quarter / year"
 periods run to the END of the period. For `created` and `updated` they run "up to today".
-The single source is `dates.go` (`dateRangeFor`); the prompt table and this one are tested against it.
+The single source is `airouter/dates.go`; the prompt table is tested against it there.
 
 ### Case file (`cases.json`)
 
@@ -104,18 +105,20 @@ the absence of `paid`, i.e. leave `status` unset, unless the user names a status
 ### Scoring
 
 - **json_valid**: output parsed against the schema shape.
-- **Sanitize first** (`sanitize.go`, the reference for the Go post-processing the real router will use).
-  Scoring runs on the sanitized output: slots the chosen template does not allow are dropped;
-  placeholder values count as absent (`false`, `0` / `0.0`, and strings that are empty or, trimmed and
-  case-insensitive, `none`, `null`, `n/a`, `unknown`, `any`, `all`); strings are trimmed and `number`
-  is upper-cased. The results file keeps `raw`, the unsanitized `parsed`, and `sanitized` for debugging.
-  Spurious (extra) slot counts are computed after sanitizing.
+- **Parse first** (`airouter.Parse`, the production parser). Slots are scored on the validated route:
+  slots the chosen template does not allow are dropped; placeholder values count as absent (`false`,
+  `0`, and strings that are empty or `none`, `null`, `n/a`, `unknown`, `any`, `all`); strings are trimmed
+  and `number` is upper-cased; company names and product words are fixed as in production. The results
+  file keeps `raw`, the unsanitized `parsed`, and `sanitized` (the validated route) for debugging.
+  Spurious (extra) slot counts are computed after Parse.
+- **Parse rejection**: when the JSON has the schema shape but `airouter.Parse` rejects it (bad enum,
+  bad date, negative amount, ...), production would fall through with no route. The eval keeps
+  `json_valid` and scores `template_ok` from the raw `template` field, but `slots_ok` is false and every
+  expected slot counts as missing.
+- **History**: only user-role history turns are sent (`airouter.Messages`, last 2), as in production.
 - **template_ok**: `template` equals the expected one.
 - **slots_ok**: after sanitizing and normalisation (trim; case-fold strings; numbers compared as float64;
   booleans exact), the set of non-empty slots equals `expect.slots` exactly. Missing and extra keys both fail.
 - Per-slot accuracy is reported too, so you can see *which* slot a model gets wrong.
-- **Confidence**: the model's `confidence` is recorded per case. The summary reports accuracy
-  (`template_ok && slots_ok`) for confidence >= 0.7 vs < 0.7 (a missing confidence counts as < 0.7), with
-  counts, to decide whether an "ask the user to clarify" fallback is worth building.
-- Report: overall and per-category template accuracy and slot exact-match, JSON-valid rate, the
-  confidence split, p50/p95 latency, mean prompt and completion tokens.
+- Report: overall and per-category template accuracy and slot exact-match, JSON-valid rate,
+  p50/p95 latency, mean prompt and completion tokens.

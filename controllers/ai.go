@@ -17,6 +17,7 @@ import (
 	"stonesuite-backend/authz"
 	"stonesuite-backend/crmstore"
 	"stonesuite-backend/middleware"
+	"stonesuite-backend/proposedaction"
 	"stonesuite-backend/tenancy"
 )
 
@@ -33,10 +34,12 @@ type platformAdminChecker interface {
 // docs). queryEmbed, docEmbed, and llm are injected so tests can substitute
 // ai.FakeEmbedder / ai.FakeLLM — no network calls in tests.
 type AIOps struct {
-	cpPool           *pgxpool.Pool
-	queryEmbed       ragcore.Embedder
-	docEmbed         ragcore.Embedder
-	llm              ragcore.LLMClient
+	cpPool     *pgxpool.Pool
+	queryEmbed ragcore.Embedder
+	docEmbed   ragcore.Embedder
+	llm        ragcore.LLMClient
+	// routerLLM is the template router's own model; nil means it shares llm.
+	routerLLM        ragcore.LLMClient
 	cp               platformAdminChecker
 	reranker         ragcore.Reranker
 	rerankCandidates int
@@ -79,6 +82,10 @@ type AIOps struct {
 	// LRU (see ai_help_cache.go) — help content is identical for every
 	// tenant, so one cache safely serves all of them.
 	helpCache *helpCache
+	// proposedRegistry and proposedTTL back the router's propose templates
+	// (nil registry: those templates fall through). Set via WithProposedActions.
+	proposedRegistry *proposedaction.Registry
+	proposedTTL      time.Duration
 }
 
 // ollamaStater is the point-of-use view of *services.OllamaLifecycle.State.

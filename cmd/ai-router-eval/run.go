@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/Skookum-Infotech/go-rag/rag"
+
+	"stonesuite-backend/airouter"
 )
 
 // Results is the JSON file written by -out and re-read by -replay.
@@ -24,13 +26,16 @@ type jsonChatter interface {
 	ChatJSON(ctx context.Context, system string, messages []rag.Message, schema []byte) (string, error)
 }
 
-// buildMessages puts the case history first and the question last.
+// buildMessages is exactly what production sends: the user-role history turns, then the question.
+// Assistant turns are dropped, matching production isolation.
 func buildMessages(c Case) []rag.Message {
-	msgs := make([]rag.Message, 0, len(c.History)+1)
+	var prior []string
 	for _, m := range c.History {
-		msgs = append(msgs, rag.Message{Role: m.Role, Content: m.Content})
+		if m.Role == roleUser {
+			prior = append(prior, m.Content)
+		}
 	}
-	return append(msgs, rag.Message{Role: roleUser, Content: c.Question})
+	return airouter.Messages(c.Question, prior)
 }
 
 // runCases calls the model once per case, sequentially. A model error is recorded on the case, never fatal.
@@ -67,9 +72,14 @@ func runCase(ctx context.Context, chat jsonChatter, system string, schema []byte
 func fillScore(rec *CaseRecord) {
 	rec.Score = scoreCase(rec.Raw, rec.Case.Expect)
 	rec.Parsed, rec.Sanitized = nil, nil
-	if out, ok := parseOutput(rec.Raw); ok {
-		clean := sanitizeOutput(out)
-		rec.Parsed, rec.Sanitized = &out, &clean
+	out, ok := parseOutput(rec.Raw)
+	if !ok {
+		return
+	}
+	rec.Parsed = &out
+	if route, err := airouter.Parse(rec.Raw, airouter.RecordTypes); err == nil {
+		clean := routeToOutput(route)
+		rec.Sanitized = &clean
 	}
 }
 

@@ -58,6 +58,12 @@ type Config struct {
 	// every notification. While it is empty /api/webhooks/quickbooks answers 503 and
 	// QuickBooks changes are only noticed by the daily sync.
 	QBOWebhookVerifierToken string
+	// HubSpot app credentials; the integration is off while ID/secret are empty.
+	HubSpotClientID     string
+	HubSpotClientSecret string
+	// HubSpotRedirectURI must be registered in the HubSpot app (integrations/hubspot);
+	// defaults to FRONTEND_URL + /config/integrations/hubspot/callback.
+	HubSpotRedirectURI string
 	// SAML configuration (optional; used for SP metadata generation and IdP metadata refresh)
 	SAMLSPEntityID              string        // e.g., https://app.stonesuite.io/saml
 	SAMLRequestTimeout          time.Duration // assertion expiry tolerance (default: 10m)
@@ -324,6 +330,10 @@ func Load() {
 		QBOWebhookVerifierToken: getEnv("QBO_WEBHOOK_VERIFIER_TOKEN", ""),
 		QBORedirectURI: getEnv("QBO_REDIRECT_URI",
 			strings.TrimRight(getEnv("FRONTEND_URL", "http://localhost:5173"), "/")+"/config/integrations/quickbooks/callback"),
+		HubSpotClientID:     getEnv("HUBSPOT_CLIENT_ID", ""),
+		HubSpotClientSecret: getEnv("HUBSPOT_CLIENT_SECRET", ""),
+		HubSpotRedirectURI: getEnv("HUBSPOT_REDIRECT_URI",
+			strings.TrimRight(getEnv("FRONTEND_URL", "http://localhost:5173"), "/")+"/config/integrations/hubspot/callback"),
 		// SAML
 		SAMLSPEntityID:              getEnv("SAML_SP_ENTITY_ID", "https://app.stonesuite.io/saml"),
 		SAMLRequestTimeout:          parseDuration(getEnv("SAML_REQUEST_TIMEOUT", "10m")),

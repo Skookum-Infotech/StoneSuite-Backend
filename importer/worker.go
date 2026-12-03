@@ -68,9 +68,22 @@ type Worker struct {
 	queue  *jobqueue.Queue
 	r2     *storage.Client
 	llm    ragcore.LLMClient // optional; nil disables DOCX/PDF field extraction
+	waker  Waker             // optional; starts the model server before extraction
 
 	cancel context.CancelFunc
 	wg     sync.WaitGroup
+}
+
+// Waker starts the self-hosted Ollama machines on demand (services.OllamaWaker).
+type Waker interface {
+	EnsureRunning(ctx context.Context) error
+}
+
+// WithWaker makes DOCX/PDF imports start the model server first, since it stops
+// when idle. Returns the receiver for chaining in main.go.
+func (w *Worker) WithWaker(waker Waker) *Worker {
+	w.waker = waker
+	return w
 }
 
 // NewWorker builds a Worker. llm may be nil — a DOCX/PDF import job then
@@ -284,6 +297,11 @@ func (w *Worker) stageTabular(ctx context.Context, rows *Store, jobID string, ta
 // is treated as describing one record, not a table of many.
 func (w *Worker) stageExtracted(ctx context.Context, rows *Store, jobID, text string, defs []workflow.FieldDefinition) error {
 	_ = w.queue.UpdateProgress(ctx, jobID, map[string]any{"step": "extracting"})
+	if w.waker != nil {
+		if err := w.waker.EnsureRunning(ctx); err != nil {
+			return fmt.Errorf("wake llm: %w", err)
+		}
+	}
 	custom, err := ExtractFields(ctx, w.llm, defs, text)
 	if err != nil {
 		return fmt.Errorf("extract fields: %w", err)

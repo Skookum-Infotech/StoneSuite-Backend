@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"stonesuite-backend/syncrule"
 )
 
 const (
@@ -52,6 +54,9 @@ type customerSync struct {
 	hold bool
 	// only narrows the run to named QuickBooks records (see pullTarget).
 	only pullTarget
+	// noPull is set when the customer sync rule names another source (or none):
+	// QuickBooks then receives customers but does not change or import them.
+	noPull bool
 }
 
 // SyncCustomers brings StoneSuite's customers and QuickBooks' in step, newest
@@ -78,6 +83,11 @@ func (s *Service) syncCustomers(ctx context.Context, pool *pgxpool.Pool, actorId
 	defer release()
 
 	c := &customerSync{ctx: ctx, svc: s, pool: pool, actor: actorIdentityID, done: map[string]bool{}, only: only}
+	mayPull, err := syncrule.MayChange(ctx, pool, syncrule.EntityCustomer, syncrule.SourceQuickBooks)
+	if err != nil {
+		return c.res, err
+	}
+	c.noPull = !mayPull
 	if c.g, err = loadGeo(ctx, pool); err != nil {
 		return c.res, err
 	}
@@ -313,7 +323,12 @@ func (c *customerSync) reconcile(l localCustomer, q *qboCustomer, m Mapping, fre
 	}
 	qf := fieldsFromQBO(*q, c.g)
 	var done bool
-	switch decide(decideInput{LocalHash: lf.Hash(), QBOHash: qf.Hash(), Stored: m.ContentHash, LocalAt: l.UpdatedAt, QBOAt: q.MetaData.LastUpdatedTime}) {
+	in := decideInput{LocalHash: lf.Hash(), QBOHash: qf.Hash(), Stored: m.ContentHash, LocalAt: l.UpdatedAt, QBOAt: q.MetaData.LastUpdatedTime}
+	act := decide(in)
+	if c.noPull {
+		act = withoutPull(act, in)
+	}
+	switch act {
 	case actNone:
 		if m.SyncToken != q.SyncToken {
 			if err := c.remember(l.UUID, q, m.ContentHash); err != nil {

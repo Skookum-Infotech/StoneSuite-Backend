@@ -33,3 +33,26 @@ func TestDecide(t *testing.T) {
 		})
 	}
 }
+
+func TestWithoutPull(t *testing.T) {
+	early := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	late := early.Add(time.Hour)
+	tests := []struct {
+		name string
+		in   decideInput
+		want action
+	}{
+		{"only QuickBooks changed: left alone", decideInput{LocalHash: "a", QBOHash: "b", Stored: "a"}, actNone},
+		{"both changed, QuickBooks newer: StoneSuite wins", decideInput{LocalHash: "b", QBOHash: "c", Stored: "a", LocalAt: early, QBOAt: late}, actPush},
+		{"never synced, QuickBooks newer: StoneSuite wins", decideInput{LocalHash: "a", QBOHash: "b", LocalAt: early, QBOAt: late}, actPush},
+		{"only StoneSuite changed: still pushed", decideInput{LocalHash: "b", QBOHash: "a", Stored: "a"}, actPush},
+		{"both the same: still recorded", decideInput{LocalHash: "b", QBOHash: "b", Stored: "a"}, actRecord},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := withoutPull(decide(tc.in), tc.in); got != tc.want {
+				t.Errorf("withoutPull(%+v) = %d, want %d", tc.in, got, tc.want)
+			}
+		})
+	}
+}

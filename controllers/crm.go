@@ -50,6 +50,10 @@ type CRMOps struct {
 	// customerChanged, when set, is told after a customer is approved or changes
 	// status, so QuickBooks can be brought up to date (see quickbooks.AutoSyncTrigger).
 	customerChanged func(pool *pgxpool.Pool)
+	// recordChanged, when set, is told after a lead, prospect or customer is
+	// created, edited, converted, approved, rejected or changes status, so HubSpot
+	// can be brought up to date (see hubspot.AutoSyncTrigger).
+	recordChanged func(pool *pgxpool.Pool)
 }
 
 // NewCRMOps constructs the handler group.
@@ -60,6 +64,24 @@ func NewCRMOps() *CRMOps { return &CRMOps{} }
 func (h *CRMOps) WithCustomerChangeHook(fn func(pool *pgxpool.Pool)) *CRMOps {
 	h.customerChanged = fn
 	return h
+}
+
+// WithRecordChangeHook returns h set to call fn after a lead, prospect or customer
+// changes. fn must return quickly; it runs in the request.
+func (h *CRMOps) WithRecordChangeHook(fn func(pool *pgxpool.Pool)) *CRMOps {
+	h.recordChanged = fn
+	return h
+}
+
+// notifyRecordChanged calls the record-change hook for a lead, prospect or customer.
+func (h *CRMOps) notifyRecordChanged(pool *pgxpool.Pool, workflowKey string) {
+	if h.recordChanged == nil {
+		return
+	}
+	switch workflowKey {
+	case "lead", "prospect", crmCustomerKey:
+		h.recordChanged(pool)
+	}
 }
 
 // crmCustomerKey is the CRM workflow key of the customer stage.
@@ -433,6 +455,7 @@ func (h *CRMOps) CreateRecord(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	auditCRM(r, pool, identityID, "create", key, rec.ID, nil, rec)
+	h.notifyRecordChanged(pool, key)
 	if key == "customer" {
 		notifyCustomerWelcome(r.Context(), services.SendNotification, rec)
 	}
@@ -496,6 +519,7 @@ func (h *CRMOps) UpdateRecord(w http.ResponseWriter, r *http.Request) {
 	}
 	after, _ := st.GetRecord(r.Context(), pool, id)
 	auditCRM(r, pool, identityID, "update", key, id, before, after)
+	h.notifyRecordChanged(pool, key)
 	writeJSON(w, http.StatusOK, models.APIResponse{Success: true, Message: "Record updated."})
 }
 
@@ -580,6 +604,7 @@ func (h *CRMOps) TransitionRecord(w http.ResponseWriter, r *http.Request) {
 	}
 	auditCRM(r, pool, identityID, "transition", key, id, nil, updated)
 	h.notifyCustomerChanged(pool, key)
+	h.notifyRecordChanged(pool, key)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "record": updated})
 }
 
@@ -665,6 +690,7 @@ func (h *CRMOps) ConvertRecord(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	auditCRM(r, pool, identityID, "convert", req.TargetWorkflowKey, newRec.ID, nil, newRec)
+	h.notifyRecordChanged(pool, req.TargetWorkflowKey)
 	if req.TargetWorkflowKey == "customer" {
 		notifyCustomerWelcome(r.Context(), services.SendNotification, newRec)
 	}
@@ -779,6 +805,7 @@ func (h *CRMOps) ApproveRecord(w http.ResponseWriter, r *http.Request) {
 	// customer rather than for every approved record.
 	auditCRM(r, pool, identityID, "approve", key, id, nil, rec)
 	h.notifyCustomerChanged(pool, key)
+	h.notifyRecordChanged(pool, key)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "record": rec})
 }
 
@@ -817,6 +844,7 @@ func (h *CRMOps) RejectRecord(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	auditCRM(r, pool, identityID, "reject", key, id, nil, rec)
+	h.notifyRecordChanged(pool, key)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "record": rec})
 }
 

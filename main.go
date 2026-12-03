@@ -34,6 +34,7 @@ import (
 	"stonesuite-backend/docpdf"
 	"stonesuite-backend/domainevent"
 	"stonesuite-backend/estimate"
+	"stonesuite-backend/hubspot"
 	"stonesuite-backend/importer"
 	"stonesuite-backend/invoice"
 	"stonesuite-backend/jobqueue"
@@ -159,6 +160,9 @@ func main() {
 	var usageRecorder *usage.Recorder
 	// qboAutoSync syncs QuickBooks customers shortly after an approval; stopped at shutdown.
 	var qboAutoSync *quickbooks.AutoSyncTrigger
+	// hsAutoSync pushes leads, prospects and customers to HubSpot shortly after they
+	// change; stopped at shutdown.
+	var hsAutoSync *hubspot.AutoSyncTrigger
 	// requestMeter aggregates per-tenant request counts hourly; nil without a control plane.
 	var requestMeter *usage.RequestMeter
 	// aiToggler implements controllers.PlatformToggleListener: it owns the
@@ -284,14 +288,12 @@ func main() {
 				log.Printf("boot-migrate: %v", serr)
 			}
 
-			// Ollama embedder box lifecycle: started here (in parallel with the
-			// rest of boot, since a cold model load takes ~10s) so it's tied to
-			// this backend process's own lifetime rather than left to Fly
-			// Proxy's flycast autostart, which was verified unreliable for this
-			// deployment (see docs/ai-assistant.md). Stopped on graceful
-			// shutdown below. Skipped entirely if unconfigured (e.g. local dev).
+			// Ollama box lifecycle: started on demand by the waker (never at boot,
+			// it is too expensive to run unused), stopped by its own idle timeout
+			// and on graceful shutdown below. Skipped entirely if unconfigured
+			// (e.g. local dev).
 			//
-			// The platform AI switch gates whether Ollama starts at all: read
+			// The platform AI switch gates whether Ollama may start at all: read
 			// once here (defaulting to enabled on a read failure, same as
 			// aisettings.PlatformEnabled's own missing-row default) and drive
 			// boot through the same aiPlatformToggler.OnPlatformToggle path a
@@ -406,6 +408,17 @@ func main() {
 	}), cipher)
 	qboAutoSync = quickbooks.NewAutoSyncTrigger(qboService)
 
+	// HubSpot (Configuration -> Integrations). Same token handling as QuickBooks:
+	// stored encrypted with the secret cipher, connecting fails closed without it.
+	hubspotService := hubspot.NewService(hubspot.NewClient(hubspot.Config{
+		ClientID:     config.AppConfig.HubSpotClientID,
+		ClientSecret: config.AppConfig.HubSpotClientSecret,
+		RedirectURI:  config.AppConfig.HubSpotRedirectURI,
+	}), cipher)
+	// A customer edited in HubSpot goes on to QuickBooks like one edited here.
+	hubspotService.WithCustomerPulledHook(qboAutoSync.Trigger)
+	hsAutoSync = hubspot.NewAutoSyncTrigger(hubspotService)
+
 	// Multi-tenant routes (the control plane is always configured at this point).
 	if tenantOps != nil {
 		// Internal: date-triggered automation (scheduled vendor payments, ...).
@@ -427,7 +440,7 @@ func main() {
 		// No domain-event consumers are registered yet (ships dark); future
 		// features call domainEvents.Register at boot, before the first tick.
 		domainEvents := domainevent.NewRegistry()
-		automationDeps := automation.Deps{Send: automation.NotifySender{}, LinkURL: controllers.DocLinkURL, Events: domainEvents, QuickBooks: qboService}
+		automationDeps := automation.Deps{Send: automation.NotifySender{}, LinkURL: controllers.DocLinkURL, Events: domainEvents, QuickBooks: qboService, HubSpot: hubspotService}
 		if cp != nil {
 			automationDeps.Portal = automation.ControlPlanePortalLookup(cp)
 		}
@@ -974,6 +987,31 @@ func main() {
 		mux.Handle("PUT /api/tenant/integrations/quickbooks/auto-sync", tenantChain(qboOps.SetAutoSync))
 		mux.Handle("POST /api/tenant/integrations/quickbooks/disconnect", tenantChain(qboOps.Disconnect))
 
+		hubspotOps := controllers.NewHubSpotOps(hubspotService)
+		if cp != nil && tenantRouter != nil {
+			// Public like the QuickBooks webhook above: HubSpot's signature over the
+			// request is its only gate. HubSpot sends up to 10 requests at a time.
+			hubspotOps.WithHubIndex(cp)
+			hubspotWebhookOps := controllers.NewHubSpotWebhookOps(
+				hubspotService, config.AppConfig.APIBaseURL, cp, tenantRouter.PoolFor)
+			hubspotWebhookRateLimiter := middleware.NewRateLimiter(shutdownCtx, 10, 100)
+			mux.Handle("POST /api/webhooks/hubspot", hubspotWebhookRateLimiter.PerIPFunc(hubspotWebhookOps.Receive))
+		}
+		mux.Handle("GET /api/tenant/integrations/hubspot", tenantChain(hubspotOps.GetStatus))
+		mux.Handle("POST /api/tenant/integrations/hubspot/connect", tenantChain(hubspotOps.Connect))
+		mux.Handle("POST /api/tenant/integrations/hubspot/callback", tenantChain(hubspotOps.Callback))
+		mux.Handle("POST /api/tenant/integrations/hubspot/check", tenantChain(hubspotOps.Check))
+		mux.Handle("POST /api/tenant/integrations/hubspot/disconnect", tenantChain(hubspotOps.Disconnect))
+		mux.Handle("POST /api/tenant/integrations/hubspot/sync", tenantChain(hubspotOps.Sync))
+		mux.Handle("POST /api/tenant/integrations/hubspot/sync/record", tenantChain(hubspotOps.SyncRecord))
+		mux.Handle("GET /api/tenant/integrations/hubspot/log", tenantChain(hubspotOps.Log))
+		mux.Handle("GET /api/tenant/integrations/hubspot/record-status", tenantChain(hubspotOps.RecordStatus))
+		mux.Handle("PUT /api/tenant/integrations/hubspot/auto-sync", tenantChain(hubspotOps.SetAutoSync))
+		// Which connected integration may change customers (Configuration -> Integrations, Sync rules).
+		integrationRuleOps := controllers.NewIntegrationRuleOps()
+		mux.Handle("GET /api/tenant/integrations/sync-rules", tenantChain(integrationRuleOps.List))
+		mux.Handle("PUT /api/tenant/integrations/sync-rules", tenantChain(integrationRuleOps.Set))
+
 		// Subscription page usage: the caller's own tenant's R2 bucket size
 		// (measured on demand, see usage.StorageRefresher) and LLM tokens for the
 		// current billing period. Read-only; gated by subscription:read.
@@ -1061,6 +1099,9 @@ func main() {
 		// for CSV/XLSX without it, since tabular staging never calls the LLM.
 		importWorker = importer.NewWorker(cp, tenantRouter, jobQueue, r2Client,
 			newMeteredChatClient(usageRecorder))
+		if aiToggler != nil && aiToggler.waker != nil {
+			importWorker = importWorker.WithWaker(aiToggler.waker)
+		}
 		importWorker.Start(2)
 		log.Println("Import worker started (2 workers, durable queue).")
 
@@ -1306,7 +1347,9 @@ func main() {
 		// Portal access is granted separately and explicitly by staff (Portal
 		// Access tab / portalAccessOps below) — approving a CRM record no
 		// longer auto-grants it.
-		crm := controllers.NewCRMOps().WithCustomerChangeHook(qboAutoSync.Trigger)
+		crm := controllers.NewCRMOps().
+			WithCustomerChangeHook(qboAutoSync.Trigger).
+			WithRecordChangeHook(hsAutoSync.Trigger)
 		// Reference data for the unified CRM core-field selects (design-agnostic).
 		crmLookups := controllers.NewCRMLookups()
 		mux.Handle("GET /api/tenant/crm/lookups", middleware.ETag(tenantChain(crmLookups.GetLookups)))
@@ -2189,6 +2232,9 @@ func main() {
 	}
 	if qboAutoSync != nil {
 		workers = append(workers, namedStopper{"quickbooks-autosync", qboAutoSync})
+	}
+	if hsAutoSync != nil {
+		workers = append(workers, namedStopper{"hubspot-autosync", hsAutoSync})
 	}
 	stopWorkersConcurrently(workers, workerStopTimeout)
 

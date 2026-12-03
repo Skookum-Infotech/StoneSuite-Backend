@@ -62,9 +62,9 @@ func TestRenderRouterList_CapsRowsAndCountsRest(t *testing.T) {
 		rows[i] = globalsearch.AIFilterRow{ID: "id", Number: "INV-1", Date: time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)}
 	}
 	res := renderRouterAnswer(airouter.TmplListRecords, "invoice", "", false, rows, false)
-	assert.Equal(t, 10, strings.Count(res.Answer, "\n•"))
+	assert.Equal(t, 10, strings.Count(res.Answer, "\n- "))
 	assert.Contains(t, res.Answer, "Found 13 invoices:")
-	assert.Contains(t, res.Answer, "…and 3 more.")
+	assert.Contains(t, res.Answer, "\n\n…and 3 more.")
 	assert.Len(t, res.Citations, 10)
 
 	empty := renderRouterAnswer(airouter.TmplListRecords, "invoice", "with status paid", false, nil, false)

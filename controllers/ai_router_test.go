@@ -158,7 +158,7 @@ func TestExecuteRouter(t *testing.T) {
 			name:     "list renders rows and citations",
 			raw:      `{"template":"list_records","slots":{"record_type":"invoice"}}`,
 			fake:     routerFake{filterRows: sampleRows()},
-			wantKind: routerOutcomeAnswered, wantRoute: routeRouter, wantAnswer: "• INV-1042 — Acme Stone — SENT — $1,234.00 — 2026-11-03",
+			wantKind: routerOutcomeAnswered, wantRoute: routeRouter, wantAnswer: "\n\n- INV-1042 — Acme Stone — SENT — $1,234.00 — 2026-11-03",
 			wantCites: 2, wantFilter: true,
 		},
 		{

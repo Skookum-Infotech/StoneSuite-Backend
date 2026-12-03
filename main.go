@@ -1997,6 +1997,9 @@ func main() {
 		aiOps = aiOps.WithSettingsCache(aiSettingsCache)
 		// Router propose templates create proposals through the same registry the Actions routes confirm from.
 		aiOps = aiOps.WithProposedActions(proposedActionRegistry, proposedActionTTL)
+		if routerLLM := newMeteredRouterClient(usageRecorder); routerLLM != nil {
+			aiOps = aiOps.WithRouterLLM(routerLLM)
+		}
 		aiOps = aiOps.WithDocExtractEnabled(config.AppConfig.DocExtractEnabled)
 		// Tenant AI toggle -> immediate RAG index catch-up (revive + reconcile)
 		// instead of waiting out ragMaintenanceInterval. A tenant not yet

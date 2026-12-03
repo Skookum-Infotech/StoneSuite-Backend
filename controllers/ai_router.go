@@ -119,7 +119,7 @@ func (h *AIOps) routeTemplate(ctx context.Context, pa preparedAsk, question stri
 	if !config.AppConfig.AIRouterEnabled {
 		return ragcore.AskResult{}, "", false
 	}
-	if _, ok := h.llm.(ragcore.StructuredLLMClient); !ok {
+	if _, ok := h.routerClient().(ragcore.StructuredLLMClient); !ok {
 		return ragcore.AskResult{}, "", false
 	}
 	out := runRouter(ctx, h.newRouterDeps(pa), routerInput{question: question, history: pa.history, grants: pa.grants, identityID: pa.identityID, userID: pa.callerUserID})
@@ -129,18 +129,8 @@ func (h *AIOps) routeTemplate(ctx context.Context, pa preparedAsk, question stri
 // newRouterDeps wires the executor's seams to the request's pool and caller.
 func (h *AIOps) newRouterDeps(pa preparedAsk) routerDeps {
 	deps := routerDeps{
-		chatJSON: func(ctx context.Context, system string, msgs []ragcore.Message, schema []byte) (string, error) {
-			client := h.llm
-			if bounded, ok := client.(tokenBounded); ok {
-				client = bounded.WithMaxTokens(routerMaxTokens)
-			}
-			structured, ok := client.(ragcore.StructuredLLMClient)
-			if !ok {
-				return "", ragcore.ErrUnavailable
-			}
-			return structured.ChatJSON(ctx, system, msgs, schema)
-		},
-		today: func(ctx context.Context) (time.Time, error) { return routerToday(ctx, pa.pool) },
+		chatJSON: h.routerChatJSON,
+		today:    func(ctx context.Context) (time.Time, error) { return routerToday(ctx, pa.pool) },
 		lookup: func(ctx context.Context, number string) (ragcore.AskResult, bool) {
 			return lookupModuleAnswer(ctx, pa.pool, pa.grants, pa.identityID, number, "", true)
 		},

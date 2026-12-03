@@ -153,6 +153,20 @@ func newMeteredChatClient(rec *usage.Recorder) *usage.MeteredLLM {
 	return usage.NewMeteredLLM(newChatClient(), config.AppConfig.AIChatModel, rec)
 }
 
+// newMeteredRouterClient builds the template router's own chat client, or nil
+// when AI_ROUTER_MODEL is unset and the router shares the chat client. Thinking
+// is always off: hidden reasoning would use up the router's small token cap.
+func newMeteredRouterClient(rec *usage.Recorder) *usage.MeteredLLM {
+	model := config.AppConfig.AIRouterModel
+	if model == "" {
+		return nil
+	}
+	c := ollama.NewLLMClient(config.AppConfig.OllamaBaseURL, model).
+		WithKeepAlive(config.AppConfig.AIKeepAlive).
+		WithThink(false)
+	return usage.NewMeteredLLM(c, model, rec)
+}
+
 func newDocEmbedder() *ollama.Embedder {
 	return ollama.NewDocEmbedder(config.AppConfig.OllamaBaseURL, config.AppConfig.AIEmbedModel, config.AppConfig.AIEmbedDim)
 }

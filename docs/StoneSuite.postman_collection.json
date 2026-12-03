@@ -2438,7 +2438,7 @@
                 "reindex-help"
               ]
             },
-            "description": "Requires: staff token\nRegistered at main.go:2019"
+            "description": "Requires: staff token\nRegistered at main.go:2022"
           }
         },
         {
@@ -2463,7 +2463,7 @@
                 "settings"
               ]
             },
-            "description": "Requires: staff token\nRegistered at main.go:2030"
+            "description": "Requires: staff token\nRegistered at main.go:2033"
           }
         },
         {
@@ -2496,7 +2496,7 @@
                 "settings"
               ]
             },
-            "description": "Requires: staff token\nRegistered at main.go:2031"
+            "description": "Requires: staff token\nRegistered at main.go:2034"
           }
         },
         {
@@ -3264,7 +3264,7 @@
                 "ask"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2012"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2015"
           }
         },
         {
@@ -3298,7 +3298,7 @@
                 "stream"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2013"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2016"
           }
         },
         {
@@ -3323,7 +3323,7 @@
                 "conversations"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2038"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2041"
           }
         },
         {
@@ -3356,7 +3356,7 @@
                 "conversations"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2037"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2040"
           }
         },
         {
@@ -3382,7 +3382,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2040"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2043"
           }
         },
         {
@@ -3408,7 +3408,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2039"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2042"
           }
         },
         {
@@ -3441,7 +3441,7 @@
                 "reindex"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2017"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2020"
           }
         },
         {
@@ -3474,7 +3474,7 @@
                 "settings"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2029"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2032"
           }
         },
         {
@@ -3499,7 +3499,7 @@
                 "status"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2028"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2031"
           }
         },
         {
@@ -3532,7 +3532,7 @@
                 "warm"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2018"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2021"
           }
         },
         {
@@ -17316,7 +17316,7 @@
                 "interpret"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2016"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2019"
           }
         },
         {

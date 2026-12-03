@@ -219,7 +219,11 @@ generation step.
   records.
 - Counts, lists and totals cover invoices, quotes, sales orders and purchase orders, and read at
   most 500 rows; past that the answer says "more than 500".
-- Recommended model settings: `AI_CHAT_MODEL=gemma4` with `AI_THINK=false`.
+- Recommended model: `AI_ROUTER_MODEL=gemma4`, leaving `AI_CHAT_MODEL` on `llama3.2:3b` for everything
+  else. Set it on the Ollama app too, so the box pulls it. On an 8-CPU/16 GB Fly machine gemma4 routes
+  in 4-10 s once warm, but the first call after a restart takes 35-41 s, past the router's 20 s limit.
+  `POST /api/tenant/ai/warm` (sent when the help menu opens) loads the router's model and prompt ahead
+  of that first question.
 - Logs one `ai_router` line per attempt (template, outcome, reason, duration; never slot values).
   Usage is metered under the `router` source.
 
@@ -251,6 +255,7 @@ All wording in a suggestion is built from your records, never written by the mod
 | `AI_KEEP_ALIVE` | No | *(Ollama default, 5m)* | How long the chat model stays loaded after a request, e.g. `30m`. |
 | `AI_THINK` | No | *(unset: flag not sent)* | Ollama's `think` flag for chat requests. Set `false` for thinking models (qwen3, gemma4); otherwise their hidden reasoning uses up the token cap and answers come back empty or cut off. Leave unset for llama3.2. |
 | `AI_ROUTER_ENABLED` | No | `false` | Turns on the template router (see below). Ships dark. Only takes effect when the chat client supports structured output. |
+| `AI_ROUTER_MODEL` | No | *(unset: uses `AI_CHAT_MODEL`)* | Separate Ollama model for the template router, always called with thinking off. |
 | `AI_CONVERSATION_RETENTION_DAYS` | No | `90` | Assistant conversations idle longer than this are deleted. `0` keeps them forever. |
 | `FLY_OLLAMA_API_TOKEN` | Prod only | — | Deploy-scoped token for the Ollama app (see lifecycle section below). Unset = lifecycle control skipped entirely. |
 | `FLY_OLLAMA_APP_NAME` | No | `stonesuite-ollama` | Which Fly app the backend starts/stops. |

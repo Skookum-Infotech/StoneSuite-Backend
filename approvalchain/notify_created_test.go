@@ -75,7 +75,7 @@ func TestCreatedNotifyCoverage(t *testing.T) {
 		{"../purchaseorder/store_convert.go", "notifyCreated(ctx"},
 		{"../vendorbill/store_convert.go", "notifyCreated(ctx"},
 		// Records with no approval chain, and the portal order-form path.
-		{"../crmactivity/store.go", "approvalchain.NotifyActorCreated("},
+		{"../crmactivity/store_create.go", "approvalchain.NotifyActorCreated("},
 		{"../inventory/store_create.go", "approvalchain.NotifyActorCreated("},
 		{"../orderform/store.go", "salesorder.NotifyOrderFormSubmitted("},
 	}

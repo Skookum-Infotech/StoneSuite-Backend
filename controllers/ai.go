@@ -17,6 +17,7 @@ import (
 	"stonesuite-backend/authz"
 	"stonesuite-backend/crmstore"
 	"stonesuite-backend/middleware"
+	"stonesuite-backend/proposedaction"
 	"stonesuite-backend/tenancy"
 )
 
@@ -79,6 +80,10 @@ type AIOps struct {
 	// LRU (see ai_help_cache.go) — help content is identical for every
 	// tenant, so one cache safely serves all of them.
 	helpCache *helpCache
+	// proposedRegistry and proposedTTL back the router's propose templates
+	// (nil registry: those templates fall through). Set via WithProposedActions.
+	proposedRegistry *proposedaction.Registry
+	proposedTTL      time.Duration
 }
 
 // ollamaStater is the point-of-use view of *services.OllamaLifecycle.State.

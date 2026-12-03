@@ -93,6 +93,9 @@ type routerInput struct {
 	question string
 	history  []ragcore.Message
 	grants   ai.Grants
+	// identityID and userID are the asker's, from the JWT; proposals are owned by them.
+	identityID string
+	userID     string
 }
 
 // routerDeps are the executor's seams: the model call, tenant clock, record
@@ -106,6 +109,7 @@ type routerDeps struct {
 	customerID   func(ctx context.Context, customerUUID string) (string, error)
 	hasFilter    func(recordType string) bool
 	filter       func(ctx context.Context, recordType string, scope authz.Scope, f globalsearch.AIFilter) ([]globalsearch.AIFilterRow, bool, error)
+	proposeDeps
 }
 
 // routeTemplate runs the template router when AI_ROUTER_ENABLED is on and the
@@ -118,13 +122,13 @@ func (h *AIOps) routeTemplate(ctx context.Context, pa preparedAsk, question stri
 	if _, ok := h.llm.(ragcore.StructuredLLMClient); !ok {
 		return ragcore.AskResult{}, "", false
 	}
-	out := runRouter(ctx, h.newRouterDeps(pa), routerInput{question: question, history: pa.history, grants: pa.grants})
+	out := runRouter(ctx, h.newRouterDeps(pa), routerInput{question: question, history: pa.history, grants: pa.grants, identityID: pa.identityID, userID: pa.callerUserID})
 	return out.res, out.route, out.kind != routerOutcomeFallthrough
 }
 
 // newRouterDeps wires the executor's seams to the request's pool and caller.
 func (h *AIOps) newRouterDeps(pa preparedAsk) routerDeps {
-	return routerDeps{
+	deps := routerDeps{
 		chatJSON: func(ctx context.Context, system string, msgs []ragcore.Message, schema []byte) (string, error) {
 			client := h.llm
 			if bounded, ok := client.(tokenBounded); ok {
@@ -158,6 +162,8 @@ func (h *AIOps) newRouterDeps(pa preparedAsk) routerDeps {
 			return p.AI.Filter(ctx, pa.pool, scope, pa.identityID, f, globalsearch.AIFilterMaxRows)
 		},
 	}
+	deps.proposeDeps = h.newProposeDeps(pa)
+	return deps
 }
 
 // routerToday is today's date in the tenant's own timezone, via the shared
@@ -225,6 +231,9 @@ func dispatchRoute(ctx context.Context, deps routerDeps, in routerInput, route a
 	case airouter.TmplCountRecords, airouter.TmplListRecords, airouter.TmplSumAmount:
 		return routeFiltered(ctx, deps, in, route, today)
 	default:
+		if out, handled := routeProposal(ctx, deps, in, route, today); handled {
+			return out
+		}
 		return fallThrough(route.Template, reasonTemplate)
 	}
 }

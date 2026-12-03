@@ -49,7 +49,7 @@ func aiFilterInvoice(ctx context.Context, pool *pgxpool.Pool, scope authz.Scope,
 		}
 		rows := make([]AIFilterRow, len(page.Records))
 		for i, r := range page.Records {
-			rows[i] = AIFilterRow{ID: r.ID, Number: r.Number, Party: r.Customer.Name, StatusCode: r.StatusCode,
+			rows[i] = AIFilterRow{ID: r.ID, Number: r.Number, Party: r.Customer.Name, PartyID: r.Customer.ID, StatusCode: r.StatusCode,
 				Total: r.GrandTotal, Balance: r.BalanceDue, Date: r.CreatedAt}
 		}
 		return rows, page.NextCursor, page.HasMore, nil
@@ -72,7 +72,7 @@ func aiFilterQuote(ctx context.Context, pool *pgxpool.Pool, scope authz.Scope, i
 		}
 		rows := make([]AIFilterRow, len(page.Records))
 		for i, r := range page.Records {
-			rows[i] = AIFilterRow{ID: r.ID, Number: r.Number, Party: r.Customer.Name, StatusCode: r.StatusCode,
+			rows[i] = AIFilterRow{ID: r.ID, Number: r.Number, Party: r.Customer.Name, PartyID: r.Customer.ID, StatusCode: r.StatusCode,
 				Total: r.GrandTotal, Date: r.CreatedAt}
 		}
 		return rows, page.NextCursor, page.HasMore, nil
@@ -91,7 +91,7 @@ func aiFilterSalesOrder(ctx context.Context, pool *pgxpool.Pool, scope authz.Sco
 		}
 		rows := make([]AIFilterRow, len(page.Records))
 		for i, r := range page.Records {
-			rows[i] = AIFilterRow{ID: r.ID, Number: r.Number, Party: r.Customer.Name, StatusCode: r.StatusCode,
+			rows[i] = AIFilterRow{ID: r.ID, Number: r.Number, Party: r.Customer.Name, PartyID: r.Customer.ID, StatusCode: r.StatusCode,
 				Total: r.GrandTotal, Date: r.CreatedAt}
 		}
 		return rows, page.NextCursor, page.HasMore, nil

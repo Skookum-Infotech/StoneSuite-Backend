@@ -25,7 +25,7 @@ func aiFilterPurchaseOrder(ctx context.Context, pool *pgxpool.Pool, scope authz.
 		}
 		rows := make([]AIFilterRow, len(page.Records))
 		for i, r := range page.Records {
-			rows[i] = AIFilterRow{ID: r.ID, Number: r.Number, Party: r.Vendor.Name, StatusCode: r.StatusCode,
+			rows[i] = AIFilterRow{ID: r.ID, Number: r.Number, Party: r.Vendor.Name, PartyID: r.Vendor.ID, StatusCode: r.StatusCode,
 				Total: r.GrandTotal, Date: r.CreatedAt}
 		}
 		return rows, page.NextCursor, page.HasMore, nil

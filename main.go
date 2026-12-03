@@ -24,6 +24,7 @@ import (
 	"github.com/Skookum-Infotech/go-rag/provider/ollama"
 	"github.com/Skookum-Infotech/go-rag/provider/tei"
 
+	"stonesuite-backend/agentaction"
 	"stonesuite-backend/aisettings"
 	"stonesuite-backend/automation"
 	"stonesuite-backend/config"
@@ -712,6 +713,9 @@ func main() {
 		proposedActionRegistry := proposedaction.NewRegistry()
 		if err := proposedentity.Register(proposedActionRegistry); err != nil {
 			log.Fatalf("CRITICAL ERROR: register proposed-action executors: %v", err)
+		}
+		if err := agentaction.Register(proposedActionRegistry); err != nil {
+			log.Fatalf("CRITICAL ERROR: register agent-action executors: %v", err)
 		}
 		proposedActionTTL := time.Duration(config.AppConfig.ProposedActionTTLMinutes) * time.Minute
 		proposedActionOps := controllers.NewProposedActionOps(proposedActionRegistry, proposedActionTTL)
@@ -1991,6 +1995,8 @@ func main() {
 		// must invalidate the same cache both read from, or the nudged loop
 		// would read a stale value for up to cacheTTL.
 		aiOps = aiOps.WithSettingsCache(aiSettingsCache)
+		// Router propose templates create proposals through the same registry the Actions routes confirm from.
+		aiOps = aiOps.WithProposedActions(proposedActionRegistry, proposedActionTTL)
 		aiOps = aiOps.WithDocExtractEnabled(config.AppConfig.DocExtractEnabled)
 		// Tenant AI toggle -> immediate RAG index catch-up (revive + reconcile)
 		// instead of waiting out ragMaintenanceInterval. A tenant not yet

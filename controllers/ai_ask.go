@@ -93,6 +93,7 @@ func (h *AIOps) Ask(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), askMaxDuration)
 	defer cancel()
+	ctx, proposals := withProposalSink(ctx)
 
 	if needsModel(body.Question, pa.history) {
 		release, ok := h.acquireSlot(ctx, pa.tenant.ID)
@@ -127,6 +128,9 @@ func (h *AIOps) Ask(w http.ResponseWriter, r *http.Request) {
 		"citations": citations,
 		"truncated": res.Usage.Truncated,
 		"route":     route,
+	}
+	if ids := proposals.IDs(); len(ids) > 0 && route == routeRouterProposed {
+		data["proposalIds"] = ids
 	}
 	if pa.conv != nil {
 		data["conversation_id"] = pa.conv.ID

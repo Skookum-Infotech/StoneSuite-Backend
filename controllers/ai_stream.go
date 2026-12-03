@@ -129,6 +129,7 @@ func (h *AIOps) AskStream(w http.ResponseWriter, r *http.Request) {
 	// signal failure is an "error" event.
 	ctx, cancel := context.WithTimeout(r.Context(), streamMaxDuration)
 	defer cancel()
+	ctx, proposals := withProposalSink(ctx)
 
 	// http.ResponseController, not a w.(http.Flusher) type assertion, is the
 	// only mechanism that reaches Flush/SetWriteDeadline through the global
@@ -188,7 +189,7 @@ func (h *AIOps) AskStream(w http.ResponseWriter, r *http.Request) {
 		select {
 		case ev, open := <-events:
 			if !open {
-				h.finishStream(w, rc, r, pa, body.Question, finalOutcome.res, finalOutcome.route, finalOutcome.err, start)
+				h.finishStream(w, rc, r, pa, body.Question, finalOutcome.res, finalOutcome.route, finalOutcome.err, start, proposals.IDs())
 				return
 			}
 			if err := writeSSE(w, ev.event, ev.data); err != nil {
@@ -226,7 +227,7 @@ func (h *AIOps) AskStream(w http.ResponseWriter, r *http.Request) {
 
 // finishStream writes the terminal "done" or "error" event once dispatch has
 // returned.
-func (h *AIOps) finishStream(w io.Writer, rc *http.ResponseController, r *http.Request, pa preparedAsk, question string, res ragcore.AskResult, route string, err error, start time.Time) {
+func (h *AIOps) finishStream(w io.Writer, rc *http.ResponseController, r *http.Request, pa preparedAsk, question string, res ragcore.AskResult, route string, err error, start time.Time, proposalIDs []string) {
 	if err != nil {
 		_, outcome, code, msg := classifyAIError(err)
 		slog.Error("ai ask stream failed", "request_id", middleware.RequestIDFromContext(r.Context()), "tenant_id", pa.tenant.ID, "route", route, "err", err)
@@ -244,6 +245,9 @@ func (h *AIOps) finishStream(w io.Writer, rc *http.ResponseController, r *http.R
 		"citations": citations,
 		"truncated": res.Usage.Truncated,
 		"route":     route,
+	}
+	if len(proposalIDs) > 0 && route == routeRouterProposed {
+		data["proposalIds"] = proposalIDs
 	}
 	if pa.conv != nil {
 		data["conversation_id"] = pa.conv.ID

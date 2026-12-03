@@ -223,6 +223,23 @@ generation step.
 - Logs one `ai_router` line per attempt (template, outcome, reason, duration; never slot values).
   Usage is metered under the `router` source.
 
+### Suggested actions
+
+With the router on, three questions create suggestions for you to review instead of answering from
+records. Nothing happens until you confirm a suggestion in Actions, and no emails are sent.
+
+- **Quotes with no response** (default 7 days, or "for N days"): one follow-up task per sent quote
+  that has had no response, on the quote's customer, stalest first.
+- **Customers with overdue invoices and open quotes** (optionally one customer): one follow-up task
+  per customer, listing the overdue invoices and open quotes. The days setting is not applied yet.
+- **Low stock** (optionally one vendor): one draft purchase order per vendor for items below their
+  reorder point, priced from the item's last purchase order. Items with no purchase history are
+  listed but not proposed. Needs Replenishment access.
+
+Limits: at most 10 suggestions per question ("showing the first 10 of N") and 30 per user per 24
+hours. You need permission to create tasks or purchase orders; confirming re-checks your access.
+All wording in a suggestion is built from your records, never written by the model.
+
 ## Environment variables
 
 | Variable | Required | Default | Notes |

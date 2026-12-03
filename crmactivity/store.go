@@ -9,8 +9,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	"stonesuite-backend/approvalchain"
 )
 
 // ErrNotFound is returned when an activity (or its parent CRM record) uuid
@@ -57,7 +55,7 @@ func actorOrSystem(actorEmployeeID int) int {
 // (lead/prospect/customer all live in the `customer` table) is supported —
 // a v1 (legacy JSONB workflow_records) tenant has no matching row here and
 // gets ErrNotFound, same as an unknown uuid.
-func resolveCustomerInternalID(ctx context.Context, pool *pgxpool.Pool, recordUUID string) (int, error) {
+func resolveCustomerInternalID(ctx context.Context, pool querier, recordUUID string) (int, error) {
 	var id int
 	err := pool.QueryRow(ctx,
 		`SELECT customer_id FROM customer WHERE customer_uuid = $1 AND customer_deleted_at IS NULL`, recordUUID).Scan(&id)
@@ -93,7 +91,12 @@ func scanActivity(row pgx.Row) (*Activity, error) {
 
 // Get loads a single live activity by its external uuid.
 func Get(ctx context.Context, pool *pgxpool.Pool, activityUUID string) (*Activity, error) {
-	a, err := scanActivity(pool.QueryRow(ctx, activitySelect+`
+	return getActivity(ctx, pool, activityUUID)
+}
+
+// getActivity loads a live activity through a pool or an open transaction.
+func getActivity(ctx context.Context, q querier, activityUUID string) (*Activity, error) {
+	a, err := scanActivity(q.QueryRow(ctx, activitySelect+`
 		WHERE a.crm_activity_uuid = $1 AND a.deleted_at IS NULL`, activityUUID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
@@ -118,45 +121,6 @@ func validateFields(f activityFields) (time.Time, error) {
 		return time.Time{}, ClientError{Msg: "occurredAt must be an RFC3339 timestamp."}
 	}
 	return occurred, nil
-}
-
-// Create inserts a new activity against the CRM record identified by
-// recordUUID (a lead/prospect/customer, all backed by the `customer` table).
-func Create(ctx context.Context, pool *pgxpool.Pool, recordUUID string, in CreateActivityInput, actorEmployeeID int) (*Activity, error) {
-	custInternalID, err := resolveCustomerInternalID(ctx, pool, recordUUID)
-	if err != nil {
-		return nil, err
-	}
-	occurred, err := validateFields(in.activityFields)
-	if err != nil {
-		return nil, err
-	}
-
-	var newUUID string
-	err = pool.QueryRow(ctx, `
-		INSERT INTO crm_activity (customer_id, activity_type, occurred_at, author_employee_id, subject, body, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $4)
-		RETURNING crm_activity_uuid`,
-		custInternalID, in.ActivityType, occurred, nullableInt(actorEmployeeID),
-		strings.TrimSpace(in.Subject), in.Body,
-	).Scan(&newUUID)
-	if err != nil {
-		return nil, fmt.Errorf("insert activity: %w", err)
-	}
-	act, err := Get(ctx, pool, newUUID)
-	if err != nil {
-		return nil, err
-	}
-	if in.ActivityType == ActivityTypeTask {
-		subject := strings.TrimSpace(in.Subject)
-		approvalchain.NotifyActorCreated(ctx, pool, approvalchain.ActorCreated{
-			EventType: createdEventType, Resource: createdResource, RecordUUID: newUUID,
-			ActorEmployeeID: actorEmployeeID,
-			Title:           "Task logged: " + subject,
-			Body:            "A task was logged against a CRM record.",
-		})
-	}
-	return act, nil
 }
 
 // List returns a CRM record's live activities, most recent first, optionally

@@ -72,6 +72,7 @@ type AIFilterRow struct {
 	ID         string
 	Number     string
 	Party      string // customer or vendor display name
+	PartyID    string // customer uuid (invoice/quote/SO) or vendor uuid (PO)
 	StatusCode string
 	Total      float64
 	Balance    float64   // outstanding balance; 0 for modules without one

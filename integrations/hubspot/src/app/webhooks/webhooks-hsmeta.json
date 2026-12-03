@@ -3,7 +3,7 @@
   "type": "webhooks",
   "config": {
     "settings": {
-      "targetUrl": "https://ministers-draw-attempted-wiring.trycloudflare.com/api/webhooks/hubspot",
+      "targetUrl": "https://dev-stonesuite-api.fly.dev/api/webhooks/hubspot",
       "maxConcurrentRequests": 10
     },
     "subscriptions": {

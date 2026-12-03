@@ -126,6 +126,7 @@ func loadRequisitionAI(ctx context.Context, pool *pgxpool.Pool, id string) (AIRe
 
 var _ = addAI("purchase_order", AIHooks{
 	OwnScoped: true,
+	Filter:    aiFilterPurchaseOrder,
 	Label:     "purchase order",
 	Nouns:     []string{"purchase"},
 	Load:      loadPurchaseOrderAI,

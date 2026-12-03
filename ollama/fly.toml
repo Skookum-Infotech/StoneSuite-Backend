@@ -14,16 +14,17 @@ primary_region = "iad"
   # slower and weaker than a large hosted model — the tradeoff for running
   # fully self-hosted with no third-party account, key, or quota.
   AI_CHAT_MODEL = "llama3.2:3b"
+  # Template router model (~10GB); needs the 16GB box below and a 20GB volume.
+  AI_ROUTER_MODEL = "gemma4"
   # Keep both the embed and chat models resident at once instead of evicting
   # one to load the other on every request (Ollama's default swaps models
   # under memory pressure) — every /ai/ask call uses both back to back.
-  OLLAMA_MAX_LOADED_MODELS = "2"
-  # Never evict a model for idleness while the Machine is up. Ollama's default
-  # (5m) unloads both models after a quiet spell, so the next question pays a
-  # full reload from the volume on this 1-CPU box even though the Machine never
-  # stopped. The backend owns the Machine's lifetime (it stops it on shutdown),
-  # so idle eviction saves nothing here. Applies to embed and chat alike.
+  # Three leaves room for the optional router model (AI_ROUTER_MODEL).
+  OLLAMA_MAX_LOADED_MODELS = "3"
+  # Never evict a model for idleness while the Machine is up: entrypoint.sh stops
+  # the whole Machine instead, after IDLE_STOP_SECONDS without a question.
   OLLAMA_KEEP_ALIVE = "-1"
+  IDLE_STOP_SECONDS = "300"
 
 [http_service]
   internal_port        = 11434
@@ -33,14 +34,9 @@ primary_region = "iad"
   # why not flycast) — so plain HTTP is fine here; it never leaves Fly's
   # WireGuard mesh.
   force_https          = false
-  # Lifecycle is owned entirely by stonesuite-backend (see
-  # services/OllamaLifecycle + main.go), not Fly's own scaling: verified live
-  # that Fly Proxy's auto_start_machines does not reliably wake this Machine
-  # on organic flycast traffic (machine event log showed zero start attempts
-  # across multiple real /ai/ask requests). The backend starts this Machine
-  # on its own boot and stops it on its own graceful shutdown via Fly's
-  # Machines API, so Ollama is up exactly when the backend is — min_machines
-  # _running=0 so Fly never overrides that by force-restarting it.
+  # Not Fly's own scaling: verified live that Fly Proxy's auto_start_machines does
+  # not reliably wake this Machine. The backend starts it on demand through Fly's
+  # Machines API (services.OllamaWaker), and entrypoint.sh stops it when idle.
   auto_stop_machines    = "off"
   auto_start_machines   = false
   min_machines_running  = 0
@@ -49,6 +45,10 @@ primary_region = "iad"
 [mounts]
   source      = "ollama_data"
   destination = "/root/.ollama"
+
+# Restart after a crash, but stay stopped after entrypoint.sh's idle exit.
+[[restart]]
+  policy = "on-failure"
 
 [[vm]]
   # Bumped from shared/2gb after a live chat request took 73s and still timed
@@ -60,6 +60,9 @@ primary_region = "iad"
   # fixed, modest Fly cost (still scale-to-zero — nothing while idle), not a
   # per-request API bill. Bumped from 1 to 2 dedicated performance cores:
   # roughly halves prefill and generation time on this CPU-only box.
-  memory   = "4gb"
+  # Bumped from 2 cores/4gb to 8/16gb for the template router: gemma4 is ~10GB
+  # on top of the chat and embed models, and needs 8 cores to answer inside the
+  # router's 20s limit (see docs/ai-assistant.md).
+  memory   = "16gb"
   cpu_kind = "performance"
-  cpus     = 2
+  cpus     = 8

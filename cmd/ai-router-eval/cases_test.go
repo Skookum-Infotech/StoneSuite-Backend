@@ -19,14 +19,14 @@ func TestParseCasesValidation(t *testing.T) {
 		{"valid", `[` + ok + `]`, ""},
 		{"duplicate id", `[` + ok + `,` + ok + `]`, `case "x1": duplicate id`},
 		{"unknown template", `[{"id":"t1","category":"help","question":"q","expect":{"template":"nope","slots":{}}}]`, `case "t1": unknown template`},
-		{"unknown slot", `[{"id":"s1","category":"count_records","question":"q","expect":{"template":"count_records","slots":{"colour":"red"}}}]`, `case "s1": unknown slot`},
+		{"unknown slot", `[{"id":"s1","category":"count_records","question":"q","expect":{"template":"count_records","slots":{"colour":"red"}}}]`, `case "s1": slot "colour" not allowed`},
 		{"slot not allowed for template", `[{"id":"s2","category":"help","question":"q","expect":{"template":"help","slots":{"status":"draft"}}}]`, `case "s2": slot "status" not allowed`},
-		{"bad enum value", `[{"id":"e1","category":"count_records","question":"q","expect":{"template":"count_records","slots":{"record_type":"widget"}}}]`, `case "e1": slot "record_type"`},
-		{"bad date format", `[{"id":"d1","category":"list_records","question":"q","expect":{"template":"list_records","slots":{"date_from":"11/01/2026"}}}]`, `case "d1": slot "date_from"`},
+		{"bad enum value", `[{"id":"e1","category":"count_records","question":"q","expect":{"template":"count_records","slots":{"record_type":"widget"}}}]`, `case "e1": expected slots invalid`},
+		{"bad date format", `[{"id":"d1","category":"list_records","question":"q","expect":{"template":"list_records","slots":{"date_from":"11/01/2026"}}}]`, `case "d1": expected slots invalid`},
 		{"date_field without range", `[{"id":"d2","category":"list_records","question":"q","expect":{"template":"list_records","slots":{"date_field":"due"}}}]`, `case "d2"`},
 		{"dates reversed", `[{"id":"d3","category":"list_records","question":"q","expect":{"template":"list_records","slots":{"date_from":"2026-11-02","date_to":"2026-11-01"}}}]`, `case "d3"`},
-		{"wrong value type", `[{"id":"v1","category":"list_records","question":"q","expect":{"template":"list_records","slots":{"amount_min":"5k"}}}]`, `case "v1": slot "amount_min"`},
-		{"fractional days", `[{"id":"v2","category":"followup_stale_quotes","question":"q","expect":{"template":"followup_stale_quotes","slots":{"days":1.5}}}]`, `case "v2": slot "days"`},
+		{"wrong value type", `[{"id":"v1","category":"list_records","question":"q","expect":{"template":"list_records","slots":{"amount_min":"5k"}}}]`, `case "v1": expected slots invalid`},
+		{"fractional days", `[{"id":"v2","category":"followup_stale_quotes","question":"q","expect":{"template":"followup_stale_quotes","slots":{"days":1.5}}}]`, `case "v2": expected slots invalid`},
 		{"unknown category", `[{"id":"c1","category":"misc","question":"q","expect":{"template":"help","slots":{}}}]`, `case "c1": unknown category`},
 		{"category mismatch", `[{"id":"c2","category":"help","question":"q","expect":{"template":"unsupported","slots":{}}}]`, `case "c2"`},
 		{"follow_up needs history", `[{"id":"f1","category":"follow_up","question":"and Acme?","expect":{"template":"help","slots":{}}}]`, `case "f1": follow_up case has no history`},
@@ -48,13 +48,16 @@ func TestParseCasesValidation(t *testing.T) {
 	}
 }
 
-// TestCasesFile validates the real case file when it exists.
+// TestCasesFile validates the real case files when they exist.
 func TestCasesFile(t *testing.T) {
-	const path = "cases.json"
-	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
-		t.Skip("cases.json not present")
+	for _, path := range []string{"cases.json", "cases_holdout.json"} {
+		t.Run(path, func(t *testing.T) {
+			if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+				t.Skipf("%s not present", path)
+			}
+			cases, err := loadCases(path)
+			require.NoError(t, err)
+			assert.NotEmpty(t, cases)
+		})
 	}
-	cases, err := loadCases(path)
-	require.NoError(t, err)
-	assert.NotEmpty(t, cases)
 }

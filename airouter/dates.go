@@ -1,4 +1,4 @@
-package main
+package airouter
 
 import (
 	"fmt"
@@ -29,9 +29,6 @@ const (
 	last30DaysBack   = 29 // "last N days" is N days including today: today-29
 	last7DaysBack    = 6  // same rule: today-6
 )
-
-// dateFieldDue is the date_field value whose "this ..." periods run to the end of the period.
-const dateFieldDue = "due"
 
 // dateRule maps a phrase to an inclusive date range relative to today. DueEnd, when set,
 // replaces the range end if date_field is "due" (due dates are in the future).
@@ -116,7 +113,7 @@ func dateRangeFor(today time.Time, phrase, field string) (from, to string, err e
 	for _, r := range dateRules() {
 		if r.Phrase == phrase {
 			f, t := r.Range(today)
-			if field == dateFieldDue {
+			if field == DateFieldDue {
 				t = r.dueTo(today)
 			}
 			return f.Format(dateLayout), t.Format(dateLayout), nil

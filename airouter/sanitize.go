@@ -1,4 +1,4 @@
-package main
+package airouter
 
 import (
 	"encoding/json"
@@ -61,23 +61,26 @@ func sanitizeValue(key string, raw json.RawMessage) (json.RawMessage, bool) {
 	}
 }
 
-// sanitizeOutput is the post-processing the real router applies to model output before use:
+// rawSlots is a slot bag keyed by slot name; values stay raw JSON until validated.
+type rawSlots map[string]json.RawMessage
+
+// sanitizeSlots is the post-processing applied to model output before validation:
 // it drops slots the chosen template does not allow, drops placeholder values (false, 0,
 // empty or "none"/"n/a"-style strings), trims strings and upper-cases number. The input is not modified.
-func sanitizeOutput(o Output) Output {
-	out := Output{Template: o.Template, Confidence: o.Confidence, Slots: Slots{}}
-	tmpl, known := templateByName(o.Template)
-	for key, raw := range o.Slots {
+func sanitizeSlots(template string, in rawSlots) rawSlots {
+	out := rawSlots{}
+	tmpl, known := templateByName(template)
+	for key, raw := range in {
 		if !known || !templateAllows(tmpl, key) {
 			continue
 		}
 		if v, ok := sanitizeValue(key, raw); ok {
-			out.Slots[key] = v
+			out[key] = v
 		}
 	}
-	dropProductNames(out.Slots)
+	dropProductNames(out)
 	if known {
-		fixNameSide(tmpl, out.Slots)
+		fixNameSide(tmpl, out)
 	}
 	return out
 }
@@ -98,7 +101,7 @@ var productWords = map[string]bool{
 }
 
 // dropProductNames removes customer_name / vendor_name values made only of product words.
-func dropProductNames(slots Slots) {
+func dropProductNames(slots rawSlots) {
 	for _, key := range []string{slotCustomerName, slotVendorName} {
 		if name, ok := slotString(slots, key); ok && isProductPhrase(name) {
 			delete(slots, key)
@@ -123,7 +126,7 @@ func isProductPhrase(s string) bool {
 // fixNameSide moves a company name into the slot that matches the record type's
 // side (vendor bills take vendor_name, invoices take customer_name), when the
 // model filled the other one and the template allows both.
-func fixNameSide(tmpl templateDef, slots Slots) {
+func fixNameSide(tmpl templateDef, slots rawSlots) {
 	recordType, ok := slotString(slots, slotRecordType)
 	if !ok || !templateAllows(tmpl, slotCustomerName) || !templateAllows(tmpl, slotVendorName) {
 		return
@@ -141,7 +144,7 @@ func fixNameSide(tmpl templateDef, slots Slots) {
 }
 
 // slotString returns a string slot's value, if present and a string.
-func slotString(slots Slots, key string) (string, bool) {
+func slotString(slots rawSlots, key string) (string, bool) {
 	raw, ok := slots[key]
 	if !ok {
 		return "", false

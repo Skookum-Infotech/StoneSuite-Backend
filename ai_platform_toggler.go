@@ -4,24 +4,11 @@ import (
 	"context"
 	"log/slog"
 	"sync"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Skookum-Infotech/go-rag/provider/ollama"
-	ragcore "github.com/Skookum-Infotech/go-rag/rag"
-
-	"stonesuite-backend/config"
 	"stonesuite-backend/services"
 )
-
-// aiToggleWarmupTimeout bounds the detached warmup -> index-catch-up goroutine
-// OnPlatformToggle starts on enable — it must never run unbounded in the
-// background. (The help-corpus sync is a separate retrying goroutine bounded
-// only by the enable context; see helpSyncer.) Raised from 2 to 4 minutes to match controllers.warmBoundedTimeout
-// — a cold Machine start plus Ollama's first-inference model-load latency can
-// together exceed 2 minutes.
-const aiToggleWarmupTimeout = 4 * time.Minute
 
 // aiPlatformToggler implements controllers.PlatformToggleListener: it ties
 // the shared Ollama Machine's lifecycle (start/stop, on-demand wake, and a
@@ -53,9 +40,7 @@ type aiPlatformToggler struct {
 	enableCancel context.CancelFunc
 	wg           sync.WaitGroup
 
-	// warmFn warms the embedder and chat model; a field so tests can fake it.
-	warmFn func(ctx context.Context) error
-	help   *helpSyncer
+	help *helpSyncer
 }
 
 // newAIPlatformToggler builds a toggler. lifecycle, lease, and waker must all
@@ -66,15 +51,8 @@ func newAIPlatformToggler(lifecycle *services.OllamaLifecycle, lease *services.O
 		lifecycle: lifecycle, lease: lease, waker: waker,
 		coordinator: coordinator, cpPool: cpPool, shutdownCtx: shutdownCtx,
 	}
-	t.warmFn = warmUpModels
 	t.help = newHelpSyncer(func(ctx context.Context) error { return syncHelpCorpus(ctx, t.cpPool) })
 	return t
-}
-
-// warmUpModels loads the embedder and chat model into Ollama's memory.
-func warmUpModels(ctx context.Context) error {
-	emb := ollama.NewQueryEmbedder(config.AppConfig.OllamaBaseURL, config.AppConfig.AIEmbedModel, config.AppConfig.AIEmbedDim)
-	return ragcore.WarmUp(ctx, emb, newChatClient())
 }
 
 // startHelpSync launches the retrying help-corpus sync in its own goroutine,
@@ -100,51 +78,37 @@ func (t *aiPlatformToggler) OnPlatformToggle(ctx context.Context, enabled bool) 
 	t.onDisable(ctx)
 }
 
-// onEnable starts the lease-renew loop and the shared Ollama Machine, then
-// detaches bounded background work so the caller (the settings PUT handler)
-// doesn't block on it: a warmup -> index-catch-up sequence and, in its own
-// goroutine, the retrying help-corpus sync. With no lifecycle configured, the
-// only action is nudging the index coordinator — there is no Ollama process to
-// lease or start. Must be called with toggleMu held.
+// onEnable lets the waker start Ollama, starts the lease-renew loop, nudges the
+// index loops to catch up and launches the retrying help-corpus sync. It does NOT
+// start the Machine: this also runs on every backend boot, and the Machine is too
+// expensive to run unused. The first question (or POST /api/tenant/ai/warm) starts
+// it, and indexing and the help sync retry until it is up. With no lifecycle
+// configured, the only action is the index nudge. Must be called with toggleMu held.
 func (t *aiPlatformToggler) onEnable(ctx context.Context) {
 	if t.waker != nil {
 		t.waker.SetEnabled(true)
 	}
+	t.coordinator.CatchUpAll(ctx)
 	if t.lifecycle == nil {
-		t.coordinator.CatchUpAll(ctx)
 		return
 	}
 
 	if t.lease != nil {
 		t.startRenewLoop()
 	}
-	if err := t.lifecycle.StartAll(ctx); err != nil {
-		slog.Error("ai-platform-toggle: ollama start failed", "error", err)
-	}
 	t.launchEnableWork()
 }
 
 // launchEnableWork cancels any previous enable's work and starts this
-// enable's, under a fresh context derived from shutdownCtx and stored so a
-// later disable can cancel it. Both goroutines exit on that context's
-// cancellation. Must be called with toggleMu held.
+// enable's help-corpus sync, under a fresh context derived from shutdownCtx and
+// stored so a later disable can cancel it; the goroutine exits on cancellation. Must be called with toggleMu held.
 func (t *aiPlatformToggler) launchEnableWork() {
 	t.cancelEnableWork()
 	enableCtx, cancel := context.WithCancel(t.shutdownCtx)
 	t.enableCancel = cancel
 
-	warm, help := t.warmFn, t.help
-	t.wg.Add(2)
-	go func() {
-		defer t.wg.Done()
-		runCtx, stop := context.WithTimeout(enableCtx, aiToggleWarmupTimeout)
-		defer stop()
-		if err := warm(runCtx); err != nil {
-			slog.Warn("ai-platform-toggle: warmup failed", "error", err)
-			return
-		}
-		t.coordinator.CatchUpAll(runCtx)
-	}()
+	help := t.help
+	t.wg.Add(1)
 	go func() {
 		defer t.wg.Done()
 		help.runUntilSynced(enableCtx)

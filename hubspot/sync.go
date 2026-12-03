@@ -30,6 +30,7 @@ type RecordResult struct {
 	ContactID string `json:"contactId"`
 	CompanyID string `json:"companyId,omitempty"`
 	Stage     string `json:"stage"`
+	Received  int    `json:"received"` // records changed by HubSpot edits read before the push
 }
 
 // SyncResult is what one Sync now did.
@@ -143,6 +144,7 @@ func (s *Service) SyncAll(ctx context.Context, pool *pgxpool.Pool) (SyncResult, 
 
 // SyncRecord pushes one record now, whether or not it changed. An old lead or
 // prospect pushes the record it was converted into, which is what HubSpot tracks.
+// Its contact is read first, so a newer edit made in HubSpot is not overwritten.
 func (s *Service) SyncRecord(ctx context.Context, pool *pgxpool.Pool, uuid string) (RecordResult, error) {
 	rec, err := latestStage(ctx, pool, uuid)
 	if err != nil {
@@ -160,7 +162,35 @@ func (s *Service) SyncRecord(ctx context.Context, pool *pgxpool.Pool, uuid strin
 	if err != nil {
 		return RecordResult{}, err
 	}
-	return s.pushLogged(ctx, pool, a, rec, custom)
+	received, err := s.pullLinked(ctx, pool, a, rec, custom)
+	if err != nil {
+		return RecordResult{}, err
+	}
+	if received > 0 {
+		if rec, err = latestStage(ctx, pool, rec.UUID); err != nil {
+			return RecordResult{}, err
+		}
+	}
+	out, err := s.pushLogged(ctx, pool, a, rec, custom)
+	out.Received = received
+	return out, err
+}
+
+// pullLinked brings in HubSpot's newer edits to one record's contact, if it has one,
+// and returns how many records changed. Unlike pullFirst a failure stops the push:
+// without knowing what HubSpot holds, the push could overwrite a newer edit.
+func (s *Service) pullLinked(ctx context.Context, pool *pgxpool.Pool, a *api, r localRecord, custom bool) (int, error) {
+	id, err := chainMapping(ctx, pool, ObjectContact, r.UUID)
+	if err != nil || id == "" {
+		return 0, err
+	}
+	res, err := s.pullContact(ctx, pool, a, queuedEvent{HSID: id}, custom)
+	if err != nil {
+		s.logQuiet(ctx, pool, LogEntry{ObjectType: ObjectContact, Direction: DirectionPull, LocalID: r.UUID, HSID: id,
+			Status: StatusError, Message: r.label() + ": " + err.Error()})
+		return res.Received, fmt.Errorf("hubspot: read contact before sending: %w", err)
+	}
+	return res.Received, nil
 }
 
 // pushLogged pushes one record and writes the outcome to the sync log.

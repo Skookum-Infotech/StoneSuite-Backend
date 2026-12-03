@@ -320,7 +320,7 @@ One HubSpot account per tenant. A lead, the prospect and the customer converted 
 rows that share **one** HubSpot contact; only the newest stage syncs.
 1. **StoneSuite owns stages and statuses.** HubSpot can only change contact details (`pullProps`),
    never stage, status or approval, and new HubSpot contacts are not imported.
-2. **Every full sync pulls before it pushes** (`pullFirst`), so a push does not overwrite a newer
+2. **Every sync pulls before it pushes** (`pullFirst`; `pullLinked` for a single record), so a push does not overwrite a newer
    HubSpot edit. Changed contacts reach `hs_webhook_event` from the webhook or from `queueModified`,
    which asks HubSpot directly, so localhost works without a webhook (Sync now).
 3. **Last edit wins, per field** (`pullInput.incoming`), using HubSpot's own change time for each

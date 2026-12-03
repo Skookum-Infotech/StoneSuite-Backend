@@ -53,27 +53,19 @@ func TestAIPlatformToggler_DisableMarksWakerDisabled(t *testing.T) {
 	require.ErrorIs(t, waker.EnsureRunning(context.Background()), services.ErrWakeDisabled)
 }
 
-// fakeWork is a toggler whose warmup and help sync block until their context
+// fakeWork is a toggler whose help sync blocks until its context
 // is cancelled. started fires once each goroutine is inside its fake (so a
 // cancel can't beat the goroutine's first check), done once it saw the cancel.
 type fakeWork struct {
 	toggler               *aiPlatformToggler
-	warmStarted, warmDone chan struct{}
 	helpStarted, helpDone chan struct{}
 }
 
 func newFakeWork() *fakeWork {
 	f := &fakeWork{
-		warmStarted: make(chan struct{}), warmDone: make(chan struct{}),
 		helpStarted: make(chan struct{}), helpDone: make(chan struct{}),
 	}
 	f.toggler = newAIPlatformToggler(nil, nil, nil, NewIndexCoordinator(), nil, context.Background())
-	f.toggler.warmFn = func(ctx context.Context) error {
-		close(f.warmStarted)
-		<-ctx.Done()
-		close(f.warmDone)
-		return ctx.Err()
-	}
 	f.toggler.help = &helpSyncer{
 		run: func(ctx context.Context) error {
 			close(f.helpStarted)
@@ -96,18 +88,16 @@ func waitClosed(t *testing.T, name string, ch chan struct{}) {
 }
 
 // TestAIPlatformToggler_DisableCancelsInFlightEnableWork: a disable arriving
-// while an enable's warmup and help sync are still running cancels both.
+// while an enable's help sync is still running cancels it.
 func TestAIPlatformToggler_DisableCancelsInFlightEnableWork(t *testing.T) {
 	f := newFakeWork()
 	f.toggler.toggleMu.Lock()
 	f.toggler.launchEnableWork()
 	f.toggler.toggleMu.Unlock()
-	waitClosed(t, "warmup start", f.warmStarted)
 	waitClosed(t, "help sync start", f.helpStarted)
 
 	f.toggler.OnPlatformToggle(context.Background(), false)
 
-	waitClosed(t, "warmup exit", f.warmDone)
 	waitClosed(t, "help sync exit", f.helpDone)
 	f.toggler.wg.Wait()
 }
@@ -119,16 +109,13 @@ func TestAIPlatformToggler_NewEnableReplacesPreviousWork(t *testing.T) {
 	f.toggler.toggleMu.Lock()
 	f.toggler.launchEnableWork()
 	f.toggler.toggleMu.Unlock()
-	waitClosed(t, "warmup start", f.warmStarted)
 	waitClosed(t, "help sync start", f.helpStarted)
 
 	f.toggler.toggleMu.Lock()
-	f.toggler.warmFn = func(context.Context) error { return nil }
 	f.toggler.help = &helpSyncer{run: func(context.Context) error { return nil }, wait: sleepCtx}
 	f.toggler.launchEnableWork()
 	f.toggler.toggleMu.Unlock()
 
-	waitClosed(t, "first warmup exit", f.warmDone)
 	waitClosed(t, "first help sync exit", f.helpDone)
 	f.toggler.wg.Wait()
 }

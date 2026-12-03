@@ -24,7 +24,7 @@ primary_region = "iad"
   # Never evict a model for idleness while the Machine is up: entrypoint.sh stops
   # the whole Machine instead, after IDLE_STOP_SECONDS without a question.
   OLLAMA_KEEP_ALIVE = "-1"
-  IDLE_STOP_SECONDS = "600"
+  IDLE_STOP_SECONDS = "120"
 
 [http_service]
   internal_port        = 11434

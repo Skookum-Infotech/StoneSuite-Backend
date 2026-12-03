@@ -39,14 +39,21 @@ if [ -n "$AI_ROUTER_MODEL" ]; then
 	ollama pull "$AI_ROUTER_MODEL"
 fi
 
+# A question is only logged when it finishes, so before stopping make sure no
+# answer is being generated: inference keeps every core's thread runnable.
+busy() {
+	running=$(cut -d' ' -f4 /proc/loadavg 2>/dev/null | cut -d/ -f1)
+	[ "${running:-0}" -ge 4 ]
+}
+
 # Stop the Machine once nobody has asked anything for IDLE_STOP_SECONDS. Exiting
 # 0 stops it (the restart policy is on-failure); a backend starts it again on the
 # next question or when the help menu opens.
 date +%s >"$LAST_USE"
 while kill -0 "$SERVE_PID" 2>/dev/null; do
-	sleep "${IDLE_CHECK_SECONDS:-30}"
-	if [ $(($(date +%s) - $(cat "$LAST_USE"))) -ge "${IDLE_STOP_SECONDS:-600}" ]; then
-		echo "idle for ${IDLE_STOP_SECONDS:-600}s, stopping"
+	sleep "${IDLE_CHECK_SECONDS:-10}"
+	if [ $(($(date +%s) - $(cat "$LAST_USE"))) -ge "${IDLE_STOP_SECONDS:-120}" ] && ! busy; then
+		echo "idle for ${IDLE_STOP_SECONDS:-120}s, stopping"
 		kill "$SERVE_PID"
 		wait "$SERVE_PID" || true
 		exit 0

@@ -4,15 +4,15 @@
 > Regenerate with `go run ./cmd/gen-apidocs`.
 > Narrative and architecture live in [architecture-overview.md](architecture-overview.md).
 
-740 endpoints across 7 surfaces, read from `main.go`.
+752 endpoints across 7 surfaces, read from `main.go`.
 
 ## Auth posture at a glance
 
 | Requires | Endpoints |
 |---|---:|
-| staff token + tenant | 629 |
+| staff token + tenant | 640 |
 | portal token + tenant | 32 |
-| none (rate-limited) | 29 |
+| none (rate-limited) | 30 |
 | staff token | 28 |
 | none | 17 |
 | portal token | 3 |
@@ -69,9 +69,10 @@ Every endpoint reachable with no credential. Worth re-reading whenever this list
 | `POST` | `/api/portal/auth/reset-password` | rate-limited per IP |
 | `GET` | `/api/portal/auth/reset-password/{token}` | rate-limited per IP |
 | `GET` | `/api/readyz` | no rate limit |
+| `POST` | `/api/webhooks/hubspot` | rate-limited per IP |
 | `POST` | `/api/webhooks/quickbooks` | rate-limited per IP |
 
-## `system` — 9 endpoints
+## `system` — 10 endpoints
 
 Liveness, readiness and metrics. No credential.
 
@@ -96,6 +97,12 @@ Liveness, readiness and metrics. No credential.
 |---|---|---|---|
 | `POST` | `/api/internal/email/inbound` | none (rate-limited) | `recordEmailOps.Inbound` |
 | `PUT` | `/api/internal/email/inbound/{ref}/attachments/{attachmentId}` | none (rate-limited) | `recordEmailOps.InboundAttachment` |
+
+### hubspot
+
+| Method | Path | Requires | Handler |
+|---|---|---|---|
+| `POST` | `/api/webhooks/hubspot` | none (rate-limited) | `hubspotWebhookOps.Receive` |
 
 ### quickbooks
 
@@ -412,7 +419,7 @@ Platform-admin operations across tenants.
 | `GET` | `/api/platform/usage/tenants/{tenantId}` | staff token | `platformUsageOps.TenantDetail` |
 | `GET` | `/api/platform/usage/watchlist` | staff token | `platformUsageOps.Watchlist` |
 
-## `tenant` — 628 endpoints
+## `tenant` — 639 endpoints
 
 The staff application. Every route requires a JWT and resolves a tenant database.
 
@@ -781,6 +788,15 @@ The staff application. Every route requires a JWT and resolves a tenant database
 
 | Method | Path | Requires | Handler |
 |---|---|---|---|
+| `GET` | `/api/tenant/integrations/hubspot` | staff token + tenant | `hubspotOps.GetStatus` |
+| `PUT` | `/api/tenant/integrations/hubspot/auto-sync` | staff token + tenant | `hubspotOps.SetAutoSync` |
+| `POST` | `/api/tenant/integrations/hubspot/callback` | staff token + tenant | `hubspotOps.Callback` |
+| `POST` | `/api/tenant/integrations/hubspot/check` | staff token + tenant | `hubspotOps.Check` |
+| `POST` | `/api/tenant/integrations/hubspot/connect` | staff token + tenant | `hubspotOps.Connect` |
+| `POST` | `/api/tenant/integrations/hubspot/disconnect` | staff token + tenant | `hubspotOps.Disconnect` |
+| `GET` | `/api/tenant/integrations/hubspot/log` | staff token + tenant | `hubspotOps.Log` |
+| `POST` | `/api/tenant/integrations/hubspot/sync` | staff token + tenant | `hubspotOps.Sync` |
+| `POST` | `/api/tenant/integrations/hubspot/sync/record` | staff token + tenant | `hubspotOps.SyncRecord` |
 | `GET` | `/api/tenant/integrations/quickbooks` | staff token + tenant | `qboOps.GetStatus` |
 | `GET` | `/api/tenant/integrations/quickbooks/accounts` | staff token + tenant | `qboOps.MatchedAccounts` |
 | `PUT` | `/api/tenant/integrations/quickbooks/auto-sync` | staff token + tenant | `qboOps.SetAutoSync` |
@@ -798,6 +814,8 @@ The staff application. Every route requires a JWT and resolves a tenant database
 | `POST` | `/api/tenant/integrations/quickbooks/sync/payments` | staff token + tenant | `qboOps.SyncPayments` |
 | `POST` | `/api/tenant/integrations/quickbooks/sync/record` | staff token + tenant | `qboOps.SyncRecord` |
 | `POST` | `/api/tenant/integrations/quickbooks/sync/refunds` | staff token + tenant | `qboOps.SyncRefunds` |
+| `GET` | `/api/tenant/integrations/sync-rules` | staff token + tenant | `integrationRuleOps.List` |
+| `PUT` | `/api/tenant/integrations/sync-rules` | staff token + tenant | `integrationRuleOps.Set` |
 
 ### inventory
 

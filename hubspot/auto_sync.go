@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -19,6 +20,27 @@ const syncLockKey int64 = 0x48535053 // "HSPS"
 
 // maxAutoRounds bounds how many MaxPushPerRun batches one automatic sync sends.
 const maxAutoRounds = 5
+
+// An unattended run that meets another one waits for it: busyTries looks, busyWait
+// apart. Both directions share the lock, so the run in the way may well be a pull
+// that will not send this run's change.
+const (
+	busyTries = 12
+	busyWait  = 5 * time.Second
+)
+
+// retryWhileBusy runs fn again while it answers ErrSyncInProgress, up to busyTries.
+func retryWhileBusy(ctx context.Context, fn func() error) error {
+	for try := 1; ; try++ {
+		err := fn()
+		if !errors.Is(err, ErrSyncInProgress) || try == busyTries {
+			return err
+		}
+		if err := sleepCtx(ctx, busyWait); err != nil {
+			return err
+		}
+	}
+}
 
 // lockSync takes the sync lock on a dedicated connection and returns a release
 // function. Two overlapping pushes of a new record would both create its contact.
@@ -43,7 +65,7 @@ func lockSync(ctx context.Context, pool *pgxpool.Pool) (release func(), err erro
 	}, nil
 }
 
-// SetAutoSync switches automatic pushing on or off for the tenant's connection.
+// SetAutoSync switches automatic syncing on or off for the tenant's connection.
 func (s *Service) SetAutoSync(ctx context.Context, pool *pgxpool.Pool, enabled bool) error {
 	tag, err := pool.Exec(ctx, `UPDATE hs_connection SET auto_sync = $1, updated_at = NOW() WHERE id = 1`, enabled)
 	if err != nil {
@@ -55,7 +77,7 @@ func (s *Service) SetAutoSync(ctx context.Context, pool *pgxpool.Pool, enabled b
 	return nil
 }
 
-// autoSyncOn reports whether the tenant is connected with automatic pushing on.
+// autoSyncOn reports whether the tenant is connected with automatic syncing on.
 func autoSyncOn(ctx context.Context, pool *pgxpool.Pool) (bool, error) {
 	var on bool
 	err := pool.QueryRow(ctx, `SELECT auto_sync FROM hs_connection WHERE id = 1`).Scan(&on)
@@ -68,11 +90,12 @@ func autoSyncOn(ctx context.Context, pool *pgxpool.Pool) (bool, error) {
 	return on, nil
 }
 
-// AutoSync is the unattended push run shortly after a lead, prospect or customer
-// changes. It sends every changed record, in batches of MaxPushPerRun while
-// batches keep making progress. It does nothing, without error, when the tenant
-// is not connected, has switched automatic sync off, or another sync is already
-// running (that one or the next change picks the record up); an expired
+// AutoSync is the unattended sync run shortly after a lead, prospect or customer
+// changes, and on the daily tick. It pulls HubSpot's edits, then sends every changed
+// record in batches of MaxPushPerRun while batches keep making progress. It does
+// nothing, without error, when the tenant is not connected, has switched automatic
+// sync off, or another sync outlasts the wait for it (the next change or the daily
+// tick picks the record up); an expired
 // connection is logged and left for a person to reconnect.
 func (s *Service) AutoSync(ctx context.Context, pool *pgxpool.Pool) error {
 	on, err := autoSyncOn(ctx, pool)
@@ -80,7 +103,11 @@ func (s *Service) AutoSync(ctx context.Context, pool *pgxpool.Pool) error {
 		return err
 	}
 	for round := 0; round < maxAutoRounds; round++ {
-		res, err := s.SyncAll(ctx, pool)
+		var res SyncResult
+		err := retryWhileBusy(ctx, func() (err error) {
+			res, err = s.SyncAll(ctx, pool)
+			return err
+		})
 		switch {
 		case errors.Is(err, ErrSyncInProgress), errors.Is(err, ErrNotConnected):
 			return nil

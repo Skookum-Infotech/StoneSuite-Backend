@@ -21,6 +21,7 @@ const (
 // Sync directions recorded in the log.
 const (
 	DirectionPush = "push" // StoneSuite -> HubSpot
+	DirectionPull = "pull" // HubSpot -> StoneSuite
 )
 
 // Sync outcomes recorded in the log.

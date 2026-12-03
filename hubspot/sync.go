@@ -40,6 +40,7 @@ type SyncResult struct {
 	Skipped   int `json:"skipped"` // nothing to identify a contact by
 	Failed    int `json:"failed"`
 	Remaining int `json:"remaining"` // changed records left for the next run
+	Received  int `json:"received"`  // records changed by edits made in HubSpot
 
 	// CustomFields is false when the StoneSuite fields could not be created in HubSpot.
 	CustomFields bool `json:"customFields"`
@@ -62,9 +63,28 @@ func (s *Service) prepare(ctx context.Context, pool *pgxpool.Pool) (*api, bool, 
 	return a, custom, nil
 }
 
-// SyncAll pushes every lead, prospect and customer that changed since its last push
-// (at most MaxPushPerRun). One record failing does not stop the run: it is
-// counted and written to the log.
+// pullFirst brings in what HubSpot changed before a push overwrites it. A problem
+// here is logged and does not stop the push, unless the connection itself is gone.
+func (s *Service) pullFirst(ctx context.Context, pool *pgxpool.Pool, a *api, custom bool) (PullResult, error) {
+	if err := s.queueModified(ctx, pool, a); err != nil {
+		if fatalPull(err) {
+			return PullResult{}, err
+		}
+		slog.WarnContext(ctx, "hubspot: could not look for changed contacts", "err", err)
+	}
+	res, err := s.drain(ctx, pool, a, custom)
+	if err != nil {
+		if fatalPull(err) {
+			return res, err
+		}
+		slog.WarnContext(ctx, "hubspot: could not pull changed contacts", "err", err)
+	}
+	return res, nil
+}
+
+// SyncAll pulls contact edits made in HubSpot, then pushes every lead, prospect and
+// customer that changed since its last push (at most MaxPushPerRun). One record
+// failing does not stop the run: it is counted and written to the log.
 func (s *Service) SyncAll(ctx context.Context, pool *pgxpool.Pool) (SyncResult, error) {
 	release, err := lockSync(ctx, pool)
 	if err != nil {
@@ -76,6 +96,11 @@ func (s *Service) SyncAll(ctx context.Context, pool *pgxpool.Pool) (SyncResult, 
 		return SyncResult{}, err
 	}
 	res := SyncResult{CustomFields: custom}
+	pulled, err := s.pullFirst(ctx, pool, a, custom)
+	res.Received, res.Failed = pulled.Received, pulled.Failed
+	if err != nil {
+		return res, err
+	}
 	recs, err := currentRecords(ctx, pool)
 	if err != nil {
 		return res, err

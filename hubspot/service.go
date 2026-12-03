@@ -84,6 +84,9 @@ type Service struct {
 	// customReady remembers, per hub id, that the StoneSuite property group and
 	// fields exist there, so each run does not re-create them.
 	customReady sync.Map
+
+	// customerPulled runs after a HubSpot edit changed a customer; may be nil.
+	customerPulled func(pool *pgxpool.Pool)
 }
 
 // NewService builds a Service. cipher may be nil in local dev.

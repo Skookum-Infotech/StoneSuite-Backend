@@ -1,7 +1,8 @@
 // Package hubspot connects a tenant to its HubSpot account: the OAuth 2.0
 // authorization-code handshake, encrypted token storage with refresh, and a live
-// call that proves a connection works, and the push of StoneSuite leads,
-// prospects and customers to HubSpot contacts and companies (sync.go).
+// call that proves a connection works, the push of StoneSuite leads, prospects and
+// customers to HubSpot contacts and companies (sync.go), and the pull of contact
+// edits made in HubSpot (pull.go), found by webhook (webhook.go) or by asking (poll.go).
 //
 // The HubSpot app itself (redirect URLs, scopes) is defined in
 // integrations/hubspot/src/app/app-hsmeta.json and uploaded with `hs project upload`;

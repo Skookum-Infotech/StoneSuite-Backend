@@ -13152,6 +13152,285 @@
         ]
       }
     },
+    "/api/tenant/integrations/hubspot": {
+      "get": {
+        "operationId": "get_tenant_integrations_hubspot",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "hubspotOps.GetStatus",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/hubspot/auto-sync": {
+      "put": {
+        "operationId": "put_tenant_integrations_hubspot_auto_sync",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "hubspotOps.SetAutoSync",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/hubspot/callback": {
+      "post": {
+        "operationId": "post_tenant_integrations_hubspot_callback",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "hubspotOps.Callback",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/hubspot/check": {
+      "post": {
+        "operationId": "post_tenant_integrations_hubspot_check",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "hubspotOps.Check",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/hubspot/connect": {
+      "post": {
+        "operationId": "post_tenant_integrations_hubspot_connect",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "hubspotOps.Connect",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/hubspot/disconnect": {
+      "post": {
+        "operationId": "post_tenant_integrations_hubspot_disconnect",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "hubspotOps.Disconnect",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/hubspot/log": {
+      "get": {
+        "operationId": "get_tenant_integrations_hubspot_log",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "hubspotOps.Log",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/hubspot/sync": {
+      "post": {
+        "operationId": "post_tenant_integrations_hubspot_sync",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "hubspotOps.Sync",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/hubspot/sync/record": {
+      "post": {
+        "operationId": "post_tenant_integrations_hubspot_sync_record",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "hubspotOps.SyncRecord",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
     "/api/tenant/integrations/quickbooks": {
       "get": {
         "operationId": "get_tenant_integrations_quickbooks",
@@ -13674,6 +13953,66 @@
           }
         ],
         "summary": "qboOps.SyncRefunds",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/sync-rules": {
+      "get": {
+        "operationId": "get_tenant_integrations_sync_rules",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "integrationRuleOps.List",
+        "tags": [
+          "tenant"
+        ]
+      },
+      "put": {
+        "operationId": "put_tenant_integrations_sync_rules",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "integrationRuleOps.Set",
         "tags": [
           "tenant"
         ]
@@ -27821,6 +28160,32 @@
         "summary": "wf.SearchRecords",
         "tags": [
           "tenant"
+        ]
+      }
+    },
+    "/api/webhooks/hubspot": {
+      "post": {
+        "operationId": "post_webhooks_hubspot",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "summary": "hubspotWebhookOps.Receive",
+        "tags": [
+          "system"
         ]
       }
     },

@@ -416,6 +416,8 @@ func main() {
 		ClientSecret: config.AppConfig.HubSpotClientSecret,
 		RedirectURI:  config.AppConfig.HubSpotRedirectURI,
 	}), cipher)
+	// A customer edited in HubSpot goes on to QuickBooks like one edited here.
+	hubspotService.WithCustomerPulledHook(qboAutoSync.Trigger)
 	hsAutoSync = hubspot.NewAutoSyncTrigger(hubspotService)
 
 	// Multi-tenant routes (the control plane is always configured at this point).
@@ -439,7 +441,7 @@ func main() {
 		// No domain-event consumers are registered yet (ships dark); future
 		// features call domainEvents.Register at boot, before the first tick.
 		domainEvents := domainevent.NewRegistry()
-		automationDeps := automation.Deps{Send: automation.NotifySender{}, LinkURL: controllers.DocLinkURL, Events: domainEvents, QuickBooks: qboService}
+		automationDeps := automation.Deps{Send: automation.NotifySender{}, LinkURL: controllers.DocLinkURL, Events: domainEvents, QuickBooks: qboService, HubSpot: hubspotService}
 		if cp != nil {
 			automationDeps.Portal = automation.ControlPlanePortalLookup(cp)
 		}
@@ -984,6 +986,15 @@ func main() {
 		mux.Handle("POST /api/tenant/integrations/quickbooks/disconnect", tenantChain(qboOps.Disconnect))
 
 		hubspotOps := controllers.NewHubSpotOps(hubspotService)
+		if cp != nil && tenantRouter != nil {
+			// Public like the QuickBooks webhook above: HubSpot's signature over the
+			// request is its only gate. HubSpot sends up to 10 requests at a time.
+			hubspotOps.WithHubIndex(cp)
+			hubspotWebhookOps := controllers.NewHubSpotWebhookOps(
+				hubspotService, config.AppConfig.APIBaseURL, cp, tenantRouter.PoolFor)
+			hubspotWebhookRateLimiter := middleware.NewRateLimiter(shutdownCtx, 10, 100)
+			mux.Handle("POST /api/webhooks/hubspot", hubspotWebhookRateLimiter.PerIPFunc(hubspotWebhookOps.Receive))
+		}
 		mux.Handle("GET /api/tenant/integrations/hubspot", tenantChain(hubspotOps.GetStatus))
 		mux.Handle("POST /api/tenant/integrations/hubspot/connect", tenantChain(hubspotOps.Connect))
 		mux.Handle("POST /api/tenant/integrations/hubspot/callback", tenantChain(hubspotOps.Callback))

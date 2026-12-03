@@ -10998,3 +10998,19 @@ CREATE TABLE IF NOT EXISTS integration_sync_rule (
     updated_by UUID        REFERENCES users(id) ON DELETE SET NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- HUBSPOT: contacts HubSpot changed, waiting to be pulled. Filled by the webhook and by each sync's own look for
+-- changed contacts. One pending row per contact; a newer event bumps received_at so it is pulled again.
+-- merged_into = the surviving contact when this one was merged away in HubSpot.
+CREATE TABLE IF NOT EXISTS hs_webhook_event (
+    id           BIGSERIAL   PRIMARY KEY,
+    hs_id        TEXT        NOT NULL,
+    merged_into  TEXT        NOT NULL DEFAULT '',
+    received_at  TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    processed_at TIMESTAMPTZ NULL,
+    attempts     INTEGER     NOT NULL DEFAULT 0,
+    last_error   TEXT        NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_hs_webhook_event_pending ON hs_webhook_event(hs_id) WHERE processed_at IS NULL;
+-- HUBSPOT: how far each sync has looked for changed contacts. NULL = since the connection was made.
+ALTER TABLE hs_connection ADD COLUMN IF NOT EXISTS pull_cursor TIMESTAMPTZ NULL;

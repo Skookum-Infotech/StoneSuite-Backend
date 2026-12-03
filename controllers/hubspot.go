@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"stonesuite-backend/authz"
 	"stonesuite-backend/hubspot"
 	"stonesuite-backend/middleware"
+	"stonesuite-backend/tenancy"
 )
 
 // HubSpotOps handles the HubSpot connection endpoints.
@@ -26,17 +28,55 @@ import (
 //	POST /callback   — finish OAuth with code/state (integration:configure)
 //	POST /check      — live read proving the tokens work (integration:configure)
 //	POST /disconnect — revoke and delete the connection (integration:configure)
-//	POST /sync       — push changed leads/prospects/customers (integration:configure)
+//	POST /sync       — pull contact edits, then push changed leads/prospects/customers (integration:configure)
 //	POST /sync/record — push one record now (integration:configure)
 //	GET  /log        — recent sync activity (integration:read)
-//	PUT  /auto-sync  — switch automatic pushing on or off (integration:configure)
+//	PUT  /auto-sync  — switch automatic syncing on or off (integration:configure)
 type HubSpotOps struct {
 	svc *hubspot.Service
+	// hubs indexes HubSpot account -> tenant for the webhook; nil when there is none.
+	hubs hubspotHubIndex
+}
+
+// hubspotHubIndex is the part of the tenant registry that records which tenant owns
+// which HubSpot account. tenancy.ControlPlane implements it.
+type hubspotHubIndex interface {
+	LinkHubSpotHub(ctx context.Context, hubID int64, tenantID string) error
+	UnlinkHubSpotHubsFor(ctx context.Context, tenantID string) error
 }
 
 // NewHubSpotOps constructs the handler group.
 func NewHubSpotOps(svc *hubspot.Service) *HubSpotOps {
 	return &HubSpotOps{svc: svc}
+}
+
+// WithHubIndex keeps the webhook's account -> tenant index in step with connects and
+// disconnects, and returns h.
+func (h *HubSpotOps) WithHubIndex(hubs hubspotHubIndex) *HubSpotOps {
+	h.hubs = hubs
+	return h
+}
+
+// indexHub records which tenant owns the connected account, or forgets it when hubID
+// is 0. A failure never fails the request it rides on: without the index edits still
+// arrive with the next sync, and Check connection writes it again.
+func (h *HubSpotOps) indexHub(r *http.Request, hubID int64) {
+	if h.hubs == nil {
+		return
+	}
+	tenant, err := tenancy.TenantFromContext(r.Context())
+	if err != nil {
+		return
+	}
+	if hubID != 0 {
+		err = h.hubs.LinkHubSpotHub(r.Context(), hubID, tenant.ID)
+	} else {
+		err = h.hubs.UnlinkHubSpotHubsFor(r.Context(), tenant.ID)
+	}
+	if err != nil {
+		slog.Warn("hubspot: account index not updated",
+			"request_id", middleware.RequestIDFromContext(r.Context()), "tenant", tenant.ID, "err", err)
+	}
 }
 
 // authHubSpot resolves JWT + tenant pool + the integration:<action> grant. It
@@ -121,6 +161,7 @@ func (h *HubSpotOps) Callback(w http.ResponseWriter, r *http.Request) {
 		hubspotFail(w, r, err, "Failed to complete the HubSpot connection.")
 		return
 	}
+	h.indexHub(r, st.HubID)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "status": st})
 }
 
@@ -141,6 +182,9 @@ func (h *HubSpotOps) Check(w http.ResponseWriter, r *http.Request) {
 		hubspotFail(w, r, err, "Failed to check the HubSpot connection.")
 		return
 	}
+	if st, err := h.svc.Status(r.Context(), pool); err == nil && st.Connected {
+		h.indexHub(r, st.HubID)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true})
 }
 
@@ -155,5 +199,6 @@ func (h *HubSpotOps) Disconnect(w http.ResponseWriter, r *http.Request) {
 		hubspotFail(w, r, err, "Failed to disconnect HubSpot.")
 		return
 	}
+	h.indexHub(r, 0)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "revoked": revoked})
 }

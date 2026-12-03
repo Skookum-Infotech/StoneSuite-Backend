@@ -315,6 +315,21 @@ only (no push, no cursor move).
 6. **The UI has one Sync now, not one per entity** (`useQuickBooksSync`). Per-entity buttons
    produce "…is not in StoneSuite yet (sync invoices first)" skips by running out of order.
 
+### HubSpot (`hubspot/` + `POST /api/webhooks/hubspot`)
+One HubSpot account per tenant. A lead, the prospect and the customer converted from it are separate
+rows that share **one** HubSpot contact; only the newest stage syncs.
+1. **StoneSuite owns stages and statuses.** HubSpot can only change contact details (`pullProps`),
+   never stage, status or approval, and new HubSpot contacts are not imported.
+2. **Every full sync pulls before it pushes** (`pullFirst`), so a push does not overwrite a newer
+   HubSpot edit. Changed contacts reach `hs_webhook_event` from the webhook or from `queueModified`,
+   which asks HubSpot directly, so localhost works without a webhook (Sync now).
+3. **Last edit wins, per field** (`pullInput.incoming`), using HubSpot's own change time for each
+   property. Changes up to `last_synced_at` are not news; that is what stops our own pushes echoing back.
+4. **Customers obey `syncrule.MayChange`**; leads and prospects have no rule.
+5. **HubSpot signs the URL too.** `API_BASE_URL` must be the address in the app's `targetUrl`, or the
+   proxy must keep the Host header. Setup: copy `integrations/hubspot/webhooks.example.json` to
+   `src/app/webhooks/webhooks-hsmeta.json`, set `targetUrl`, then `hs project upload`.
+
 ### Record Filter Engine (`query/`)
 The `query` package is the **single, store-agnostic** way to do server-side filtering, sorting, and keyset pagination on records. Both record-list designs (v1 JSONB `workflow.ListRecordsFiltered`, v2 relational `relationalStore.SearchRecords`) route through it. Do not hand-roll record filtering elsewhere.
 1. **Filter ⨯ scope is ANDed, never OR.** The RBAC scope clause and the user filter compose with `AND` — a filter can only narrow the caller's permitted set, never widen it. Keep `workflow/filter_test.go` green.

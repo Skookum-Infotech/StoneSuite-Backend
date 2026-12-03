@@ -140,6 +140,49 @@ func (a *api) get(ctx context.Context, objectType, id string, props ...string) (
 	return obj, true, nil
 }
 
+// propertyVersion is one past or present value of a property.
+type propertyVersion struct {
+	Value     string    `json:"value"`
+	Timestamp time.Time `json:"timestamp"`
+}
+
+// historyObject is an object with every version of the asked-for properties.
+type historyObject struct {
+	ID      string                       `json:"id"`
+	History map[string][]propertyVersion `json:"propertiesWithHistory"`
+}
+
+// fields reduces the history to each property's current value and when it was set.
+func (o historyObject) fields() map[string]remoteField {
+	out := make(map[string]remoteField, len(o.History))
+	for p, versions := range o.History {
+		for i, v := range versions {
+			if i == 0 || v.Timestamp.After(out[p].ChangedAt) {
+				out[p] = remoteField{Value: v.Value, ChangedAt: v.Timestamp}
+			}
+		}
+	}
+	return out
+}
+
+// getHistory reads one object's listed properties with when each changed. ok=false
+// when HubSpot no longer has it.
+func (a *api) getHistory(ctx context.Context, objectType, id string, props ...string) (historyObject, bool, error) {
+	q := url.Values{}
+	for _, p := range props {
+		q.Add("propertiesWithHistory", p)
+	}
+	var obj historyObject
+	err := a.call(ctx, http.MethodGet, objectPaths[objectType]+"/"+url.PathEscape(id)+"?"+q.Encode(), nil, &obj)
+	if statusIs(err, http.StatusNotFound) {
+		return historyObject{}, false, nil
+	}
+	if err != nil {
+		return historyObject{}, false, err
+	}
+	return obj, true, nil
+}
+
 // findBy returns the first object whose property equals value, or ok=false.
 func (a *api) findBy(ctx context.Context, objectType, property, value string, props ...string) (crmObject, bool, error) {
 	req := map[string]any{

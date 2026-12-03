@@ -11043,3 +11043,31 @@ CREATE TABLE IF NOT EXISTS sf_oauth_state (
     pkce_verifier TEXT        NOT NULL,
     expires_at    TIMESTAMPTZ NOT NULL
 );
+
+-- SALESFORCE: link between a StoneSuite CRM record (customer row: lead, prospect or
+-- customer) and its Salesforce object. object_type is 'lead', 'account' or 'contact'.
+-- A lead and the prospect/customer converted from it are separate rows that all point
+-- at the SAME Salesforce Account/Contact once converted, so sf_id is deliberately not
+-- unique. content_hash (contact rows) skips unchanged pushes.
+CREATE TABLE IF NOT EXISTS sf_entity_map (
+    object_type    TEXT        NOT NULL,
+    local_id       TEXT        NOT NULL,
+    sf_id          TEXT        NOT NULL,
+    content_hash   TEXT        NOT NULL DEFAULT '',
+    last_synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (object_type, local_id)
+);
+CREATE INDEX IF NOT EXISTS idx_sf_entity_map_sf ON sf_entity_map(object_type, sf_id);
+
+-- SALESFORCE: one row per sync attempt (push/check), shown as recent activity.
+CREATE TABLE IF NOT EXISTS sf_sync_log (
+    id          BIGSERIAL   PRIMARY KEY,
+    object_type TEXT        NOT NULL,
+    direction   TEXT        NOT NULL,
+    local_id    TEXT        NOT NULL DEFAULT '',
+    sf_id       TEXT        NOT NULL DEFAULT '',
+    status      TEXT        NOT NULL,
+    message     TEXT        NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_sf_sync_log_record ON sf_sync_log(local_id, id DESC);

@@ -164,6 +164,9 @@ func main() {
 	// hsAutoSync pushes leads, prospects and customers to HubSpot shortly after they
 	// change; stopped at shutdown.
 	var hsAutoSync *hubspot.AutoSyncTrigger
+	// sfAutoSync pushes leads, prospects and customers to Salesforce shortly after
+	// they change; stopped at shutdown.
+	var sfAutoSync *salesforce.AutoSyncTrigger
 	// requestMeter aggregates per-tenant request counts hourly; nil without a control plane.
 	var requestMeter *usage.RequestMeter
 	// aiToggler implements controllers.PlatformToggleListener: it owns the
@@ -430,6 +433,7 @@ func main() {
 		RedirectURI:  config.AppConfig.SalesforceRedirectURI,
 		LoginURL:     config.AppConfig.SalesforceLoginURL,
 	}), cipher)
+	sfAutoSync = salesforce.NewAutoSyncTrigger(salesforceService)
 
 	// Multi-tenant routes (the control plane is always configured at this point).
 	if tenantOps != nil {
@@ -1026,6 +1030,10 @@ func main() {
 		mux.Handle("POST /api/tenant/integrations/salesforce/callback", tenantChain(salesforceOps.Callback))
 		mux.Handle("POST /api/tenant/integrations/salesforce/check", tenantChain(salesforceOps.Check))
 		mux.Handle("POST /api/tenant/integrations/salesforce/disconnect", tenantChain(salesforceOps.Disconnect))
+		mux.Handle("POST /api/tenant/integrations/salesforce/sync", tenantChain(salesforceOps.Sync))
+		mux.Handle("POST /api/tenant/integrations/salesforce/sync/record", tenantChain(salesforceOps.SyncRecord))
+		mux.Handle("GET /api/tenant/integrations/salesforce/log", tenantChain(salesforceOps.Log))
+		mux.Handle("PUT /api/tenant/integrations/salesforce/auto-sync", tenantChain(salesforceOps.SetAutoSync))
 		// Which connected integration may change customers (Configuration -> Integrations, Sync rules).
 		integrationRuleOps := controllers.NewIntegrationRuleOps()
 		mux.Handle("GET /api/tenant/integrations/sync-rules", tenantChain(integrationRuleOps.List))
@@ -1368,7 +1376,12 @@ func main() {
 		// longer auto-grants it.
 		crm := controllers.NewCRMOps().
 			WithCustomerChangeHook(qboAutoSync.Trigger).
-			WithRecordChangeHook(hsAutoSync.Trigger)
+			// Both CRM integrations watch the same lead/prospect/customer changes,
+			// so they share this one hook slot.
+			WithRecordChangeHook(func(pool *pgxpool.Pool) {
+				hsAutoSync.Trigger(pool)
+				sfAutoSync.Trigger(pool)
+			})
 		// Reference data for the unified CRM core-field selects (design-agnostic).
 		crmLookups := controllers.NewCRMLookups()
 		mux.Handle("GET /api/tenant/crm/lookups", middleware.ETag(tenantChain(crmLookups.GetLookups)))
@@ -2254,6 +2267,9 @@ func main() {
 	}
 	if hsAutoSync != nil {
 		workers = append(workers, namedStopper{"hubspot-autosync", hsAutoSync})
+	}
+	if sfAutoSync != nil {
+		workers = append(workers, namedStopper{"salesforce-autosync", sfAutoSync})
 	}
 	stopWorkersConcurrently(workers, workerStopTimeout)
 

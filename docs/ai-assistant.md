@@ -200,6 +200,29 @@ nothing and behaves exactly as before this existed).
 - **App-help** (`cp_rag_chunks`) has no scope clause — it's identical, non-private
   content for every tenant.
 
+## Template router
+
+With `AI_ROUTER_ENABLED=true` the assistant makes one schema-constrained chat call that maps a
+question to a template (`lookup_record`, `count_records`, `list_records`, `sum_amount`, `help`,
+`unsupported`, plus recognised-but-not-yet-handled templates) and its slots. Go validates the
+slots, resolves customer and vendor names under the caller's own read scope, runs the module's
+own filtered search and writes the answer itself, so a routed answer costs one model call and no
+generation step.
+
+- Runs after the zero-LLM fast paths and before the filtered-count router. Anything it cannot
+  handle (bad model output, a template or record type it does not cover, a filter the module
+  cannot express, any error) falls through to the existing path unchanged.
+- The model sees only the caller's own words: the current question plus up to two previous user
+  turns. Never assistant text, retrieved records or record fields.
+- A name that matches no customer or vendor, or several, gets a clarifying question rather than a
+  guess. A record number that cannot be found says so, identically for missing and out-of-scope
+  records.
+- Counts, lists and totals cover invoices, quotes, sales orders and purchase orders, and read at
+  most 500 rows; past that the answer says "more than 500".
+- Recommended model settings: `AI_CHAT_MODEL=gemma4` with `AI_THINK=false`.
+- Logs one `ai_router` line per attempt (template, outcome, reason, duration; never slot values).
+  Usage is metered under the `router` source.
+
 ## Environment variables
 
 | Variable | Required | Default | Notes |
@@ -210,6 +233,7 @@ nothing and behaves exactly as before this existed).
 | `AI_CHAT_MODEL` | No | `llama3.2:3b` | An Ollama model tag — must already be pulled on the box (see `ollama/entrypoint.sh`). |
 | `AI_KEEP_ALIVE` | No | *(Ollama default, 5m)* | How long the chat model stays loaded after a request, e.g. `30m`. |
 | `AI_THINK` | No | *(unset: flag not sent)* | Ollama's `think` flag for chat requests. Set `false` for thinking models (qwen3, gemma4); otherwise their hidden reasoning uses up the token cap and answers come back empty or cut off. Leave unset for llama3.2. |
+| `AI_ROUTER_ENABLED` | No | `false` | Turns on the template router (see below). Ships dark. Only takes effect when the chat client supports structured output. |
 | `AI_CONVERSATION_RETENTION_DAYS` | No | `90` | Assistant conversations idle longer than this are deleted. `0` keeps them forever. |
 | `FLY_OLLAMA_API_TOKEN` | Prod only | — | Deploy-scoped token for the Ollama app (see lifecycle section below). Unset = lifecycle control skipped entirely. |
 | `FLY_OLLAMA_APP_NAME` | No | `stonesuite-ollama` | Which Fly app the backend starts/stops. |

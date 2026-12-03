@@ -14,6 +14,7 @@ type Source string
 const (
 	SourceAsk             Source = "ask"
 	SourceRoute           Source = "route"
+	SourceRouter          Source = "router"
 	SourceReportInterpret Source = "report_interpret"
 	SourceDocExtract      Source = "doc_extract"
 	SourceImport          Source = "import"

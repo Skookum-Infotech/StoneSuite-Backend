@@ -95,6 +95,10 @@ func runAskDispatch(ctx context.Context, h *AIOps, pa preparedAsk, store crmstor
 		return res, routeSum, emit(res)
 	}
 
+	if res, route, ok := h.routeTemplate(ctx, pa, question); ok {
+		return res, route, emit(res)
+	}
+
 	if hasFilterHintCountIntent(question) {
 		if keys, _ := countObject(question); anyModuleType(keys) {
 			res, err := moduleFilteredCountNote(ctx, store, pa.pool, pa.grants, pa.identityID, keys)

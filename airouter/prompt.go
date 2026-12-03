@@ -1,4 +1,4 @@
-package main
+package airouter
 
 import (
 	"encoding/json"
@@ -19,9 +19,6 @@ var routingRules = []string{
 	`Follow-ups: keep every slot from the previous user question and change only what the new message changes (record_type, dates, status, amounts, names).`,
 	`"how do I / where do I / how to / can I set up" questions about using the app = help with no slots.`,
 }
-
-// exampleConfidence is the confidence shown in few-shot examples.
-const exampleConfidence = 0.9
 
 // exampleSlots is the typed slot bag used to render few-shot examples.
 type exampleSlots struct {
@@ -46,6 +43,11 @@ type exampleOutput struct {
 	Slots      exampleSlots `json:"slots"`
 }
 
+// exampleConfidence is the confidence shown in few-shot examples. Nothing reads
+// the model's confidence (it is near-constant); the field stays because emitting
+// it before slots measurably improves slot accuracy (eval r4 vs r5).
+const exampleConfidence = 0.9
+
 // fewShot is one few-shot question and its answer.
 type fewShot struct {
 	Question string
@@ -65,28 +67,28 @@ func fewShots(today time.Time) ([]fewShot, error) {
 	}
 	amount, yes, days, owedMin := 2500.0, true, 10, 400.0
 	return []fewShot{
-		{"how many draft estimates did we make last month?", exampleOutput{tmplCountRecords, exampleConfidence,
-			exampleSlots{RecordType: "estimate", Status: "draft", DateField: "created", DateFrom: from, DateTo: to}}},
-		{"total of Northwind's overdue invoices over $2.5k", exampleOutput{tmplSumAmount, exampleConfidence,
+		{"how many draft estimates did we make last month?", exampleOutput{TmplCountRecords, exampleConfidence,
+			exampleSlots{RecordType: "estimate", Status: StatusDraft, DateField: DateFieldCreated, DateFrom: from, DateTo: to}}},
+		{"total of Northwind's overdue invoices over $2.5k", exampleOutput{TmplSumAmount, exampleConfidence,
 			exampleSlots{RecordType: "invoice", CustomerName: "Northwind", AmountMin: &amount, Overdue: &yes}}},
-		{"which sent quotes have gone quiet for 10 days?", exampleOutput{tmplFollowupStale, exampleConfidence,
+		{"which sent quotes have gone quiet for 10 days?", exampleOutput{TmplFollowupStale, exampleConfidence,
 			exampleSlots{Days: &days}}},
-		{"what do we still owe Pinecrest Supply on vendor bills over $400?", exampleOutput{tmplListRecords, exampleConfidence,
+		{"what do we still owe Pinecrest Supply on vendor bills over $400?", exampleOutput{TmplListRecords, exampleConfidence,
 			exampleSlots{RecordType: "vendor_bill", VendorName: "Pinecrest Supply", AmountMin: &owedMin}}},
-		{"how do I set up a recurring invoice?", exampleOutput{tmplHelp, exampleConfidence, exampleSlots{}}},
-		{"wipe all my old leads", exampleOutput{tmplUnsupported, exampleConfidence, exampleSlots{}}},
+		{"how do I set up a recurring invoice?", exampleOutput{TmplHelp, exampleConfidence, exampleSlots{}}},
+		{"wipe all my old leads", exampleOutput{TmplUnsupported, exampleConfidence, exampleSlots{}}},
 	}, nil
 }
 
-// buildSystemPrompt renders the router system prompt for today.
-func buildSystemPrompt(today time.Time) (string, error) {
+// SystemPrompt renders the router system prompt for today; it does not depend on the caller's grants.
+func SystemPrompt(today time.Time) (string, error) {
 	shots, err := fewShots(today)
 	if err != nil {
 		return "", err
 	}
 	var b strings.Builder
 	b.WriteString("You route a StoneSuite CRM user's question to one task template and fill its slots. ")
-	b.WriteString("Reply with JSON only: {\"template\":..., \"confidence\":0..1, \"slots\":{...}}. ")
+	b.WriteString("Reply with JSON only: {\"template\":..., \"slots\":{...}}. ")
 	b.WriteString("Omit any slot the user did not state. Never invent values.\n")
 	fmt.Fprintf(&b, "Today is %s (%s).\n\nTemplates (allowed slots):\n", today.Format(dateLayout), today.Weekday())
 	for _, t := range templates {

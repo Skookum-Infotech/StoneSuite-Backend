@@ -4,13 +4,13 @@
 > Regenerate with `go run ./cmd/gen-apidocs`.
 > Narrative and architecture live in [architecture-overview.md](architecture-overview.md).
 
-752 endpoints across 7 surfaces, read from `main.go`.
+753 endpoints across 7 surfaces, read from `main.go`.
 
 ## Auth posture at a glance
 
 | Requires | Endpoints |
 |---|---:|
-| staff token + tenant | 640 |
+| staff token + tenant | 641 |
 | portal token + tenant | 32 |
 | none (rate-limited) | 30 |
 | staff token | 28 |
@@ -419,7 +419,7 @@ Platform-admin operations across tenants.
 | `GET` | `/api/platform/usage/tenants/{tenantId}` | staff token | `platformUsageOps.TenantDetail` |
 | `GET` | `/api/platform/usage/watchlist` | staff token | `platformUsageOps.Watchlist` |
 
-## `tenant` — 639 endpoints
+## `tenant` — 640 endpoints
 
 The staff application. Every route requires a JWT and resolves a tenant database.
 
@@ -795,6 +795,7 @@ The staff application. Every route requires a JWT and resolves a tenant database
 | `POST` | `/api/tenant/integrations/hubspot/connect` | staff token + tenant | `hubspotOps.Connect` |
 | `POST` | `/api/tenant/integrations/hubspot/disconnect` | staff token + tenant | `hubspotOps.Disconnect` |
 | `GET` | `/api/tenant/integrations/hubspot/log` | staff token + tenant | `hubspotOps.Log` |
+| `GET` | `/api/tenant/integrations/hubspot/record-status` | staff token + tenant | `hubspotOps.RecordStatus` |
 | `POST` | `/api/tenant/integrations/hubspot/sync` | staff token + tenant | `hubspotOps.Sync` |
 | `POST` | `/api/tenant/integrations/hubspot/sync/record` | staff token + tenant | `hubspotOps.SyncRecord` |
 | `GET` | `/api/tenant/integrations/quickbooks` | staff token + tenant | `qboOps.GetStatus` |

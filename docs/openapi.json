@@ -13369,6 +13369,37 @@
         ]
       }
     },
+    "/api/tenant/integrations/hubspot/record-status": {
+      "get": {
+        "operationId": "get_tenant_integrations_hubspot_record_status",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "hubspotOps.RecordStatus",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
     "/api/tenant/integrations/hubspot/sync": {
       "post": {
         "operationId": "post_tenant_integrations_hubspot_sync",

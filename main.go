@@ -1003,6 +1003,7 @@ func main() {
 		mux.Handle("POST /api/tenant/integrations/hubspot/sync", tenantChain(hubspotOps.Sync))
 		mux.Handle("POST /api/tenant/integrations/hubspot/sync/record", tenantChain(hubspotOps.SyncRecord))
 		mux.Handle("GET /api/tenant/integrations/hubspot/log", tenantChain(hubspotOps.Log))
+		mux.Handle("GET /api/tenant/integrations/hubspot/record-status", tenantChain(hubspotOps.RecordStatus))
 		mux.Handle("PUT /api/tenant/integrations/hubspot/auto-sync", tenantChain(hubspotOps.SetAutoSync))
 		// Which connected integration may change customers (Configuration -> Integrations, Sync rules).
 		integrationRuleOps := controllers.NewIntegrationRuleOps()

@@ -1,0 +1,29 @@
+{
+  "uid": "stonesuite_webhooks",
+  "type": "webhooks",
+  "config": {
+    "settings": {
+      "targetUrl": "https://ministers-draw-attempted-wiring.trycloudflare.com/api/webhooks/hubspot",
+      "maxConcurrentRequests": 10
+    },
+    "subscriptions": {
+      "crmObjects": [],
+      "legacyCrmObjects": [
+        { "subscriptionType": "contact.propertyChange", "propertyName": "firstname", "active": true },
+        { "subscriptionType": "contact.propertyChange", "propertyName": "lastname", "active": true },
+        { "subscriptionType": "contact.propertyChange", "propertyName": "email", "active": true },
+        { "subscriptionType": "contact.propertyChange", "propertyName": "phone", "active": true },
+        { "subscriptionType": "contact.propertyChange", "propertyName": "company", "active": true },
+        { "subscriptionType": "contact.propertyChange", "propertyName": "website", "active": true },
+        { "subscriptionType": "contact.propertyChange", "propertyName": "address", "active": true },
+        { "subscriptionType": "contact.propertyChange", "propertyName": "city", "active": true },
+        { "subscriptionType": "contact.propertyChange", "propertyName": "state", "active": true },
+        { "subscriptionType": "contact.propertyChange", "propertyName": "zip", "active": true },
+        { "subscriptionType": "contact.propertyChange", "propertyName": "country", "active": true },
+        { "subscriptionType": "contact.deletion", "active": true },
+        { "subscriptionType": "contact.merge", "active": true }
+      ],
+      "hubEvents": []
+    }
+  }
+}

@@ -116,17 +116,27 @@ type NotificationResult struct {
 	NotificationIDs []string
 }
 
-// SendNotification POSTs an event to the notify service.
+// SendNotification POSTs an event to the notify service, retrying while the
+// service is briefly unavailable (see SendNotificationWithRetry).
 func SendNotification(ctx context.Context, req NotificationRequest) error {
-	_, err := SendNotificationWithResult(ctx, req)
+	_, err := SendNotificationWithRetry(ctx, req)
 	return err
 }
 
-// SendNotificationWithResult is SendNotification plus the ids of the
+// SendNotificationWithResult makes a single attempt and returns the ids of the
 // notification rows the service created, parsed from its response. A
 // response body that can't be parsed is not an error — the notifications
-// were still created — the id list just comes back empty.
+// were still created — the id list just comes back empty. Never add retries
+// here: the automation engine has its own and expects one attempt per call.
 func SendNotificationWithResult(ctx context.Context, req NotificationRequest) (NotificationResult, error) {
+	return sendParts(ctx, req, postNotification)
+}
+
+// postFunc makes the create call for one part of a personalized request.
+type postFunc func(ctx context.Context, cfg config.Config, part NotificationRequest) (NotificationResult, error)
+
+// sendParts posts each personalized part of req, stopping at the first failure.
+func sendParts(ctx context.Context, req NotificationRequest, post postFunc) (NotificationResult, error) {
 	cfg := config.AppConfig
 	if cfg.NotifyURL == "" || cfg.NotifyAPIKey == "" {
 		return NotificationResult{}, fmt.Errorf("notify service not configured")
@@ -134,7 +144,7 @@ func SendNotificationWithResult(ctx context.Context, req NotificationRequest) (N
 
 	var result NotificationResult
 	for _, part := range personalize(req) {
-		res, err := postNotification(ctx, cfg, part)
+		res, err := post(ctx, cfg, part)
 		result.NotificationIDs = append(result.NotificationIDs, res.NotificationIDs...)
 		if err != nil {
 			return result, err
@@ -205,13 +215,16 @@ func postNotification(ctx context.Context, cfg config.Config, req NotificationRe
 
 	resp, err := notifyClient.Do(httpReq)
 	if err != nil {
-		return NotificationResult{}, fmt.Errorf("execute notify request: %w", err)
+		return NotificationResult{}, &notifyError{err: fmt.Errorf("execute notify request: %w", err)}
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(resp.Body)
-		return NotificationResult{}, fmt.Errorf("notify service returned %d: %s", resp.StatusCode, body)
+		return NotificationResult{}, &notifyError{
+			status: resp.StatusCode,
+			err:    fmt.Errorf("notify service returned %d: %s", resp.StatusCode, body),
+		}
 	}
 
 	// { "success": true, "data": { "notifications": [ { "id": "..." }, ... ] } }

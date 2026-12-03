@@ -52,7 +52,7 @@ func buildOnboardingInviteNotification(tenantID, inviteID, recipientEmail, recip
 // onboarding and returns the notify notification ids, so the caller can check
 // what actually happened to the email (see ConfirmEmailDelivery).
 func SendOnboardingInviteEmailWithResult(ctx context.Context, tenantID, inviteID, recipientEmail, recipientName, inviteLink string) (NotificationResult, error) {
-	return SendNotificationWithResult(ctx, buildOnboardingInviteNotification(tenantID, inviteID, recipientEmail, recipientName, inviteLink))
+	return SendNotificationWithRetry(ctx, buildOnboardingInviteNotification(tenantID, inviteID, recipientEmail, recipientName, inviteLink))
 }
 
 // SendOnboardingInviteEmail sends an invitation email for customer onboarding.
@@ -131,7 +131,7 @@ func buildUserInviteNotification(tenantID, inviteID, actorUserID, recipientEmail
 // unparseable response body is not an error (see SendNotificationWithResult) —
 // the ids just come back empty.
 func SendUserInviteEmailWithResult(ctx context.Context, tenantID, inviteID, actorUserID, recipientEmail, recipientName, workspaceName, inviteLink string) (NotificationResult, error) {
-	return SendNotificationWithResult(ctx, buildUserInviteNotification(
+	return SendNotificationWithRetry(ctx, buildUserInviteNotification(
 		tenantID, inviteID, actorUserID, recipientEmail, recipientName, workspaceName, inviteLink))
 }
 
@@ -346,7 +346,7 @@ func buildPortalInviteNotification(tenantID, inviteID, actorUserID, statusLink, 
 // portal login and returns the notify notification ids, so the caller can check
 // what actually happened to the email (see ConfirmEmailDelivery).
 func SendPortalInviteEmailWithResult(ctx context.Context, tenantID, inviteID, actorUserID, statusLink, recipientEmail, recipientName, workspaceName, setupLink string, expiryHours int) (NotificationResult, error) {
-	return SendNotificationWithResult(ctx, buildPortalInviteNotification(tenantID, inviteID, actorUserID, statusLink, recipientEmail, recipientName, workspaceName, setupLink, expiryHours))
+	return SendNotificationWithRetry(ctx, buildPortalInviteNotification(tenantID, inviteID, actorUserID, statusLink, recipientEmail, recipientName, workspaceName, setupLink, expiryHours))
 }
 
 // SendPortalInviteEmail invites an approved customer to set up their portal
@@ -396,7 +396,7 @@ func buildCustomerPortalInviteNotification(tenantID, resourceID, actorUserID, st
 // notification ids so the caller can check what actually happened to the email
 // (see ConfirmEmailDelivery).
 func SendCustomerPortalInviteEmailWithResult(ctx context.Context, tenantID, resourceID, actorUserID, statusLink, recipientEmail, recipientName, tenantDisplayName, setupLink string) (NotificationResult, error) {
-	return SendNotificationWithResult(ctx, buildCustomerPortalInviteNotification(tenantID, resourceID, actorUserID, statusLink, recipientEmail, recipientName, tenantDisplayName, setupLink))
+	return SendNotificationWithRetry(ctx, buildCustomerPortalInviteNotification(tenantID, resourceID, actorUserID, statusLink, recipientEmail, recipientName, tenantDisplayName, setupLink))
 }
 
 // SendCustomerPortalInviteEmail invites an external customer to set a

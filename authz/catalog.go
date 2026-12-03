@@ -162,7 +162,7 @@ const (
 	// controller's signature. configure is the one-time base period setup.
 	ResourceAccountingPeriod Resource = "accounting_period"
 
-	// ResourceIntegration governs third-party connections (QuickBooks Online):
+	// ResourceIntegration governs third-party connections (QuickBooks Online, HubSpot):
 	// read sees connection status, configure connects/disconnects.
 	ResourceIntegration Resource = "integration"
 

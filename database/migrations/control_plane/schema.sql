@@ -911,3 +911,13 @@ CREATE TABLE IF NOT EXISTS qbo_realm_tenant (
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_qbo_realm_tenant_tenant ON qbo_realm_tenant(tenant_id);
+
+-- HUBSPOT webhook routing: which tenant owns which HubSpot account (hub, or "portal"). HubSpot posts every
+-- connected account's events to one app-level URL naming only the portal id, while hs_connection lives in each
+-- tenant database. Written when a tenant connects or checks its connection, cleared when it disconnects.
+CREATE TABLE IF NOT EXISTS hs_hub_tenant (
+    hub_id     BIGINT      PRIMARY KEY,
+    tenant_id  TEXT        NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_hs_hub_tenant_tenant ON hs_hub_tenant(tenant_id);

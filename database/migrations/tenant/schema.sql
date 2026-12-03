@@ -10938,3 +10938,79 @@ CREATE INDEX IF NOT EXISTS idx_qbo_sync_log_record
 -- that list (the log itself is untouched). A problem that happens again writes a newer
 -- row, so it comes back by itself. 0 = nothing cleared.
 ALTER TABLE qbo_connection ADD COLUMN IF NOT EXISTS attention_cleared_through BIGINT NOT NULL DEFAULT 0;
+
+-- HUBSPOT connection (one per tenant). Tokens are AES-GCM ciphertext (secret pkg).
+-- HubSpot refresh tokens do not expire, so only the access token has an expiry.
+CREATE TABLE IF NOT EXISTS hs_connection (
+    id                SMALLINT    PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    hub_id            BIGINT      NOT NULL,
+    hub_domain        TEXT        NOT NULL DEFAULT '',
+    scopes            TEXT        NOT NULL DEFAULT '',
+    access_token_enc  TEXT        NOT NULL,
+    refresh_token_enc TEXT        NOT NULL,
+    access_expires_at TIMESTAMPTZ NOT NULL,
+    connected_by      UUID        REFERENCES users(id) ON DELETE SET NULL,
+    connected_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- HUBSPOT: single-use OAuth handshake states (sha256 of the state), bound to the user who started it.
+CREATE TABLE IF NOT EXISTS hs_oauth_state (
+    state_hash TEXT        PRIMARY KEY,
+    user_id    UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TIMESTAMPTZ NOT NULL
+);
+
+-- HUBSPOT: link between a StoneSuite CRM record (customer row: lead, prospect or customer)
+-- and its HubSpot object. object_type is 'contact' or 'company'. A lead and the prospect and
+-- customer converted from it are separate rows that all point at the SAME HubSpot object, so
+-- hs_id is deliberately not unique. content_hash (contact rows) skips unchanged pushes.
+CREATE TABLE IF NOT EXISTS hs_entity_map (
+    object_type    TEXT        NOT NULL,
+    local_id       TEXT        NOT NULL,
+    hs_id          TEXT        NOT NULL,
+    content_hash   TEXT        NOT NULL DEFAULT '',
+    last_synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (object_type, local_id)
+);
+CREATE INDEX IF NOT EXISTS idx_hs_entity_map_hs ON hs_entity_map(object_type, hs_id);
+
+-- HUBSPOT: one row per sync attempt (push/check), shown as recent activity.
+CREATE TABLE IF NOT EXISTS hs_sync_log (
+    id          BIGSERIAL   PRIMARY KEY,
+    object_type TEXT        NOT NULL,
+    direction   TEXT        NOT NULL,
+    local_id    TEXT        NOT NULL DEFAULT '',
+    hs_id       TEXT        NOT NULL DEFAULT '',
+    status      TEXT        NOT NULL,
+    message     TEXT        NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_hs_sync_log_record ON hs_sync_log(local_id, id DESC);
+-- HUBSPOT: push leads, prospects and customers automatically shortly after they change (on by default).
+ALTER TABLE hs_connection ADD COLUMN IF NOT EXISTS auto_sync BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- INTEGRATIONS: which connected integration may change a kind of StoneSuite record (Configuration -> Integrations,
+-- Sync rules). No row = Automatic: QuickBooks when connected, else HubSpot. Every integration still receives the records.
+CREATE TABLE IF NOT EXISTS integration_sync_rule (
+    entity     TEXT        PRIMARY KEY CHECK (entity IN ('customer')),
+    source     TEXT        NOT NULL CHECK (source IN ('quickbooks', 'hubspot', 'none')),
+    updated_by UUID        REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- HUBSPOT: contacts HubSpot changed, waiting to be pulled. Filled by the webhook and by each sync's own look for
+-- changed contacts. One pending row per contact; a newer event bumps received_at so it is pulled again.
+-- merged_into = the surviving contact when this one was merged away in HubSpot.
+CREATE TABLE IF NOT EXISTS hs_webhook_event (
+    id           BIGSERIAL   PRIMARY KEY,
+    hs_id        TEXT        NOT NULL,
+    merged_into  TEXT        NOT NULL DEFAULT '',
+    received_at  TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    processed_at TIMESTAMPTZ NULL,
+    attempts     INTEGER     NOT NULL DEFAULT 0,
+    last_error   TEXT        NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_hs_webhook_event_pending ON hs_webhook_event(hs_id) WHERE processed_at IS NULL;
+-- HUBSPOT: how far each sync has looked for changed contacts. NULL = since the connection was made.
+ALTER TABLE hs_connection ADD COLUMN IF NOT EXISTS pull_cursor TIMESTAMPTZ NULL;

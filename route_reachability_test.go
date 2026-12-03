@@ -209,6 +209,13 @@ func TestUnauthenticatedEndpointsArePinned(t *testing.T) {
 		// rate-limited, and 503 while the verifier token is unset.
 		"POST /api/webhooks/quickbooks": true,
 
+		// Machine-only: HubSpot's contact-change notifications. No JWT; HMAC-SHA256
+		// with the app's client secret over method, URL, raw body and timestamp, with a
+		// 5-min replay window, checked before the body is parsed. The tenant comes from
+		// the control plane's own index. Per-IP rate-limited, and 503 while HubSpot is
+		// not configured.
+		"POST /api/webhooks/hubspot": true,
+
 		// Machine-only: stonesuite-notify forwarding a customer's reply to an
 		// order email (it receives Resend's email.received webhook and fetches the
 		// mail; this backend never contacts Resend). No JWT; HMAC-signed with

@@ -62,6 +62,9 @@ func (c *customerSync) pull(l localCustomer, q *qboCustomer, qf CustomerFields) 
 // until a person approves it. QuickBooks customers that cannot be created
 // (inactive, no email, parent unknown, name taken) are skipped with the reason logged.
 func (c *customerSync) importOne(q *qboCustomer) {
+	if c.noPull {
+		return // the customer sync rule says QuickBooks does not add customers here
+	}
 	qf := fieldsFromQBO(*q, c.g)
 	switch {
 	case !qf.Active:

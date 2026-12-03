@@ -43,3 +43,17 @@ func decide(in decideInput) action {
 		return actPush
 	}
 }
+
+// withoutPull applies the customer sync rule when QuickBooks may not change
+// StoneSuite customers (syncrule): StoneSuite then owns the customer. A pull
+// becomes a push when StoneSuite changed too, and otherwise nothing, so an edit
+// made only in QuickBooks stays there until StoneSuite's next change overwrites it.
+func withoutPull(a action, in decideInput) action {
+	if a != actPull {
+		return a
+	}
+	if in.LocalHash != in.Stored {
+		return actPush
+	}
+	return actNone
+}

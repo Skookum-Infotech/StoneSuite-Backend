@@ -121,7 +121,7 @@ func TestStaleQuotesProposals(t *testing.T) {
 	assert.Equal(t, "Follow up on Q-1001 (sent 13 days ago)", got.Subject)
 	assert.Equal(t, "Quote Q-1001 for $1,500.00 was sent on 2026-11-18 and has had no response.", got.Body)
 	assert.Contains(t, out.res.Answer, "I've prepared 1 follow-up task for you to review:")
-	assert.Contains(t, out.res.Answer, "Review and confirm them in Actions.")
+	assert.Contains(t, out.res.Answer, "Nothing is created until you confirm.")
 	assert.Empty(t, out.res.Citations)
 }
 

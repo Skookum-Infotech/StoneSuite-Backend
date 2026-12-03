@@ -230,7 +230,8 @@ generation step.
 ### Suggested actions
 
 With the router on, three questions create suggestions for you to review instead of answering from
-records. Nothing happens until you confirm a suggestion in Actions, and no emails are sent.
+records. Each suggestion appears under the answer with **Confirm** and **Cancel** buttons.
+Nothing is created until you confirm, and no emails are sent. Suggestions expire after 15 minutes.
 
 - **Quotes with no response** (default 7 days, or "for N days"): one follow-up task per sent quote
   that has had no response, on the quote's customer, stalest first.

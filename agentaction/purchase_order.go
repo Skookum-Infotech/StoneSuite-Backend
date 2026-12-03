@@ -111,7 +111,7 @@ func (purchaseOrderExecutor) Preview(_ context.Context, payload json.RawMessage)
 	fields := []proposedaction.PreviewField{
 		{Label: "Vendor", Value: vendor},
 		{Label: "Lines", Value: strconv.Itoa(len(p.Lines))},
-		{Label: "Total", Value: strconv.FormatFloat(total, 'f', moneyDecimals, 64)},
+		{Label: "Total", Value: "$" + strconv.FormatFloat(total, 'f', moneyDecimals, 64)},
 	}
 	return proposedaction.Preview{Title: "Create draft purchase order for " + vendor, Summary: "New draft purchase order", Fields: fields}, nil
 }

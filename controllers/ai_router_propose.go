@@ -51,9 +51,9 @@ const (
 
 // Fixed answers of the propose templates.
 const (
-	proposeCapAnswer      = "You've reached today's limit of 30 suggested actions. Review the pending ones in Actions."
+	proposeCapAnswer      = "You've reached today's limit of 30 suggested actions. Please try again later."
 	proposeFailedAnswer   = "I couldn't prepare those suggestions just now. Please try again in a moment."
-	proposeReviewLine     = "Review and confirm them in Actions."
+	proposeReviewLine     = "Nothing is created until you confirm."
 	proposeNoCreateFormat = "You don't have permission to create %s."
 	proposeNounTasks      = "tasks"
 	proposeNounPOs        = "purchase orders"

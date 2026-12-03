@@ -149,21 +149,22 @@ func renderRouterSum(label, suffix string, useBalance bool, rows []globalsearch.
 }
 
 // renderRouterList writes a summary line plus up to routerListMaxRows rows,
-// with one citation per listed row.
+// with one citation per listed row. The chat renders answers as Markdown, so
+// rows are list items and a blank line ends the list.
 func renderRouterList(label, suffix string, rows []globalsearch.AIFilterRow, more bool) (string, []ragcore.Citation) {
 	n := len(rows)
 	if n == 0 {
 		return fmt.Sprintf("No %s found%s.", pluralize(label, 0), suffix), []ragcore.Citation{}
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "Found %s %s%s:", countPhrase(n, more), pluralize(label, countNoun(n, more)), suffix)
+	fmt.Fprintf(&b, "Found %s %s%s:\n", countPhrase(n, more), pluralize(label, countNoun(n, more)), suffix)
 	shown := rows
 	if len(shown) > routerListMaxRows {
 		shown = shown[:routerListMaxRows]
 	}
 	cites := make([]ragcore.Citation, 0, len(shown))
 	for _, r := range shown {
-		b.WriteString("\n• " + strings.Join([]string{r.Number, r.Party, r.StatusCode, formatUSD(r.Total), r.Date.Format(routerDateLayout)}, routerRowSeparator))
+		b.WriteString("\n- " + strings.Join([]string{r.Number, r.Party, r.StatusCode, formatUSD(r.Total), r.Date.Format(routerDateLayout)}, routerRowSeparator))
 		cites = append(cites, ragcore.Citation{SourceType: ai.CorpusRecords, SourceID: r.ID, Snippet: r.Number})
 	}
 	if rest := n - len(shown); rest > 0 {
@@ -171,7 +172,7 @@ func renderRouterList(label, suffix string, rows []globalsearch.AIFilterRow, mor
 		if more {
 			plus = "+"
 		}
-		fmt.Fprintf(&b, "\n…and %d%s more.", rest, plus)
+		fmt.Fprintf(&b, "\n\n…and %d%s more.", rest, plus)
 	}
 	return b.String(), cites
 }

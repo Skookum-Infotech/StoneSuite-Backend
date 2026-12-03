@@ -127,6 +127,6 @@ func TestPO_Preview(t *testing.T) {
 	assert.Equal(t, []proposedaction.PreviewField{
 		{Label: "Vendor", Value: "Stone Co"},
 		{Label: "Lines", Value: "2"},
-		{Label: "Total", Value: "25.00"},
+		{Label: "Total", Value: "$25.00"},
 	}, p.Fields)
 }

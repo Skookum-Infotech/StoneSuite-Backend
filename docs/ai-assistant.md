@@ -285,18 +285,19 @@ entirely and was confirmed working (curl from a backend Machine returns
 correctly). The trade-off: `.internal` has no autostart of its own — which is
 fine, since lifecycle is handled explicitly (next section).
 
-### Lifecycle: owned by the backend, not Fly's scaling
+### Lifecycle: on demand, stops when idle
 
-The box is started/stopped explicitly by `stonesuite-backend` itself
-(`services.OllamaLifecycle`, wired in `main.go`) via Fly's Machines API — on
-the backend's own boot (fired in the background so a ~10s cold model load
-doesn't block startup) and on its own graceful shutdown (`SIGTERM` handler).
-`ollama/fly.toml` sets `min_machines_running = 0` and disables Fly's own
-`auto_start`/`auto_stop_machines` so nothing fights the explicit control.
+The box runs only while someone uses the assistant:
 
-This ties Ollama's uptime to the backend's process lifetime — which, since the
-backend itself runs scale-to-zero, means Ollama is only ever running while the
-backend is.
+- **Start:** the backend starts it through Fly's Machines API (`services.OllamaWaker`) on the
+  first question, document extraction or DOCX/PDF import that needs it, or when the help menu
+  opens (`POST /api/tenant/ai/warm`). Booting a backend does not start it.
+- **Stop:** `ollama/entrypoint.sh` stops the Machine after `IDLE_STOP_SECONDS` (600) without a
+  question. Background indexing does not count as use. A backend's graceful shutdown also stops it
+  when no other backend holds a lease.
+
+Record indexing waits while the box is off and catches up the next time it runs, so a record saved
+in between may be missing from the first answer.
 
 #### Known limitation: multi-Machine coordination
 

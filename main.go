@@ -284,14 +284,12 @@ func main() {
 				log.Printf("boot-migrate: %v", serr)
 			}
 
-			// Ollama embedder box lifecycle: started here (in parallel with the
-			// rest of boot, since a cold model load takes ~10s) so it's tied to
-			// this backend process's own lifetime rather than left to Fly
-			// Proxy's flycast autostart, which was verified unreliable for this
-			// deployment (see docs/ai-assistant.md). Stopped on graceful
-			// shutdown below. Skipped entirely if unconfigured (e.g. local dev).
+			// Ollama box lifecycle: started on demand by the waker (never at boot,
+			// it is too expensive to run unused), stopped by its own idle timeout
+			// and on graceful shutdown below. Skipped entirely if unconfigured
+			// (e.g. local dev).
 			//
-			// The platform AI switch gates whether Ollama starts at all: read
+			// The platform AI switch gates whether Ollama may start at all: read
 			// once here (defaulting to enabled on a read failure, same as
 			// aisettings.PlatformEnabled's own missing-row default) and drive
 			// boot through the same aiPlatformToggler.OnPlatformToggle path a
@@ -1061,6 +1059,9 @@ func main() {
 		// for CSV/XLSX without it, since tabular staging never calls the LLM.
 		importWorker = importer.NewWorker(cp, tenantRouter, jobQueue, r2Client,
 			newMeteredChatClient(usageRecorder))
+		if aiToggler != nil && aiToggler.waker != nil {
+			importWorker = importWorker.WithWaker(aiToggler.waker)
+		}
 		importWorker.Start(2)
 		log.Println("Import worker started (2 workers, durable queue).")
 

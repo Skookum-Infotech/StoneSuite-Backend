@@ -21,12 +21,10 @@ primary_region = "iad"
   # under memory pressure) — every /ai/ask call uses both back to back.
   # Three leaves room for the optional router model (AI_ROUTER_MODEL).
   OLLAMA_MAX_LOADED_MODELS = "3"
-  # Never evict a model for idleness while the Machine is up. Ollama's default
-  # (5m) unloads both models after a quiet spell, so the next question pays a
-  # full reload from the volume on this 1-CPU box even though the Machine never
-  # stopped. The backend owns the Machine's lifetime (it stops it on shutdown),
-  # so idle eviction saves nothing here. Applies to embed and chat alike.
+  # Never evict a model for idleness while the Machine is up: entrypoint.sh stops
+  # the whole Machine instead, after IDLE_STOP_SECONDS without a question.
   OLLAMA_KEEP_ALIVE = "-1"
+  IDLE_STOP_SECONDS = "600"
 
 [http_service]
   internal_port        = 11434
@@ -36,14 +34,9 @@ primary_region = "iad"
   # why not flycast) — so plain HTTP is fine here; it never leaves Fly's
   # WireGuard mesh.
   force_https          = false
-  # Lifecycle is owned entirely by stonesuite-backend (see
-  # services/OllamaLifecycle + main.go), not Fly's own scaling: verified live
-  # that Fly Proxy's auto_start_machines does not reliably wake this Machine
-  # on organic flycast traffic (machine event log showed zero start attempts
-  # across multiple real /ai/ask requests). The backend starts this Machine
-  # on its own boot and stops it on its own graceful shutdown via Fly's
-  # Machines API, so Ollama is up exactly when the backend is — min_machines
-  # _running=0 so Fly never overrides that by force-restarting it.
+  # Not Fly's own scaling: verified live that Fly Proxy's auto_start_machines does
+  # not reliably wake this Machine. The backend starts it on demand through Fly's
+  # Machines API (services.OllamaWaker), and entrypoint.sh stops it when idle.
   auto_stop_machines    = "off"
   auto_start_machines   = false
   min_machines_running  = 0
@@ -52,6 +45,10 @@ primary_region = "iad"
 [mounts]
   source      = "ollama_data"
   destination = "/root/.ollama"
+
+# Restart after a crash, but stay stopped after entrypoint.sh's idle exit.
+[[restart]]
+  policy = "on-failure"
 
 [[vm]]
   # Bumped from shared/2gb after a live chat request took 73s and still timed

@@ -1,8 +1,21 @@
 #!/bin/sh
 set -e
 
-ollama serve &
+# Ollama's request log is the only sign of use, so read it on its way to stdout
+# and note the time of each question. Background indexing (/api/embed) does not
+# count: it must not keep an otherwise unused Machine running.
+LAST_USE=/tmp/last-use
+LOG_PIPE=/tmp/ollama-log
+rm -f "$LOG_PIPE"
+mkfifo "$LOG_PIPE"
+ollama serve >"$LOG_PIPE" 2>&1 &
 SERVE_PID=$!
+while IFS= read -r line; do
+	printf '%s\n' "$line"
+	case "$line" in
+	*'"/api/chat"'* | *'"/api/generate"'*) date +%s >"$LAST_USE" ;;
+	esac
+done <"$LOG_PIPE" &
 
 # Wait for the server to accept requests before pulling.
 until ollama list >/dev/null 2>&1; do
@@ -25,5 +38,19 @@ fi
 if [ -n "$AI_ROUTER_MODEL" ]; then
 	ollama pull "$AI_ROUTER_MODEL"
 fi
+
+# Stop the Machine once nobody has asked anything for IDLE_STOP_SECONDS. Exiting
+# 0 stops it (the restart policy is on-failure); a backend starts it again on the
+# next question or when the help menu opens.
+date +%s >"$LAST_USE"
+while kill -0 "$SERVE_PID" 2>/dev/null; do
+	sleep "${IDLE_CHECK_SECONDS:-30}"
+	if [ $(($(date +%s) - $(cat "$LAST_USE"))) -ge "${IDLE_STOP_SECONDS:-600}" ]; then
+		echo "idle for ${IDLE_STOP_SECONDS:-600}s, stopping"
+		kill "$SERVE_PID"
+		wait "$SERVE_PID" || true
+		exit 0
+	fi
+done
 
 wait "$SERVE_PID"

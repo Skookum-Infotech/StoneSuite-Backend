@@ -57,8 +57,7 @@ type Service struct {
 	cipher *secret.Cipher // nil when SECRET_ENCRYPTION_KEY is unset; connecting fails closed
 	now    func() time.Time
 
-	// customerPulled runs after a Salesforce edit changed a customer; may be nil.
-	customerPulled func(pool *pgxpool.Pool)
+	customerPulled, recordPulled func(pool *pgxpool.Pool) // see WithPulledHooks; may be nil
 }
 
 // NewService builds a Service. cipher may be nil in local dev.
@@ -169,7 +168,10 @@ func (s *Service) Complete(ctx context.Context, pool *pgxpool.Pool, userID, code
 			instance_url = EXCLUDED.instance_url, scopes = EXCLUDED.scopes,
 			access_token_enc = EXCLUDED.access_token_enc, refresh_token_enc = EXCLUDED.refresh_token_enc,
 			access_expires_at = EXCLUDED.access_expires_at, connected_by = EXCLUDED.connected_by,
-			connected_at = EXCLUDED.connected_at, updated_at = EXCLUDED.updated_at`,
+			connected_at = EXCLUDED.connected_at, updated_at = EXCLUDED.updated_at,
+			-- Signing in again to the same org carries on where the last pull stopped.
+			import_since = CASE WHEN sf_connection.org_id = EXCLUDED.org_id THEN sf_connection.import_since ELSE EXCLUDED.connected_at END,
+			pull_cursor = CASE WHEN sf_connection.org_id = EXCLUDED.org_id THEN sf_connection.pull_cursor END`,
 		tok.OrgID, tok.UserID, tok.InstanceURL, strings.Join(tok.Scopes, " "), accessEnc, refreshEnc,
 		tok.AccessExpiresAt, userID, s.now()); err != nil {
 		return Status{}, fmt.Errorf("salesforce: save connection: %w", err)
@@ -293,11 +295,4 @@ func (s *Service) accessToken(ctx context.Context, pool *pgxpool.Pool, force boo
 		return "", "", fmt.Errorf("salesforce: commit refreshed token: %w", err)
 	}
 	return tok.AccessToken, tok.InstanceURL, nil
-}
-
-// WithCustomerPulledHook sets fn to run after a Salesforce edit changed a
-// customer, so the other integrations can be told. Set once at boot.
-func (s *Service) WithCustomerPulledHook(fn func(pool *pgxpool.Pool)) *Service {
-	s.customerPulled = fn
-	return s
 }

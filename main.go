@@ -419,8 +419,6 @@ func main() {
 		ClientSecret: config.AppConfig.HubSpotClientSecret,
 		RedirectURI:  config.AppConfig.HubSpotRedirectURI,
 	}), cipher)
-	// A customer edited in HubSpot goes on to QuickBooks like one edited here.
-	hubspotService.WithCustomerPulledHook(qboAutoSync.Trigger)
 	hsAutoSync = hubspot.NewAutoSyncTrigger(hubspotService)
 
 	// Salesforce (Configuration -> Integrations). Same token handling as
@@ -434,6 +432,13 @@ func main() {
 		LoginURL:     config.AppConfig.SalesforceLoginURL,
 	}), cipher)
 	sfAutoSync = salesforce.NewAutoSyncTrigger(salesforceService)
+	// An edit made in Salesforce goes on to QuickBooks and HubSpot like one made here,
+	// and a customer edited in HubSpot goes on to Salesforce too.
+	salesforceService.WithPulledHooks(qboAutoSync.Trigger, hsAutoSync.Trigger)
+	hubspotService.WithCustomerPulledHook(func(pool *pgxpool.Pool) {
+		qboAutoSync.Trigger(pool)
+		sfAutoSync.Trigger(pool)
+	})
 
 	// Multi-tenant routes (the control plane is always configured at this point).
 	if tenantOps != nil {
@@ -456,7 +461,7 @@ func main() {
 		// No domain-event consumers are registered yet (ships dark); future
 		// features call domainEvents.Register at boot, before the first tick.
 		domainEvents := domainevent.NewRegistry()
-		automationDeps := automation.Deps{Send: automation.NotifySender{}, LinkURL: controllers.DocLinkURL, Events: domainEvents, QuickBooks: qboService, HubSpot: hubspotService}
+		automationDeps := automation.Deps{Send: automation.NotifySender{}, LinkURL: controllers.DocLinkURL, Events: domainEvents, QuickBooks: qboService, HubSpot: hubspotService, Salesforce: salesforceService}
 		if cp != nil {
 			automationDeps.Portal = automation.ControlPlanePortalLookup(cp)
 		}

@@ -45,7 +45,7 @@ const (
 	httpTimeout = 20 * time.Second
 
 	// maxResponseBytes caps how much of a Salesforce response is read.
-	maxResponseBytes = 1 << 20
+	maxResponseBytes = 16 << 20
 
 	// pkceVerifierBytes is the entropy of the PKCE code verifier.
 	pkceVerifierBytes = 32
@@ -282,6 +282,8 @@ func (c *Client) send(ctx context.Context, instanceURL, accessToken, method, pat
 	req.Header.Set("Accept", "application/json")
 	if payload != nil {
 		req.Header.Set("Content-Type", "application/json")
+		// An org's duplicate rules that only warn a person would otherwise refuse the save.
+		req.Header.Set("Sforce-Duplicate-Rule-Header", "allowSave=true")
 	}
 	return c.do(req)
 }

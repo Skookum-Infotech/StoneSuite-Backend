@@ -21,7 +21,9 @@ import (
 // the first thing to check — a session obtained through login() may be required
 // instead, which would need its own (separately configured) username/password
 // flow.
-const convertSoapPath = "/services/Soap/u/" + apiVersion
+//
+// Unlike REST, the SOAP address takes the version without a "v".
+const convertSoapPath = "/services/Soap/u/62.0"
 
 // convertedStatus caches, per instance URL, the org's IsConverted Lead status
 // (e.g. "Closed - Converted"); orgs can rename it, so it is read once and reused.
@@ -90,10 +92,13 @@ type convertLead struct {
 	LeadConverts leadConvert `xml:"urn:leadConverts"`
 }
 
+// leadConvert's fields are in the WSDL's order, which Salesforce's SOAP API expects.
 type leadConvert struct {
-	LeadID         string `xml:"urn:leadId"`
-	ConvertedState string `xml:"urn:convertedStatus"`
-	NoOpportunity  bool   `xml:"urn:doNotCreateOpportunity"`
+	ConvertedState  string `xml:"urn:convertedStatus"`
+	NoOpportunity   bool   `xml:"urn:doNotCreateOpportunity"`
+	LeadID          string `xml:"urn:leadId"`
+	OverwriteSource bool   `xml:"urn:overwriteLeadSource"`
+	NotifyOwner     bool   `xml:"urn:sendNotificationEmail"`
 }
 
 type soapConvertResponse struct {
@@ -138,6 +143,9 @@ func (a *api) convertLead(ctx context.Context, leadID string) (convertResult, er
 		if res, _, err = a.doConvert(ctx, instanceURL, token, leadID, status); err != nil {
 			return convertResult{}, err
 		}
+	}
+	if res.AccountID == "" || res.ContactID == "" {
+		return convertResult{}, fmt.Errorf("salesforce: convertLead did not return an account and contact")
 	}
 	return res, nil
 }

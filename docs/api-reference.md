@@ -4,13 +4,13 @@
 > Regenerate with `go run ./cmd/gen-apidocs`.
 > Narrative and architecture live in [architecture-overview.md](architecture-overview.md).
 
-753 endpoints across 7 surfaces, read from `main.go`.
+762 endpoints across 7 surfaces, read from `main.go`.
 
 ## Auth posture at a glance
 
 | Requires | Endpoints |
 |---|---:|
-| staff token + tenant | 641 |
+| staff token + tenant | 650 |
 | portal token + tenant | 32 |
 | none (rate-limited) | 30 |
 | staff token | 28 |
@@ -419,7 +419,7 @@ Platform-admin operations across tenants.
 | `GET` | `/api/platform/usage/tenants/{tenantId}` | staff token | `platformUsageOps.TenantDetail` |
 | `GET` | `/api/platform/usage/watchlist` | staff token | `platformUsageOps.Watchlist` |
 
-## `tenant` — 640 endpoints
+## `tenant` — 649 endpoints
 
 The staff application. Every route requires a JWT and resolves a tenant database.
 
@@ -815,6 +815,15 @@ The staff application. Every route requires a JWT and resolves a tenant database
 | `POST` | `/api/tenant/integrations/quickbooks/sync/payments` | staff token + tenant | `qboOps.SyncPayments` |
 | `POST` | `/api/tenant/integrations/quickbooks/sync/record` | staff token + tenant | `qboOps.SyncRecord` |
 | `POST` | `/api/tenant/integrations/quickbooks/sync/refunds` | staff token + tenant | `qboOps.SyncRefunds` |
+| `GET` | `/api/tenant/integrations/salesforce` | staff token + tenant | `salesforceOps.GetStatus` |
+| `PUT` | `/api/tenant/integrations/salesforce/auto-sync` | staff token + tenant | `salesforceOps.SetAutoSync` |
+| `POST` | `/api/tenant/integrations/salesforce/callback` | staff token + tenant | `salesforceOps.Callback` |
+| `POST` | `/api/tenant/integrations/salesforce/check` | staff token + tenant | `salesforceOps.Check` |
+| `POST` | `/api/tenant/integrations/salesforce/connect` | staff token + tenant | `salesforceOps.Connect` |
+| `POST` | `/api/tenant/integrations/salesforce/disconnect` | staff token + tenant | `salesforceOps.Disconnect` |
+| `GET` | `/api/tenant/integrations/salesforce/log` | staff token + tenant | `salesforceOps.Log` |
+| `POST` | `/api/tenant/integrations/salesforce/sync` | staff token + tenant | `salesforceOps.Sync` |
+| `POST` | `/api/tenant/integrations/salesforce/sync/record` | staff token + tenant | `salesforceOps.SyncRecord` |
 | `GET` | `/api/tenant/integrations/sync-rules` | staff token + tenant | `integrationRuleOps.List` |
 | `PUT` | `/api/tenant/integrations/sync-rules` | staff token + tenant | `integrationRuleOps.Set` |
 

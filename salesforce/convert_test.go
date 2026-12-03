@@ -41,7 +41,7 @@ func TestConvertEnvelopeShape(t *testing.T) {
 
 func TestDoConvertSuccess(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		assert.Equal(t, "/services/Soap/u/"+apiVersion, r.URL.Path)
+		assert.Equal(t, "/services/Soap/u/62.0", r.URL.Path)
 		body, _ := io.ReadAll(r.Body)
 		assert.Contains(t, string(body), "<urn:sessionId>the-token</urn:sessionId>")
 		w.Header().Set("Content-Type", "text/xml")

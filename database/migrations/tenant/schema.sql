@@ -11071,3 +11071,15 @@ CREATE TABLE IF NOT EXISTS sf_sync_log (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_sf_sync_log_record ON sf_sync_log(local_id, id DESC);
+-- SALESFORCE: what both sides held when a link was last in step ({"l": StoneSuite, "r": Salesforce}, by Salesforce
+-- field). Salesforce has one change time per record, not per field, so this is how a pull knows which fields changed.
+ALTER TABLE sf_entity_map ADD COLUMN IF NOT EXISTS snapshot JSONB NOT NULL DEFAULT '{}';
+-- SALESFORCE: how far each sync has looked for changed records (NULL = since import_since), and when the org was
+-- first connected: Leads created there before that are not imported.
+ALTER TABLE sf_connection ADD COLUMN IF NOT EXISTS pull_cursor TIMESTAMPTZ NULL;
+ALTER TABLE sf_connection ADD COLUMN IF NOT EXISTS import_since TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
+-- INTEGRATIONS: Salesforce can also be the one that may change customers.
+ALTER TABLE integration_sync_rule DROP CONSTRAINT IF EXISTS integration_sync_rule_source_check;
+ALTER TABLE integration_sync_rule ADD CONSTRAINT integration_sync_rule_source_check
+    CHECK (source IN ('quickbooks', 'hubspot', 'salesforce', 'none'));

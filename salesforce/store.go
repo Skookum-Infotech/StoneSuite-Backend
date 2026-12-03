@@ -2,12 +2,15 @@ package salesforce
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"stonesuite-backend/workflow"
 )
 
 // Salesforce object types the sync links StoneSuite records to.
@@ -52,18 +55,19 @@ type LogEntry struct {
 	CreatedAt  time.Time `json:"createdAt"`
 }
 
-// mapping is the stored link of one StoneSuite row.
-type mapping struct {
-	SFID string
-	Hash string
+// link is one StoneSuite row's Salesforce object.
+type link struct {
+	SFID string // "" when there is none
+	Hash string // fingerprint of the row at its last push; on the Lead or Contact link
+	Snap snapshot
 }
 
-// chainMapping returns the Salesforce id linked to this row or, failing that, to
-// the nearest row it was converted from (a customer reuses its prospect's contact
-// or lead).
-func chainMapping(ctx context.Context, pool *pgxpool.Pool, objectType, uuid string) (string, error) {
-	var id string
-	err := pool.QueryRow(ctx, `
+// chainLink returns the Salesforce object linked to this row or, failing that, to the
+// nearest row it was converted from (a customer reuses its prospect's contact).
+func chainLink(ctx context.Context, q workflow.Querier, objectType, uuid string) (link, error) {
+	var l link
+	var raw []byte
+	err := q.QueryRow(ctx, `
 		WITH RECURSIVE chain AS (
 			SELECT customer_id, customer_parent_id, customer_uuid, 0 AS depth
 			FROM customer WHERE customer_uuid = $1::uuid
@@ -72,45 +76,76 @@ func chainMapping(ctx context.Context, pool *pgxpool.Pool, objectType, uuid stri
 			FROM customer p JOIN chain ON p.customer_id = chain.customer_parent_id
 			WHERE chain.depth < $3
 		)
-		SELECT m.sf_id FROM chain
+		SELECT m.sf_id, m.content_hash, m.snapshot FROM chain
 		JOIN sf_entity_map m ON m.object_type = $2 AND m.local_id = chain.customer_uuid::text
-		ORDER BY chain.depth LIMIT 1`, uuid, objectType, maxChainDepth).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil
+		ORDER BY chain.depth LIMIT 1`, uuid, objectType, maxChainDepth).Scan(&l.SFID, &l.Hash, &raw)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return l, fmt.Errorf("salesforce: load %s link: %w", objectType, err)
 	}
-	if err != nil {
-		return "", fmt.Errorf("salesforce: load %s link: %w", objectType, err)
-	}
-	return id, nil
+	l.Snap, err = parseSnapshot(raw)
+	return l, err
 }
 
-// contactMappings loads every row's own Contact link, keyed by local id.
-func contactMappings(ctx context.Context, pool *pgxpool.Pool) (map[string]mapping, error) {
-	rows, err := pool.Query(ctx, `SELECT local_id, sf_id, content_hash FROM sf_entity_map WHERE object_type = $1`, ObjectContact)
+// pushedHashes loads the content hash each row was last pushed with, by local id. A
+// row that is an Account and Contact keeps it on the Contact link; a lead on its Lead.
+func pushedHashes(ctx context.Context, q workflow.Querier) (map[string]string, error) {
+	rows, err := q.Query(ctx, `SELECT DISTINCT ON (local_id) local_id, content_hash FROM sf_entity_map
+		WHERE object_type IN ($1, $2) ORDER BY local_id, object_type = $1 DESC`, ObjectContact, ObjectLead)
 	if err != nil {
 		return nil, fmt.Errorf("salesforce: list links: %w", err)
 	}
 	defer rows.Close()
-	out := map[string]mapping{}
+	out := map[string]string{}
 	for rows.Next() {
-		var id string
-		var m mapping
-		if err := rows.Scan(&id, &m.SFID, &m.Hash); err != nil {
+		var id, hash string
+		if err := rows.Scan(&id, &hash); err != nil {
 			return nil, fmt.Errorf("salesforce: scan link: %w", err)
 		}
-		out[id] = m
+		out[id] = hash
 	}
 	return out, rows.Err()
 }
 
-// saveMapping creates or updates the link of one row.
-func saveMapping(ctx context.Context, pool *pgxpool.Pool, objectType, localID, sfID, hash string) error {
-	if _, err := pool.Exec(ctx, `
-		INSERT INTO sf_entity_map (object_type, local_id, sf_id, content_hash, last_synced_at)
-		VALUES ($1, $2, $3, $4, NOW())
-		ON CONFLICT (object_type, local_id) DO UPDATE SET sf_id = EXCLUDED.sf_id,
-			content_hash = EXCLUDED.content_hash, last_synced_at = NOW()`,
-		objectType, localID, sfID, hash); err != nil {
+// linkedIDs loads every link the other way round: local ids by "type/Salesforce id".
+func linkedIDs(ctx context.Context, q workflow.Querier) (map[string][]string, error) {
+	rows, err := q.Query(ctx, `SELECT object_type || '/' || sf_id, local_id FROM sf_entity_map ORDER BY local_id`)
+	if err != nil {
+		return nil, fmt.Errorf("salesforce: list linked records: %w", err)
+	}
+	defer rows.Close()
+	out := map[string][]string{}
+	for rows.Next() {
+		var key, id string
+		if err := rows.Scan(&key, &id); err != nil {
+			return nil, fmt.Errorf("salesforce: scan linked record: %w", err)
+		}
+		out[key] = append(out[key], id)
+	}
+	return out, rows.Err()
+}
+
+// saveLink creates or replaces the link of one row.
+func saveLink(ctx context.Context, q workflow.Querier, objectType, localID string, l link) error {
+	return writeLink(ctx, q, objectType, localID, l, `content_hash = EXCLUDED.content_hash,`)
+}
+
+// saveSnapshot is saveLink for a pull: the row's push hash stays as it is, so a change
+// StoneSuite has not sent yet is still sent.
+func saveSnapshot(ctx context.Context, q workflow.Querier, objectType, localID string, l link) error {
+	return writeLink(ctx, q, objectType, localID, l, "")
+}
+
+func writeLink(ctx context.Context, q workflow.Querier, objectType, localID string, l link, setHash string) error {
+	raw, err := json.Marshal(l.Snap)
+	if err != nil {
+		return fmt.Errorf("salesforce: encode link snapshot: %w", err)
+	}
+	if _, err := q.Exec(ctx, `
+		INSERT INTO sf_entity_map (object_type, local_id, sf_id, content_hash, snapshot, last_synced_at)
+		VALUES ($1, $2, $3, $4, $5::jsonb, NOW())
+		ON CONFLICT (object_type, local_id) DO UPDATE SET sf_id = EXCLUDED.sf_id, `+setHash+`
+			snapshot = EXCLUDED.snapshot, last_synced_at = NOW()`,
+		objectType, localID, l.SFID, l.Hash, string(raw)); err != nil {
 		return fmt.Errorf("salesforce: save %s link: %w", objectType, err)
 	}
 	return nil

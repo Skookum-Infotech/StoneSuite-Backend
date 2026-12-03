@@ -7,6 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"stonesuite-backend/workflow"
 )
 
 // ErrRecordNotFound means the StoneSuite record does not exist, was deleted, or is
@@ -61,9 +63,9 @@ func currentRecords(ctx context.Context, pool *pgxpool.Pool) ([]localRecord, err
 // latestStage returns the newest live record converted from uuid (uuid itself when
 // it was never converted), so syncing an old lead pushes the customer it became
 // rather than dragging Salesforce back to "Lead".
-func latestStage(ctx context.Context, pool *pgxpool.Pool, uuid string) (localRecord, error) {
+func latestStage(ctx context.Context, q workflow.Querier, uuid string) (localRecord, error) {
 	var tip string
-	err := pool.QueryRow(ctx, `
+	err := q.QueryRow(ctx, `
 		WITH RECURSIVE down AS (
 			SELECT customer_id, customer_uuid, 0 AS depth
 			FROM customer WHERE customer_uuid = $1::uuid AND customer_deleted_at IS NULL
@@ -79,7 +81,7 @@ func latestStage(ctx context.Context, pool *pgxpool.Pool, uuid string) (localRec
 	if err != nil {
 		return localRecord{}, fmt.Errorf("salesforce: resolve record: %w", err)
 	}
-	r, err := scanRecord(pool.QueryRow(ctx, localSelect+` AND c.customer_uuid = $1::uuid`, tip))
+	r, err := scanRecord(q.QueryRow(ctx, localSelect+` AND c.customer_uuid = $1::uuid`, tip))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return localRecord{}, ErrRecordNotFound
 	}

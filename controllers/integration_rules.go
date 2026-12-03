@@ -85,7 +85,7 @@ type syncRuleRequest struct {
 	Source string `json:"source"`
 }
 
-// Set PUT /api/tenant/integrations/sync-rules body {"entity":"customer","source":"auto|quickbooks|hubspot|none"}.
+// Set PUT /api/tenant/integrations/sync-rules body {"entity":"customer","source":"auto|quickbooks|hubspot|salesforce|none"}.
 // Answers with every rule, resolved.
 func (h *IntegrationRuleOps) Set(w http.ResponseWriter, r *http.Request) {
 	pool, userID, ok := authIntegration(w, r, authz.ActionConfigure)
@@ -102,7 +102,7 @@ func (h *IntegrationRuleOps) Set(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "entity must be customer.")
 		return
 	case errors.Is(err, syncrule.ErrUnknownSource):
-		fail(w, http.StatusBadRequest, "source must be auto, quickbooks, hubspot or none.")
+		fail(w, http.StatusBadRequest, "source must be auto, quickbooks, hubspot, salesforce or none.")
 		return
 	case err != nil:
 		slog.Error("sync rule save failed", "request_id", middleware.RequestIDFromContext(r.Context()), "err", err)

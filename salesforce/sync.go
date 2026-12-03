@@ -3,9 +3,7 @@ package salesforce
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
-	"net/http"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -21,6 +19,8 @@ var ErrNothingToSync = errors.New("salesforce: record has no email or name to sy
 const (
 	ActionCreated = "created"
 	ActionUpdated = "updated"
+	// ActionUnchanged means Salesforce already held everything StoneSuite would send.
+	ActionUnchanged = "unchanged"
 )
 
 // RecordResult is what pushing one record did.
@@ -29,6 +29,7 @@ type RecordResult struct {
 	SFID      string `json:"sfId"` // the Lead id (lead stage) or Contact id (prospect/customer)
 	AccountID string `json:"accountId,omitempty"`
 	Stage     string `json:"stage"`
+	Received  bool   `json:"received"` // a Salesforce edit was brought in before the push
 }
 
 // SyncResult is what one Sync now did.
@@ -39,6 +40,8 @@ type SyncResult struct {
 	Skipped   int `json:"skipped"` // nothing to identify a record by
 	Failed    int `json:"failed"`
 	Remaining int `json:"remaining"` // changed records left for the next run
+	Received  int `json:"received"`  // records changed by edits made in Salesforce
+	Imported  int `json:"imported"`  // leads created from new Salesforce Leads
 }
 
 // prepare resolves the connection for one run.
@@ -49,9 +52,9 @@ func (s *Service) prepare(ctx context.Context, pool *pgxpool.Pool) (*api, error)
 	return s.apiFor(pool), nil
 }
 
-// SyncAll pushes every lead, prospect and customer that changed since its last
-// push (at most MaxPushPerRun). One record failing does not stop the run: it is
-// counted and written to the log. Salesforce edits are not pulled yet (step 3).
+// SyncAll brings in edits and new Leads made in Salesforce, then pushes every lead,
+// prospect and customer that changed since its last push (at most MaxPushPerRun). One
+// record failing does not stop the run: it is counted and written to the log.
 func (s *Service) SyncAll(ctx context.Context, pool *pgxpool.Pool) (SyncResult, error) {
 	release, err := lockSync(ctx, pool)
 	if err != nil {
@@ -62,21 +65,25 @@ func (s *Service) SyncAll(ctx context.Context, pool *pgxpool.Pool) (SyncResult, 
 	if err != nil {
 		return SyncResult{}, err
 	}
-	var res SyncResult
+	pulled, err := s.pullFirst(ctx, pool, a)
+	res := SyncResult{Received: pulled.Received, Imported: pulled.Imported, Failed: pulled.Failed}
+	if err != nil {
+		return res, err
+	}
 	recs, err := currentRecords(ctx, pool)
 	if err != nil {
 		return res, err
 	}
-	links, err := contactMappings(ctx, pool)
+	hashes, err := pushedHashes(ctx, pool)
 	if err != nil {
 		return res, err
 	}
 	var queue []localRecord
 	for _, r := range recs {
-		switch m, ok := links[r.UUID]; {
+		switch hash, ok := hashes[r.UUID]; {
 		case !r.identifiable():
 			res.Skipped++
-		case ok && m.Hash == r.contentHash(false):
+		case ok && hash == r.contentHash(false):
 			res.Unchanged++
 		default:
 			queue = append(queue, r)
@@ -96,6 +103,8 @@ func (s *Service) SyncAll(ctx context.Context, pool *pgxpool.Pool) (SyncResult, 
 			res.Failed++
 		case out.Action == ActionCreated:
 			res.Created++
+		case out.Action == ActionUnchanged:
+			res.Unchanged++
 		default:
 			res.Updated++
 		}
@@ -105,6 +114,7 @@ func (s *Service) SyncAll(ctx context.Context, pool *pgxpool.Pool) (SyncResult, 
 
 // SyncRecord pushes one record now, whether or not it changed. An old lead or
 // prospect pushes the record it was converted into, which is what Salesforce tracks.
+// Salesforce's side is read first, so a newer edit made there is not overwritten.
 func (s *Service) SyncRecord(ctx context.Context, pool *pgxpool.Pool, uuid string) (RecordResult, error) {
 	rec, err := latestStage(ctx, pool, uuid)
 	if err != nil {
@@ -122,15 +132,40 @@ func (s *Service) SyncRecord(ctx context.Context, pool *pgxpool.Pool, uuid strin
 	if err != nil {
 		return RecordResult{}, err
 	}
-	return s.pushLogged(ctx, pool, a, rec)
+	received, err := s.pullLinked(ctx, pool, a, rec)
+	if err != nil {
+		s.logQuiet(ctx, pool, LogEntry{ObjectType: logObject(rec), Direction: DirectionPull, LocalID: rec.UUID,
+			Status: StatusError, Message: rec.label() + ": " + err.Error()})
+		return RecordResult{}, err
+	}
+	if received {
+		if rec, err = latestStage(ctx, pool, rec.UUID); err != nil {
+			return RecordResult{}, err
+		}
+	}
+	out, err := s.pushLogged(ctx, pool, a, rec)
+	out.Received = received
+	return out, err
 }
 
-// pushLogged pushes one record and writes the outcome to the sync log.
+// logObject is the kind of Salesforce object a record is logged under.
+func logObject(r localRecord) string {
+	if r.TypeCode == typeLead {
+		return ObjectLead
+	}
+	return ObjectContact
+}
+
+// pushLogged pushes one record and writes the outcome to the sync log. A push that had
+// nothing to send is not an event.
 func (s *Service) pushLogged(ctx context.Context, pool *pgxpool.Pool, a *api, r localRecord) (RecordResult, error) {
 	out, err := s.push(ctx, pool, a, r)
-	objectType := ObjectContact
-	if r.TypeCode == typeLead {
-		objectType = ObjectLead
+	if err == nil && out.Action == ActionUnchanged {
+		return out, nil
+	}
+	objectType := logObject(r)
+	if out.AccountID != "" {
+		objectType = ObjectContact // a lead whose Lead was converted in Salesforce
 	}
 	entry := LogEntry{ObjectType: objectType, Direction: DirectionPush, LocalID: r.UUID, SFID: out.SFID, Status: StatusOK}
 	if err != nil {
@@ -150,107 +185,4 @@ func (s *Service) logQuiet(ctx context.Context, pool *pgxpool.Pool, e LogEntry) 
 	if err := LogSync(ctx, pool, e); err != nil {
 		slog.Warn("salesforce sync log write failed", "err", err)
 	}
-}
-
-// push sends one record. A lead stage pushes a Salesforce Lead. A prospect or
-// customer pushes an Account and Contact: the chain's existing one if there is
-// one, otherwise converting the chain's Lead if there is one, otherwise a fresh
-// Account and Contact with no Lead behind them.
-func (s *Service) push(ctx context.Context, pool *pgxpool.Pool, a *api, r localRecord) (RecordResult, error) {
-	if r.TypeCode == typeLead {
-		return s.pushLead(ctx, pool, a, r)
-	}
-	return s.pushAccountContact(ctx, pool, a, r)
-}
-
-func (s *Service) pushLead(ctx context.Context, pool *pgxpool.Pool, a *api, r localRecord) (RecordResult, error) {
-	res := RecordResult{Stage: r.stageLabel()}
-	leadID, err := chainMapping(ctx, pool, ObjectLead, r.UUID)
-	if err != nil {
-		return res, err
-	}
-	found := leadID != ""
-	if !found && r.Email != "" {
-		leadID, found, err = a.findBy(ctx, ObjectLead, "Email", r.Email, "IsConverted = false")
-		if err != nil {
-			return res, fmt.Errorf("find lead: %w", err)
-		}
-	}
-	props := r.leadProps(false)
-	if found {
-		if err := a.update(ctx, ObjectLead, leadID, props); err != nil {
-			if statusIs(err, http.StatusNotFound) {
-				// Deleted in Salesforce: forget it and create a fresh one.
-				if ferr := forgetObject(ctx, pool, ObjectLead, leadID); ferr != nil {
-					return res, ferr
-				}
-				found = false
-			} else {
-				return res, fmt.Errorf("update lead: %w", err)
-			}
-		}
-	}
-	res.Action = ActionUpdated
-	if !found {
-		if leadID, err = a.create(ctx, ObjectLead, props); err != nil {
-			return res, fmt.Errorf("create lead: %w", err)
-		}
-		res.Action = ActionCreated
-	}
-	res.SFID = leadID
-	if err := saveMapping(ctx, pool, ObjectLead, r.UUID, leadID, r.contentHash(false)); err != nil {
-		return res, err
-	}
-	return res, nil
-}
-
-func (s *Service) pushAccountContact(ctx context.Context, pool *pgxpool.Pool, a *api, r localRecord) (RecordResult, error) {
-	res := RecordResult{Stage: r.stageLabel()}
-	accountID, err := chainMapping(ctx, pool, ObjectAccount, r.UUID)
-	if err != nil {
-		return res, err
-	}
-	contactID, err := chainMapping(ctx, pool, ObjectContact, r.UUID)
-	if err != nil {
-		return res, err
-	}
-	res.Action = ActionUpdated
-	if accountID == "" {
-		leadID, err := chainMapping(ctx, pool, ObjectLead, r.UUID)
-		if err != nil {
-			return res, err
-		}
-		if leadID != "" {
-			conv, err := a.convertLead(ctx, leadID)
-			if err != nil {
-				return res, fmt.Errorf("convert lead: %w", err)
-			}
-			accountID, contactID = conv.AccountID, conv.ContactID
-		} else {
-			if accountID, err = a.create(ctx, ObjectAccount, r.accountProps(false)); err != nil {
-				return res, fmt.Errorf("create account: %w", err)
-			}
-		}
-		res.Action = ActionCreated
-	}
-	if err := a.update(ctx, ObjectAccount, accountID, r.accountProps(false)); err != nil {
-		return res, fmt.Errorf("update account: %w", err)
-	}
-	if contactID == "" {
-		props := r.contactProps(false)
-		props["AccountId"] = accountID
-		if contactID, err = a.create(ctx, ObjectContact, props); err != nil {
-			return res, fmt.Errorf("create contact: %w", err)
-		}
-	} else if err := a.update(ctx, ObjectContact, contactID, r.contactProps(false)); err != nil {
-		return res, fmt.Errorf("update contact: %w", err)
-	}
-	res.SFID, res.AccountID = contactID, accountID
-	if err := saveMapping(ctx, pool, ObjectAccount, r.UUID, accountID, ""); err != nil {
-		return res, err
-	}
-	if err := saveMapping(ctx, pool, ObjectContact, r.UUID, contactID, r.contentHash(false)); err != nil {
-		return res, err
-	}
-	return res, nil
 }

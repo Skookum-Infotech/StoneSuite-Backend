@@ -27,6 +27,9 @@ type relationalStore struct{}
 // customerKey is the CRM workflow key of the customer stage.
 const customerKey = "customer"
 
+// leadKey is the CRM workflow key of the lead stage.
+const leadKey = "lead"
+
 var _ Store = (*relationalStore)(nil)
 
 // CRM stage ranks: a record may only advance to an equal-or-higher rank.
@@ -615,6 +618,11 @@ func (s *relationalStore) CreateRecord(ctx context.Context, pool *pgxpool.Pool, 
 // back through q so uncommitted rows are visible to the caller.
 func CreateCustomerTx(ctx context.Context, q workflow.Querier, in CreateInput) (*workflow.Record, error) {
 	return (&relationalStore{}).createRecord(ctx, q, customerKey, in)
+}
+
+// CreateLeadTx is CreateCustomerTx for a lead-stage record.
+func CreateLeadTx(ctx context.Context, q workflow.Querier, in CreateInput) (*workflow.Record, error) {
+	return (&relationalStore{}).createRecord(ctx, q, leadKey, in)
 }
 
 // createRecord is the shared create implementation behind CreateRecord and CreateCustomerTx.

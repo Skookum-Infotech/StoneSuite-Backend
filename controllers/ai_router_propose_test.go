@@ -50,7 +50,7 @@ type proposeFake struct {
 func newProposeFake() *proposeFake { return &proposeFake{createOK: true, reorderOK: true} }
 
 func (f *proposeFake) proposeDeps() routerDeps {
-	d := f.routerFake.deps()
+	d := f.deps()
 	d.filter = func(_ context.Context, rt string, _ authz.Scope, _ globalsearch.AIFilter) ([]globalsearch.AIFilterRow, bool, error) {
 		if rt == routerTypeInvoice {
 			return f.invoiceRows, false, nil
@@ -81,7 +81,7 @@ func (f *proposeFake) proposeDeps() routerDeps {
 }
 
 func (f *proposeFake) run(raw string) (routerOutcome, *proposalCollector) {
-	f.routerFake.raw = raw
+	f.raw = raw
 	ctx, sink := withProposalSink(context.Background())
 	in := routerInput{question: "q", grants: routerGrants, identityID: propIdentity, userID: propUser}
 	return executeRouter(ctx, f.proposeDeps(), in), sink
@@ -161,7 +161,7 @@ func TestProposalGuards(t *testing.T) {
 			tt.setup(f)
 			if tt.wantReason == reasonRecordType {
 				in := routerInput{question: "q", grants: ai.Grants{"invoice": ai.ScopeAll}, identityID: propIdentity}
-				f.routerFake.raw = tt.raw
+				f.raw = tt.raw
 				out := executeRouter(context.Background(), f.proposeDeps(), in)
 				assert.Equal(t, tt.wantKind, out.kind)
 				assert.Empty(t, f.proposals)
@@ -236,8 +236,8 @@ func TestARFollowupEmptyAndNamedCustomer(t *testing.T) {
 
 func TestProposeNotWiredFallsThrough(t *testing.T) {
 	f := newProposeFake()
-	f.routerFake.raw = `{"template":"followup_stale_quotes","slots":{}}`
-	d := f.routerFake.deps()
+	f.raw = `{"template":"followup_stale_quotes","slots":{}}`
+	d := f.deps()
 	in := routerInput{question: "q", grants: routerGrants}
 	out := executeRouter(context.Background(), d, in)
 	assert.Equal(t, routerOutcomeFallthrough, out.kind)

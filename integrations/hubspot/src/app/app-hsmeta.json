@@ -8,7 +8,6 @@
     "auth": {
       "type": "oauth",
       "redirectUrls": [
-        "http://localhost:5173/config/integrations/hubspot/callback",
         "https://dev.stonesuite.app/config/integrations/hubspot/callback"
       ],
       "requiredScopes": [

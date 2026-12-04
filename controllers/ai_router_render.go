@@ -42,13 +42,15 @@ func formatUSD(v float64) string {
 // describeRouterFilter states the applied filters, e.g. "with status sent, for
 // customer Acme, created 2026-10-01 to 2026-10-31". partyName is the resolved
 // customer or vendor display name.
-func describeRouterFilter(s airouter.Slots, dateField, partyName string) string {
+func describeRouterFilter(s airouter.Slots, unpaid bool, dateField, partyName string) string {
 	var parts []string
 	if s.Status != "" {
 		parts = append(parts, "with status "+strings.ReplaceAll(s.Status, "_", " "))
 	}
 	if s.Overdue {
 		parts = append(parts, "that are overdue")
+	} else if unpaid {
+		parts = append(parts, "that are unpaid")
 	}
 	if partyName != "" {
 		noun := "customer"
@@ -89,7 +91,7 @@ func describeRouterDates(s airouter.Slots, dateField string) string {
 }
 
 // renderRouterAnswer writes the count, sum or list answer. useBalance totals
-// the outstanding balance instead of the grand total (overdue invoices).
+// the outstanding balance instead of the grand total (unpaid and overdue invoices).
 func renderRouterAnswer(template, label, desc string, useBalance bool, rows []globalsearch.AIFilterRow, more bool) ragcore.AskResult {
 	suffix := ""
 	if desc != "" {
@@ -103,7 +105,7 @@ func renderRouterAnswer(template, label, desc string, useBalance bool, rows []gl
 	case airouter.TmplSumAmount:
 		res.Answer = renderRouterSum(label, suffix, useBalance, rows, more)
 	default:
-		res.Answer, res.Citations = renderRouterList(label, suffix, rows, more)
+		res.Answer, res.Citations = renderRouterList(label, suffix, useBalance, rows, more)
 	}
 	return res
 }
@@ -151,7 +153,7 @@ func renderRouterSum(label, suffix string, useBalance bool, rows []globalsearch.
 // renderRouterList writes a summary line plus up to routerListMaxRows rows,
 // with one citation per listed row. The chat renders answers as Markdown, so
 // rows are list items and a blank line ends the list.
-func renderRouterList(label, suffix string, rows []globalsearch.AIFilterRow, more bool) (string, []ragcore.Citation) {
+func renderRouterList(label, suffix string, useBalance bool, rows []globalsearch.AIFilterRow, more bool) (string, []ragcore.Citation) {
 	n := len(rows)
 	if n == 0 {
 		return fmt.Sprintf("No %s found%s.", pluralize(label, 0), suffix), []ragcore.Citation{}
@@ -164,7 +166,11 @@ func renderRouterList(label, suffix string, rows []globalsearch.AIFilterRow, mor
 	}
 	cites := make([]ragcore.Citation, 0, len(shown))
 	for _, r := range shown {
-		b.WriteString("\n- " + strings.Join([]string{r.Number, r.Party, r.StatusCode, formatUSD(r.Total), r.Date.Format(routerDateLayout)}, routerRowSeparator))
+		amount := formatUSD(r.Total)
+		if useBalance {
+			amount = formatUSD(r.Balance) + " due"
+		}
+		b.WriteString("\n- " + strings.Join([]string{r.Number, r.Party, r.StatusCode, amount, r.Date.Format(routerDateLayout)}, routerRowSeparator))
 		cites = append(cites, ragcore.Citation{SourceType: ai.CorpusRecords, SourceID: r.ID, Snippet: r.Number})
 	}
 	if rest := n - len(shown); rest > 0 {

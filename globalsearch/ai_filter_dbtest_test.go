@@ -52,4 +52,27 @@ func TestAIFilterInvoice_ScopeComposition(t *testing.T) {
 	rows, _, err = aiFilterInvoice(ctx, pool, authz.ScopeOwn, "00000000-0000-0000-0000-000000000000", f, 10)
 	require.NoError(t, err)
 	assert.Empty(t, rows)
+
+	// Only an invoice that still owes money counts as unpaid or overdue: a void
+	// or draft one keeps its balance but is not a receivable.
+	today := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	_, err = pool.Exec(ctx, `UPDATE invoice SET invoice_due_date = '2026-11-01' WHERE invoice_uuid = $1`, inv.ID)
+	require.NoError(t, err)
+	for status, want := range map[string]int{"DRFT": 0, "SENT": 1, "VOID": 0} {
+		_, err = pool.Exec(ctx, `
+			UPDATE invoice SET invoice_status = (
+				SELECT s.record_status_id FROM lkp_record_status s
+				JOIN lkp_record_type t ON t.record_type_id = s.record_status_record_type
+				WHERE t.record_type_code = 'INVC' AND s.record_status_code = $2)
+			WHERE invoice_uuid = $1`, inv.ID, status)
+		require.NoError(t, err)
+		for name, owed := range map[string]AIFilter{
+			"unpaid":  {CustomerID: custID, Unpaid: true},
+			"overdue": {CustomerID: custID, Overdue: true, Today: today},
+		} {
+			rows, _, err = aiFilterInvoice(ctx, pool, authz.ScopeAll, "no-such-identity", owed, 10)
+			require.NoError(t, err)
+			assert.Len(t, rows, want, "%s %s", status, name)
+		}
+	}
 }

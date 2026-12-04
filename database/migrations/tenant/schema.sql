@@ -11014,3 +11014,74 @@ CREATE TABLE IF NOT EXISTS hs_webhook_event (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_hs_webhook_event_pending ON hs_webhook_event(hs_id) WHERE processed_at IS NULL;
 -- HUBSPOT: how far each sync has looked for changed contacts. NULL = since the connection was made.
 ALTER TABLE hs_connection ADD COLUMN IF NOT EXISTS pull_cursor TIMESTAMPTZ NULL;
+
+-- SALESFORCE: the tenant's connected org (one row, like hs_connection/qbo_connection).
+-- instance_url is where every API call for this org must go; it can change between
+-- logins (an org moving instances), so it is refreshed whenever the tokens are.
+CREATE TABLE IF NOT EXISTS sf_connection (
+    id                SMALLINT    PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    org_id            TEXT        NOT NULL,
+    user_id           TEXT        NOT NULL DEFAULT '',
+    instance_url      TEXT        NOT NULL,
+    scopes            TEXT        NOT NULL DEFAULT '',
+    access_token_enc  TEXT        NOT NULL,
+    refresh_token_enc TEXT        NOT NULL,
+    access_expires_at TIMESTAMPTZ NOT NULL,
+    connected_by      UUID        REFERENCES users(id) ON DELETE SET NULL,
+    connected_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    -- Push leads, prospects and customers automatically shortly after they change (on by default).
+    auto_sync         BOOLEAN     NOT NULL DEFAULT TRUE
+);
+
+-- SALESFORCE: single-use OAuth handshake states (sha256 of the state), bound to the
+-- user who started it. pkce_verifier is the code verifier for that handshake's PKCE
+-- challenge, which the External Client App requires.
+CREATE TABLE IF NOT EXISTS sf_oauth_state (
+    state_hash    TEXT        PRIMARY KEY,
+    user_id       UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    pkce_verifier TEXT        NOT NULL,
+    expires_at    TIMESTAMPTZ NOT NULL
+);
+
+-- SALESFORCE: link between a StoneSuite CRM record (customer row: lead, prospect or
+-- customer) and its Salesforce object. object_type is 'lead', 'account' or 'contact'.
+-- A lead and the prospect/customer converted from it are separate rows that all point
+-- at the SAME Salesforce Account/Contact once converted, so sf_id is deliberately not
+-- unique. content_hash (contact rows) skips unchanged pushes.
+CREATE TABLE IF NOT EXISTS sf_entity_map (
+    object_type    TEXT        NOT NULL,
+    local_id       TEXT        NOT NULL,
+    sf_id          TEXT        NOT NULL,
+    content_hash   TEXT        NOT NULL DEFAULT '',
+    last_synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (object_type, local_id)
+);
+CREATE INDEX IF NOT EXISTS idx_sf_entity_map_sf ON sf_entity_map(object_type, sf_id);
+
+-- SALESFORCE: one row per sync attempt (push/check), shown as recent activity.
+CREATE TABLE IF NOT EXISTS sf_sync_log (
+    id          BIGSERIAL   PRIMARY KEY,
+    object_type TEXT        NOT NULL,
+    direction   TEXT        NOT NULL,
+    local_id    TEXT        NOT NULL DEFAULT '',
+    sf_id       TEXT        NOT NULL DEFAULT '',
+    status      TEXT        NOT NULL,
+    message     TEXT        NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_sf_sync_log_record ON sf_sync_log(local_id, id DESC);
+-- SALESFORCE: what both sides held when a link was last in step ({"l": StoneSuite, "r": Salesforce}, by Salesforce
+-- field). Salesforce has one change time per record, not per field, so this is how a pull knows which fields changed.
+ALTER TABLE sf_entity_map ADD COLUMN IF NOT EXISTS snapshot JSONB NOT NULL DEFAULT '{}';
+-- SALESFORCE: how far each sync has looked for changed records (NULL = since import_since), and when the org was
+-- first connected: Leads created there before that are not imported.
+ALTER TABLE sf_connection ADD COLUMN IF NOT EXISTS pull_cursor TIMESTAMPTZ NULL;
+ALTER TABLE sf_connection ADD COLUMN IF NOT EXISTS import_since TIMESTAMPTZ NOT NULL DEFAULT NOW();
+-- SALESFORCE: when someone opening leads, prospects or customers last started a look for changes (limits how often).
+ALTER TABLE sf_connection ADD COLUMN IF NOT EXISTS looked_at TIMESTAMPTZ NULL;
+
+-- INTEGRATIONS: Salesforce can also be the one that may change customers.
+ALTER TABLE integration_sync_rule DROP CONSTRAINT IF EXISTS integration_sync_rule_source_check;
+ALTER TABLE integration_sync_rule ADD CONSTRAINT integration_sync_rule_source_check
+    CHECK (source IN ('quickbooks', 'hubspot', 'salesforce', 'none'));

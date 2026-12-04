@@ -38,9 +38,11 @@ type Deps struct {
 	QuickBooks QuickBooksSyncer
 	// HubSpot runs the unattended CRM sync; nil means HubSpot is not wired in.
 	HubSpot HubSpotSyncer
+	// Salesforce runs the unattended CRM sync; nil means Salesforce is not wired in.
+	Salesforce SalesforceSyncer
 }
 
 // DefaultJobs is every date-triggered job the tick endpoint runs.
 func DefaultJobs(d Deps) []Job {
-	return []Job{VendorPaymentDispatch{}, &ARDunning{deps: d}, &ExpiryReminders{deps: d}, &ApprovalReminders{deps: d}, &InstallReminders{deps: d}, &VendorBillReminders{deps: d}, &DailyDigest{deps: d}, &DomainEventDrain{deps: d}, &ProposedActionSweep{}, &AnomalyScan{deps: d}, IdempotencyPrune{}, &QuickBooksSync{deps: d}, &HubSpotSync{deps: d}}
+	return []Job{VendorPaymentDispatch{}, &ARDunning{deps: d}, &ExpiryReminders{deps: d}, &ApprovalReminders{deps: d}, &InstallReminders{deps: d}, &VendorBillReminders{deps: d}, &DailyDigest{deps: d}, &DomainEventDrain{deps: d}, &ProposedActionSweep{}, &AnomalyScan{deps: d}, IdempotencyPrune{}, &QuickBooksSync{deps: d}, &HubSpotSync{deps: d}, &SalesforceSync{deps: d}}
 }

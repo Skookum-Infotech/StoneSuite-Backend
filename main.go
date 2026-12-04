@@ -51,6 +51,7 @@ import (
 	"stonesuite-backend/quickbooks"
 	"stonesuite-backend/quote"
 	"stonesuite-backend/recordemail"
+	"stonesuite-backend/salesforce"
 	"stonesuite-backend/salesorder"
 	"stonesuite-backend/secret"
 	"stonesuite-backend/services"
@@ -163,6 +164,9 @@ func main() {
 	// hsAutoSync pushes leads, prospects and customers to HubSpot shortly after they
 	// change; stopped at shutdown.
 	var hsAutoSync *hubspot.AutoSyncTrigger
+	// sfAutoSync pushes leads, prospects and customers to Salesforce shortly after
+	// they change; stopped at shutdown.
+	var sfAutoSync *salesforce.AutoSyncTrigger
 	// requestMeter aggregates per-tenant request counts hourly; nil without a control plane.
 	var requestMeter *usage.RequestMeter
 	// aiToggler implements controllers.PlatformToggleListener: it owns the
@@ -415,9 +419,26 @@ func main() {
 		ClientSecret: config.AppConfig.HubSpotClientSecret,
 		RedirectURI:  config.AppConfig.HubSpotRedirectURI,
 	}), cipher)
-	// A customer edited in HubSpot goes on to QuickBooks like one edited here.
-	hubspotService.WithCustomerPulledHook(qboAutoSync.Trigger)
 	hsAutoSync = hubspot.NewAutoSyncTrigger(hubspotService)
+
+	// Salesforce (Configuration -> Integrations). Same token handling as
+	// HubSpot/QuickBooks: stored encrypted with the secret cipher, connecting
+	// fails closed without it. The External Client App is created by hand in
+	// each org (Setup > External Client App Manager), not uploaded like HubSpot's.
+	salesforceService := salesforce.NewService(salesforce.NewClient(salesforce.Config{
+		ClientID:     config.AppConfig.SalesforceClientID,
+		ClientSecret: config.AppConfig.SalesforceClientSecret,
+		RedirectURI:  config.AppConfig.SalesforceRedirectURI,
+		LoginURL:     config.AppConfig.SalesforceLoginURL,
+	}), cipher)
+	sfAutoSync = salesforce.NewAutoSyncTrigger(salesforceService)
+	// An edit made in Salesforce goes on to QuickBooks and HubSpot like one made here,
+	// and a customer edited in HubSpot goes on to Salesforce too.
+	salesforceService.WithPulledHooks(qboAutoSync.Trigger, hsAutoSync.Trigger)
+	hubspotService.WithCustomerPulledHook(func(pool *pgxpool.Pool) {
+		qboAutoSync.Trigger(pool)
+		sfAutoSync.Trigger(pool)
+	})
 
 	// Multi-tenant routes (the control plane is always configured at this point).
 	if tenantOps != nil {
@@ -440,7 +461,7 @@ func main() {
 		// No domain-event consumers are registered yet (ships dark); future
 		// features call domainEvents.Register at boot, before the first tick.
 		domainEvents := domainevent.NewRegistry()
-		automationDeps := automation.Deps{Send: automation.NotifySender{}, LinkURL: controllers.DocLinkURL, Events: domainEvents, QuickBooks: qboService, HubSpot: hubspotService}
+		automationDeps := automation.Deps{Send: automation.NotifySender{}, LinkURL: controllers.DocLinkURL, Events: domainEvents, QuickBooks: qboService, HubSpot: hubspotService, Salesforce: salesforceService}
 		if cp != nil {
 			automationDeps.Portal = automation.ControlPlanePortalLookup(cp)
 		}
@@ -1007,6 +1028,19 @@ func main() {
 		mux.Handle("GET /api/tenant/integrations/hubspot/log", tenantChain(hubspotOps.Log))
 		mux.Handle("GET /api/tenant/integrations/hubspot/record-status", tenantChain(hubspotOps.RecordStatus))
 		mux.Handle("PUT /api/tenant/integrations/hubspot/auto-sync", tenantChain(hubspotOps.SetAutoSync))
+
+		salesforceOps := controllers.NewSalesforceOps(salesforceService)
+		mux.Handle("GET /api/tenant/integrations/salesforce", tenantChain(salesforceOps.GetStatus))
+		mux.Handle("POST /api/tenant/integrations/salesforce/connect", tenantChain(salesforceOps.Connect))
+		mux.Handle("POST /api/tenant/integrations/salesforce/callback", tenantChain(salesforceOps.Callback))
+		mux.Handle("POST /api/tenant/integrations/salesforce/check", tenantChain(salesforceOps.Check))
+		mux.Handle("POST /api/tenant/integrations/salesforce/disconnect", tenantChain(salesforceOps.Disconnect))
+		mux.Handle("POST /api/tenant/integrations/salesforce/sync", tenantChain(salesforceOps.Sync))
+		mux.Handle("POST /api/tenant/integrations/salesforce/sync/record", tenantChain(salesforceOps.SyncRecord))
+		mux.Handle("POST /api/tenant/integrations/salesforce/pull", tenantChain(salesforceOps.Pull))
+		mux.Handle("GET /api/tenant/integrations/salesforce/log", tenantChain(salesforceOps.Log))
+		mux.Handle("GET /api/tenant/integrations/salesforce/record-status", tenantChain(salesforceOps.RecordStatus))
+		mux.Handle("PUT /api/tenant/integrations/salesforce/auto-sync", tenantChain(salesforceOps.SetAutoSync))
 		// Which connected integration may change customers (Configuration -> Integrations, Sync rules).
 		integrationRuleOps := controllers.NewIntegrationRuleOps()
 		mux.Handle("GET /api/tenant/integrations/sync-rules", tenantChain(integrationRuleOps.List))
@@ -1349,7 +1383,12 @@ func main() {
 		// longer auto-grants it.
 		crm := controllers.NewCRMOps().
 			WithCustomerChangeHook(qboAutoSync.Trigger).
-			WithRecordChangeHook(hsAutoSync.Trigger)
+			// Both CRM integrations watch the same lead/prospect/customer changes,
+			// so they share this one hook slot.
+			WithRecordChangeHook(func(pool *pgxpool.Pool) {
+				hsAutoSync.Trigger(pool)
+				sfAutoSync.Trigger(pool)
+			})
 		// Reference data for the unified CRM core-field selects (design-agnostic).
 		crmLookups := controllers.NewCRMLookups()
 		mux.Handle("GET /api/tenant/crm/lookups", middleware.ETag(tenantChain(crmLookups.GetLookups)))
@@ -2241,6 +2280,9 @@ func main() {
 	}
 	if hsAutoSync != nil {
 		workers = append(workers, namedStopper{"hubspot-autosync", hsAutoSync})
+	}
+	if sfAutoSync != nil {
+		workers = append(workers, namedStopper{"salesforce-autosync", sfAutoSync})
 	}
 	stopWorkersConcurrently(workers, workerStopTimeout)
 

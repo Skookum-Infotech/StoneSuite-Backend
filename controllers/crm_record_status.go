@@ -47,35 +47,43 @@ func crmRecordIDs(raw string, limit int) (ids []string, ok bool) {
 // As for QuickBooks (QuickBooksOps.RecordStatus), the ids come from a scoped response
 // the caller already holds, so no per-record scope check is added here.
 func crmRecordStatusRequest(w http.ResponseWriter, r *http.Request, limit int) (pool *pgxpool.Pool, ids []string, ok bool) {
-	resource, known := crmRecordResources[strings.TrimSpace(r.URL.Query().Get("entityType"))]
-	if !known {
-		fail(w, http.StatusBadRequest, "entityType must be one of lead, prospect or customer.")
-		return nil, nil, false
-	}
 	ids, valid := crmRecordIDs(r.URL.Query().Get("ids"), limit)
 	if !valid {
 		fail(w, http.StatusBadRequest, "ids must be record ids.")
 		return nil, nil, false
 	}
+	pool, ok = crmViewer(w, r)
+	return pool, ids, ok
+}
+
+// crmViewer checks that the caller may view the kind of record named by ?entityType=
+// (lead, prospect or customer) and returns the tenant database. It has already answered
+// the request when ok is false.
+func crmViewer(w http.ResponseWriter, r *http.Request) (pool *pgxpool.Pool, ok bool) {
+	resource, known := crmRecordResources[strings.TrimSpace(r.URL.Query().Get("entityType"))]
+	if !known {
+		fail(w, http.StatusBadRequest, "entityType must be one of lead, prospect or customer.")
+		return nil, false
+	}
 	payload, err := middleware.GetUserFromContext(r.Context())
 	if err != nil || payload.ID == "" {
 		fail(w, http.StatusUnauthorized, "Authentication required.")
-		return nil, nil, false
+		return nil, false
 	}
 	pool, err = tenancy.PoolFromContext(r.Context())
 	if err != nil {
 		fail(w, http.StatusInternalServerError, "Tenant database not resolved.")
-		return nil, nil, false
+		return nil, false
 	}
 	decision, err := authz.Check(r.Context(), pool, payload.ID, resource, authz.ActionRead)
 	if err != nil {
 		fail(w, http.StatusInternalServerError, "Permission check failed.")
-		return nil, nil, false
+		return nil, false
 	}
 	if !decision.Allowed {
 		logSecurityEvent(r, "permission_denied", "resource", string(resource), "action", string(authz.ActionRead))
 		fail(w, http.StatusForbidden, "You do not have permission to view these records.")
-		return nil, nil, false
+		return nil, false
 	}
-	return pool, ids, true
+	return pool, true
 }

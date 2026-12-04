@@ -4,13 +4,13 @@
 > Regenerate with `go run ./cmd/gen-apidocs`.
 > Narrative and architecture live in [architecture-overview.md](architecture-overview.md).
 
-763 endpoints across 7 surfaces, read from `main.go`.
+764 endpoints across 7 surfaces, read from `main.go`.
 
 ## Auth posture at a glance
 
 | Requires | Endpoints |
 |---|---:|
-| staff token + tenant | 651 |
+| staff token + tenant | 652 |
 | portal token + tenant | 32 |
 | none (rate-limited) | 30 |
 | staff token | 28 |
@@ -419,7 +419,7 @@ Platform-admin operations across tenants.
 | `GET` | `/api/platform/usage/tenants/{tenantId}` | staff token | `platformUsageOps.TenantDetail` |
 | `GET` | `/api/platform/usage/watchlist` | staff token | `platformUsageOps.Watchlist` |
 
-## `tenant` — 650 endpoints
+## `tenant` — 651 endpoints
 
 The staff application. Every route requires a JWT and resolves a tenant database.
 
@@ -822,6 +822,7 @@ The staff application. Every route requires a JWT and resolves a tenant database
 | `POST` | `/api/tenant/integrations/salesforce/connect` | staff token + tenant | `salesforceOps.Connect` |
 | `POST` | `/api/tenant/integrations/salesforce/disconnect` | staff token + tenant | `salesforceOps.Disconnect` |
 | `GET` | `/api/tenant/integrations/salesforce/log` | staff token + tenant | `salesforceOps.Log` |
+| `POST` | `/api/tenant/integrations/salesforce/pull` | staff token + tenant | `salesforceOps.Pull` |
 | `GET` | `/api/tenant/integrations/salesforce/record-status` | staff token + tenant | `salesforceOps.RecordStatus` |
 | `POST` | `/api/tenant/integrations/salesforce/sync` | staff token + tenant | `salesforceOps.Sync` |
 | `POST` | `/api/tenant/integrations/salesforce/sync/record` | staff token + tenant | `salesforceOps.SyncRecord` |

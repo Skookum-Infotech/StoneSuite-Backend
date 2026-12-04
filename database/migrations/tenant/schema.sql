@@ -11078,6 +11078,8 @@ ALTER TABLE sf_entity_map ADD COLUMN IF NOT EXISTS snapshot JSONB NOT NULL DEFAU
 -- first connected: Leads created there before that are not imported.
 ALTER TABLE sf_connection ADD COLUMN IF NOT EXISTS pull_cursor TIMESTAMPTZ NULL;
 ALTER TABLE sf_connection ADD COLUMN IF NOT EXISTS import_since TIMESTAMPTZ NOT NULL DEFAULT NOW();
+-- SALESFORCE: when someone opening leads, prospects or customers last started a look for changes (limits how often).
+ALTER TABLE sf_connection ADD COLUMN IF NOT EXISTS looked_at TIMESTAMPTZ NULL;
 
 -- INTEGRATIONS: Salesforce can also be the one that may change customers.
 ALTER TABLE integration_sync_rule DROP CONSTRAINT IF EXISTS integration_sync_rule_source_check;

@@ -39,6 +39,19 @@ func TestCRMRecordStatusRejects(t *testing.T) {
 	}
 }
 
+func TestSalesforcePullRejects(t *testing.T) {
+	handler := NewSalesforceOps(salesforce.NewService(salesforce.NewClient(salesforce.Config{}), nil)).Pull
+	for query, want := range map[string]int{
+		"":                    http.StatusBadRequest,
+		"?entityType=invoice": http.StatusBadRequest,
+		"?entityType=lead":    http.StatusUnauthorized,
+	} {
+		w := httptest.NewRecorder()
+		handler(w, httptest.NewRequest(http.MethodPost, "/api/tenant/integrations/salesforce/pull"+query, nil))
+		assert.Equal(t, want, w.Code, query)
+	}
+}
+
 func TestCRMRecordIDs(t *testing.T) {
 	const a, b = "4318d1ba-a1b9-4d1d-9ce2-d1bc1cb48a18", "64bf8169-5708-40e9-8066-fb5826013bc6"
 	ids, ok := crmRecordIDs(" "+a+",,"+b+","+a, 100)

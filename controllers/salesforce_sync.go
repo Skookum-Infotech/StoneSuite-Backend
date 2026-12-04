@@ -48,6 +48,27 @@ func (h *SalesforceOps) Sync(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "result": res})
 }
 
+// Pull POST /api/tenant/integrations/salesforce/pull?entityType= — brings in what
+// changed in Salesforce. The app calls it when someone opens leads, prospects or
+// customers, so it needs only permission to view them. It looks at Salesforce at most
+// once every couple of minutes per tenant, and not at all while automatic sync is off;
+// changed says whether the page should load its records again.
+func (h *SalesforceOps) Pull(w http.ResponseWriter, r *http.Request) {
+	pool, ok := crmViewer(w, r)
+	if !ok {
+		return
+	}
+	// As for Sync: moving to another page does not cut the look short.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), salesforceSyncTimeout)
+	defer cancel()
+	changed, err := h.svc.PullIfDue(ctx, pool)
+	if err != nil {
+		salesforceSyncFail(w, r, err, "Failed to look for changes in Salesforce.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "changed": changed})
+}
+
 type salesforceSyncRecordRequest struct {
 	ID string `json:"id"`
 }

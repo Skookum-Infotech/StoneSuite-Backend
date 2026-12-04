@@ -58,3 +58,25 @@ func TestExecuteRouter_UnpaidTotalsTheBalance(t *testing.T) {
 	out = executeRouter(context.Background(), f.deps(), in)
 	assert.Contains(t, out.res.Answer, "$200.00 due")
 }
+
+func TestExecuteRouter_OpenMeansOpenForTheRecordType(t *testing.T) {
+	tests := []struct {
+		recordType string
+		wantCodes  []string
+		wantUnpaid bool
+	}{
+		{routerTypeQuote, []string{"SENT"}, false},
+		{routerTypePurchaseOrder, []string{"SENT", "PART"}, false},
+		{routerTypeInvoice, nil, true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.recordType, func(t *testing.T) {
+			f := routerFake{raw: `{"template":"list_records","slots":{"record_type":"` + tc.recordType + `","status":"open"}}`, filterRows: sampleRows()}
+			out := executeRouter(context.Background(), f.deps(), routerInputFor("List the ones that are still open"))
+			require.Equal(t, routerOutcomeAnswered, out.kind)
+			assert.Equal(t, tc.wantCodes, f.gotFilter.StatusCodes)
+			assert.Equal(t, tc.wantUnpaid, f.gotFilter.Unpaid)
+			assert.Contains(t, out.res.Answer, "that are open")
+		})
+	}
+}

@@ -224,6 +224,10 @@ generation step.
   in 4-10 s once warm, but the first call after a restart takes 35-41 s, past the router's 20 s limit.
   `POST /api/tenant/ai/warm` (sent when the help menu opens) loads the router's model and prompt ahead
   of that first question.
+  A question sent during that warm-up waits for it (up to 75 seconds), and one sent while Ollama is
+  stopped starts it first.
+- "Open" means: a quote that has been sent, an invoice that still owes money, a committed sales order,
+  or a purchase order that has been sent or partly received.
 - Logs one `ai_router` line per attempt (template, outcome, reason, duration; never slot values).
   Usage is metered under the `router` source.
 

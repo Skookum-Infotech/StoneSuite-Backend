@@ -36,6 +36,7 @@ const warmCooldown = 5 * time.Minute
 type assistantWarmer struct {
 	mu          sync.Mutex
 	inFlight    bool
+	done        chan struct{} // closed when the in-flight warm-up ends
 	lastSuccess time.Time
 	now         func() time.Time
 }
@@ -60,7 +61,34 @@ func (a *assistantWarmer) start() bool {
 		return false
 	}
 	a.inFlight = true
+	a.done = make(chan struct{})
 	return true
+}
+
+// forget drops the cooldown: the box is known to have stopped since the last
+// successful warm-up.
+func (a *assistantWarmer) forget() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.lastSuccess = time.Time{}
+}
+
+// wait blocks until the in-flight warm-up ends, limit passes or ctx is done.
+// It returns at once when none is running.
+func (a *assistantWarmer) wait(ctx context.Context, limit time.Duration) {
+	a.mu.Lock()
+	done, running := a.done, a.inFlight
+	a.mu.Unlock()
+	if !running {
+		return
+	}
+	timer := time.NewTimer(limit)
+	defer timer.Stop()
+	select {
+	case <-done:
+	case <-timer.C:
+	case <-ctx.Done():
+	}
 }
 
 // finish records a warm-up's outcome; success extends the cooldown from now.
@@ -68,6 +96,7 @@ func (a *assistantWarmer) finish(success bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.inFlight = false
+	close(a.done)
 	if success {
 		a.lastSuccess = a.now()
 	}
@@ -106,25 +135,29 @@ func (h *AIOps) Warm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if h.waker != nil && h.warmer.start() {
-		// Deliberately NOT r.Context(): this outlives the request, which has
-		// already returned 202 by the time it finishes. WithoutCancel keeps
-		// the trace/log values and drops only the cancellation; the bounded
-		// timeout is this goroutine's actual exit strategy.
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), warmBoundedTimeout)
-		go func() {
-			defer cancel()
-			// finish must run even on a panic, or the warmer stays "started"
-			// and every later warm-up request is silently skipped.
-			success := false
-			_ = safego.Do(ctx, "ai.warmUp", func() { // reported inside Do
-				success = h.runWarmUp(ctx, tenant.ID, pool)
-			})
-			h.warmer.finish(success)
-		}()
-	}
-
+	h.launchWarmUp(r.Context(), tenant.ID, pool)
 	writeJSON(w, http.StatusAccepted, map[string]any{"success": true})
+}
+
+// launchWarmUp starts a detached warm-up unless one is running or recent.
+func (h *AIOps) launchWarmUp(reqCtx context.Context, tenantID string, pool *pgxpool.Pool) {
+	if h.waker == nil || !h.warmer.start() {
+		return
+	}
+	// Deliberately NOT reqCtx itself: this can outlive the request. WithoutCancel
+	// keeps the trace/log values and drops only the cancellation; the bounded
+	// timeout is this goroutine's actual exit strategy.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(reqCtx), warmBoundedTimeout)
+	go func() {
+		defer cancel()
+		// finish must run even on a panic, or the warmer stays "started"
+		// and every later warm-up request is silently skipped.
+		success := false
+		_ = safego.Do(ctx, "ai.warmUp", func() { // reported inside Do
+			success = h.runWarmUp(ctx, tenantID, pool)
+		})
+		h.warmer.finish(success)
+	}()
 }
 
 // runWarmUp starts the Ollama box (if it isn't already up) and fires one

@@ -44,12 +44,14 @@ func formatUSD(v float64) string {
 // customer or vendor display name.
 func describeRouterFilter(s airouter.Slots, unpaid bool, dateField, partyName string) string {
 	var parts []string
-	if s.Status != "" {
+	if s.Status == airouter.StatusOpen {
+		parts = append(parts, "that are open")
+	} else if s.Status != "" {
 		parts = append(parts, "with status "+strings.ReplaceAll(s.Status, "_", " "))
 	}
 	if s.Overdue {
 		parts = append(parts, "that are overdue")
-	} else if unpaid {
+	} else if unpaid && s.Status != airouter.StatusOpen {
 		parts = append(parts, "that are unpaid")
 	}
 	if partyName != "" {

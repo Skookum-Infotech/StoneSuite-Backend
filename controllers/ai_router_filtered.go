@@ -9,6 +9,7 @@ import (
 	"stonesuite-backend/airouter"
 	"stonesuite-backend/authz"
 	"stonesuite-backend/globalsearch"
+	"stonesuite-backend/salesorder"
 )
 
 // Record types the router can filter (each needs a registered AI Filter hook).
@@ -36,8 +37,16 @@ var routerStatusCodes = map[string]string{
 	airouter.StatusRejected:        "RJCT",
 	airouter.StatusExpired:         "EXPR",
 	airouter.StatusCancelled:       "CANC",
-	airouter.StatusOpen:            "OPEN",
 	airouter.StatusClosed:          "CLSD",
+}
+
+// routerOpenCodes is what "open" means per record type, matching the dashboards:
+// a quote or purchase order out with the other party, a committed sales order.
+// An open invoice is an unpaid one (see buildRouterFilter).
+var routerOpenCodes = map[string][]string{
+	routerTypeQuote:         {"SENT"},
+	routerTypeSalesOrder:    salesorder.OpenStatusCodes,
+	routerTypePurchaseOrder: {"SENT", "PART"},
 }
 
 // routeFiltered answers count, list and sum questions through the module's own
@@ -60,7 +69,7 @@ func routeFiltered(ctx context.Context, deps routerDeps, in routerInput, route a
 	if !ok {
 		return fallThrough(tmpl, routerFilterReason(s))
 	}
-	f.Unpaid = asksUnpaid(in.question, priorUserTurns(in.history), s)
+	f.Unpaid = f.Unpaid || asksUnpaid(in.question, priorUserTurns(in.history), s)
 
 	partyName := ""
 	if s.CustomerName != "" || s.VendorName != "" {
@@ -104,7 +113,12 @@ func routeFiltered(ctx context.Context, deps routerDeps, in routerInput, route a
 // and the effective date field; ok=false means the slots cannot be expressed.
 func buildRouterFilter(s airouter.Slots, today time.Time) (f globalsearch.AIFilter, dateField string, ok bool) {
 	f = globalsearch.AIFilter{AmountMin: s.AmountMin, AmountMax: s.AmountMax, Overdue: s.Overdue, Today: today}
-	if s.Status != "" {
+	switch s.Status {
+	case "":
+	case airouter.StatusOpen:
+		f.StatusCodes = routerOpenCodes[s.RecordType]
+		f.Unpaid = s.RecordType == routerTypeInvoice
+	default:
 		code, mapped := routerStatusCodes[s.Status]
 		if !mapped {
 			return f, "", false
@@ -127,7 +141,7 @@ func buildRouterFilter(s airouter.Slots, today time.Time) (f globalsearch.AIFilt
 
 // routerFilterReason names why buildRouterFilter refused s.
 func routerFilterReason(s airouter.Slots) string {
-	if _, mapped := routerStatusCodes[s.Status]; s.Status != "" && !mapped {
+	if _, mapped := routerStatusCodes[s.Status]; s.Status != "" && s.Status != airouter.StatusOpen && !mapped {
 		return reasonStatus
 	}
 	return reasonDateField

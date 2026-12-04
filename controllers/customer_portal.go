@@ -4,7 +4,7 @@ package controllers
 import (
 	"encoding/json"
 	"errors"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -87,7 +87,7 @@ func (h *CustomerPortalOps) CreateNote(w http.ResponseWriter, r *http.Request) {
 	// invite-email precedent (controllers/user.go InviteUser).
 	if tenant, tErr := tenancy.TenantFromContext(r.Context()); tErr == nil {
 		if mErr := services.SendCustomerNoteConfirmationEmail(r.Context(), tenant.ID, note.ID, note.Submitter.Email, note.Submitter.Name, tenant.DisplayName); mErr != nil {
-			log.Printf("customer note confirmation email to %s failed (note still saved): %v", note.Submitter.Email, mErr)
+			slog.WarnContext(r.Context(), "customer note confirmation email failed (note still saved)", "note", note.ID, "error", mErr)
 		}
 	}
 

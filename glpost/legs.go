@@ -31,6 +31,8 @@ const (
 	SourcePaymentDeposit = "payment_deposit"
 	SourceVendorBill     = "vendor_bill"
 	SourceVendorPayment  = "vendor_payment"
+	SourceCreditMemo     = "credit_memo"
+	SourceVendorCredit   = "vendor_credit"
 )
 
 // Default-account slot keys (coa_default_mapping.slot_key).
@@ -39,6 +41,7 @@ const (
 	SlotAP            = "default_ap"
 	SlotSalesRevenue  = "default_sales_revenue"
 	SlotSalesDiscount = "default_sales_discount"
+	SlotSalesReturns  = "default_sales_returns"
 	SlotTaxPayable    = "default_sales_tax_payable"
 	SlotTaxReceivable = "default_sales_tax_receivable"
 	SlotCOGS          = "default_cogs"
@@ -52,6 +55,7 @@ var slotLabels = map[string]string{
 	SlotAP:            "Accounts Payable",
 	SlotSalesRevenue:  "Sales Revenue",
 	SlotSalesDiscount: "Sales Discount",
+	SlotSalesReturns:  "Sales Returns",
 	SlotTaxPayable:    "Sales Tax Payable",
 	SlotTaxReceivable: "Sales Tax Receivable",
 	SlotCOGS:          "Cost of Goods Sold",
@@ -103,6 +107,28 @@ func BillLegs(a BillAmounts) []Leg {
 		debit(SlotTaxReceivable, a.Tax),
 		debit(SlotCOGS, a.Grand-a.Tax),
 	}
+}
+
+// CreditMemoAmounts are a credit memo's stored money columns, in cents.
+type CreditMemoAmounts struct {
+	Tax, Grand int64
+}
+
+// CreditMemoLegs: Cr Accounts Receivable for the whole memo; Dr Sales Tax
+// Payable for the tax given back; Dr Sales Returns for the rest (the plug, so a
+// discount or adjustment is already netted out).
+func CreditMemoLegs(a CreditMemoAmounts) []Leg {
+	return []Leg{
+		debit(SlotSalesReturns, a.Grand-a.Tax),
+		debit(SlotTaxPayable, a.Tax),
+		credit(SlotAR, a.Grand),
+	}
+}
+
+// VendorCreditLegs: a vendor credit is approved -- Dr Accounts Payable, Cr Cost
+// of Goods Sold (where BillLegs put the cost). A vendor credit has no tax column.
+func VendorCreditLegs(amount int64) []Leg {
+	return []Leg{debit(SlotAP, amount), credit(SlotCOGS, amount)}
 }
 
 // PaymentReceivedLegs: a customer payment is approved -- Dr Undeposited Funds,

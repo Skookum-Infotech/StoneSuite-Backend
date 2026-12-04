@@ -31,7 +31,9 @@ Each area opens a page of report cards. Pick a card to open the report.
 - **Calendar:** Upcoming Installs, Overdue Activities, On-time Completion, and
   Order-to-Install Lead Time.
 - **Finance:** Profit & Loss, with a list of the journal lines behind each
-  account.
+  account. Approved credit memos lower your income and approved vendor credits
+  lower your costs. Credits approved before StoneSuite started counting them are
+  not included.
 
 Many rows can be clicked to see the orders, invoices or records behind a number.
 

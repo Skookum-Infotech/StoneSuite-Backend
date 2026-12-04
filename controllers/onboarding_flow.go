@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -100,7 +101,7 @@ func (h *TenantOps) finalizeOnboarding(ctx context.Context, tenant *tenancy.Tena
 
 	link := setupLink(token)
 	if err := services.SendPasswordSetupEmail(ctx, tenant.ID, identity.ID, email, fullName, link); err != nil {
-		log.Printf("password-setup email to %s not sent (link still valid): %v", email, err)
+		slog.WarnContext(ctx, "password-setup email not sent (link still valid)", "identity", identity.ID, "error", err)
 	}
 	return link, nil
 }

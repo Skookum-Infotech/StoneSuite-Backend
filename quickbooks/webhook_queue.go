@@ -14,9 +14,9 @@ const (
 	// request drains at most this many so the response stays quick; the next
 	// request or the daily tick picks up the rest.
 	drainBatch = 200
-	// maxEventAttempts is how often one event is retried before it is given up on.
-	// The record is still corrected by the next full sync, so nothing is lost for
-	// good — this only stops one poisonous event blocking the queue.
+	// maxEventAttempts is how often one event is retried before it is given up on,
+	// until a new change to the same record arrives. This only stops one poisonous
+	// event blocking the queue.
 	maxEventAttempts = 5
 	// eventRetention is how long processed events are kept for the audit trail.
 	eventRetention = 14 * 24 * time.Hour
@@ -24,7 +24,9 @@ const (
 
 // QueueWebhookEvents records events for later pulling and returns how many rows are
 // now pending. Repeat events for the same record collapse onto the one pending row,
-// so a record edited five times in a burst still costs one pull.
+// so a record edited five times in a burst still costs one pull. A new change also
+// resets that row's attempts, so a record given up on after earlier failures is
+// pulled again.
 func QueueWebhookEvents(ctx context.Context, pool *pgxpool.Pool, events []WebhookEvent) (int, error) {
 	queued := 0
 	for _, e := range events {
@@ -38,7 +40,7 @@ func QueueWebhookEvents(ctx context.Context, pool *pgxpool.Pool, events []Webhoo
 			ON CONFLICT (entity_type, qbo_id) WHERE processed_at IS NULL
 			DO UPDATE SET operation = EXCLUDED.operation,
 				last_updated = GREATEST(qbo_webhook_event.last_updated, EXCLUDED.last_updated),
-				received_at = NOW()`,
+				received_at = NOW(), attempts = 0, last_error = ''`,
 			e.RealmID, e.EntityType, e.QBOID, e.Operation, lastUpdated)
 		if err != nil {
 			return queued, fmt.Errorf("quickbooks: queue webhook event: %w", err)

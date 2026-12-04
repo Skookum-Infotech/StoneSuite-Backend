@@ -18,6 +18,11 @@ import (
 // billedStatusCodes in revenue.go, which is the wider "was ever billed" set.
 var outstandingStatusCodes = []string{"SENT", "PART", "ODUE"}
 
+// OutstandingStatusCodes returns the invoice statuses that still owe money.
+func OutstandingStatusCodes() []string {
+	return append([]string(nil), outstandingStatusCodes...)
+}
+
 // AgingBucketLabels are the four A/R aging buckets, youngest first. The
 // dashboard widget renders one bar per label in exactly this order, so
 // OutstandingAging always returns all four -- a bucket with nothing in it

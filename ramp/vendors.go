@@ -55,7 +55,7 @@ func (a *api) ensureVendor(ctx context.Context, uuid string) (id string, created
 			return "", false, fmt.Errorf("%w: add an email to vendor %s", ErrNoVendorEmail, v.DisplayName)
 		}
 		if found, err = a.createVendor(ctx, vendorCreate{Name: v.DisplayName, ExternalID: uuid,
-			Contacts: []vendorContact{{Email: email}}}); err != nil {
+			Contact: vendorContact{Email: email}}); err != nil {
 			return "", false, err
 		}
 		created = true

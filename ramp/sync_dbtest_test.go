@@ -58,8 +58,21 @@ func (f *fakeRamp) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		list(out)
 	case path == "/vendors":
-		var in vendorCreate
+		var in struct {
+			Name       string          `json:"name"`
+			ExternalID string          `json:"external_vendor_id"`
+			Contact    json.RawMessage `json:"business_vendor_contacts"`
+		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
+		// Like Ramp, take the contact as one object only.
+		var contact struct {
+			Email string `json:"email"`
+		}
+		if json.Unmarshal(in.Contact, &contact) != nil || contact.Email == "" {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			reply(map[string]any{"error": "business_vendor_contacts: Invalid input type."})
+			return
+		}
 		v := &rampVendor{ID: f.id("v"), Name: in.Name, ExternalID: in.ExternalID, IsActive: true}
 		f.vendors[v.ID] = v
 		reply(v)

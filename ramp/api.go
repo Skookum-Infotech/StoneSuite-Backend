@@ -71,9 +71,10 @@ type vendorContact struct {
 }
 
 type vendorCreate struct {
-	Name       string          `json:"name"`
-	ExternalID string          `json:"external_vendor_id"`
-	Contacts   []vendorContact `json:"business_vendor_contacts"`
+	Name       string `json:"name"`
+	ExternalID string `json:"external_vendor_id"`
+	// Contact is one object despite the plural name: Ramp answers 422 to a list.
+	Contact vendorContact `json:"business_vendor_contacts"`
 }
 
 type draftLine struct {

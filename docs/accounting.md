@@ -40,10 +40,14 @@ Its statuses are Draft, Approved, Posted, Cancelled, or Reversed.
 
 Accounting Periods (Finance → Accounting Periods) is your fiscal calendar,
 broken down into years, quarters, and months, each of which can be opened or
-closed. The first time you visit, you'll set up the calendar; after that, use
-Generate Fiscal Year to add each new year, and open or close individual
-periods as your books are finalized. Every close is tracked in an audit
-trail.
+closed. The first time you visit, you'll set up the calendar, and open or close
+individual periods as your books are finalized. Every close is tracked in an
+audit trail.
+
+When something is dated after your last fiscal year, the next year is created
+automatically with its periods open, so posting doesn't stop at year end. This
+covers dates up to a year ahead of today; for anything further out, or to
+create years in advance, use Generate Fiscal Year.
 
 ## Default Accounts
 

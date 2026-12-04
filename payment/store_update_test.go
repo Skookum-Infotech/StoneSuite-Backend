@@ -48,8 +48,12 @@ func TestSoftDelete_BlockedWithLiveApplications(t *testing.T) {
 	if _, err := Unapply(ctx, pool, p.ID, invUUID, 1); err != nil {
 		t.Fatalf("unapply: %v", err)
 	}
+	// Its receipt is still in the accounts, so it is voided before deleting.
+	if _, err := Transition(ctx, pool, p.ID, "VOID", 1); err != nil {
+		t.Fatalf("void: %v", err)
+	}
 	if err := SoftDelete(ctx, pool, p.ID, 1); err != nil {
-		t.Fatalf("expected delete to succeed once unapplied: %v", err)
+		t.Fatalf("expected delete to succeed once unapplied and voided: %v", err)
 	}
 	if _, err := Get(ctx, pool, p.ID); err != ErrNotFound {
 		t.Fatalf("expected ErrNotFound after delete, got %v", err)

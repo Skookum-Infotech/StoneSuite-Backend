@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"stonesuite-backend/accountingperiod"
 	"stonesuite-backend/journal"
 )
 
@@ -48,6 +49,10 @@ func Reverse(ctx context.Context, pool *pgxpool.Pool, uuid string, actorEmployee
 	}
 
 	reversalDate := time.Now()
+	// A date in a fiscal year not yet generated generates it first.
+	if err := accountingperiod.RollForward(ctx, tx, reversalDate, actorEmployeeID); err != nil {
+		return nil, err
+	}
 	// See the note in store_post.go: journal.CreateEntry enforces this anyway
 	// (ReverseEntry routes through it); checking here yields the better error.
 	if err := journal.CheckPeriodOpen(ctx, tx, reversalDate); err != nil {

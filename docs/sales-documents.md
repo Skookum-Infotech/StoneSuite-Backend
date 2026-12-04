@@ -210,11 +210,22 @@ old area and adding a new one, so redo any work on the old area's lines.
 
 An Invoice is created from Sales → Invoices → New Invoice, or by converting a
 sales order. Its statuses are Draft, Pending Approval, Approved, Sent,
-Partially Paid, Overdue, Paid, or Void. Payments and credit memos are applied
-against an invoice to move it toward Paid; an invoice that's past its due
-date without being fully paid shows as Overdue. An invoice with payments or
-credit memos applied to it can't be voided — unapply them first. Once an
-invoice is Void it stays Void.
+Partially Paid, Overdue, Paid, or Void. Partially Paid and Paid can't be
+chosen by hand: an invoice moves to them only when a payment or credit memo is
+applied to it. An invoice that's past its due date without being fully paid
+shows as Overdue. An invoice with payments or credit memos applied to it can't
+be voided — unapply them first. Once an invoice is Void it stays Void.
+
+### Changing or removing an approved or sent invoice
+
+Once an invoice is Approved or later, what it bills is fixed. You can still
+change its text — memo, notes, line descriptions, addresses — and its due date,
+but not its items, quantities, prices, discounts, tax, shipping, adjustment,
+currency or invoice date. To correct any of those, void the invoice and create
+a new one. It also can't be deleted while it is in your accounts: void it
+first, which takes it back out of Profit & Loss, then delete it if you want it
+gone from the list. A change copied in from QuickBooks is the exception: it
+updates the sent invoice and corrects the accounting entry to match.
 
 ### Invoice list: selecting, exporting and saved views
 
@@ -236,6 +247,11 @@ Payments → New Payment. When creating one, you can optionally apply it to one
 or more of the customer's open invoices. Its statuses are Pending, Approved,
 Deposited, or Void — Deposited means the money has been recorded as
 received into your bank.
+
+A payment that is in your accounts (Approved or Deposited) can't be deleted.
+Void it first: that takes the money back out, including a recorded deposit, and
+reopens any invoices it had paid. You can then delete it. A payment with a
+refund or a credit memo issued from it can't be voided until those are removed.
 
 ## Credit Memos
 

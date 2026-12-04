@@ -30,8 +30,21 @@ func internalIDByUUID(ctx context.Context, pool *pgxpool.Pool, id string) (int, 
 }
 
 // Update recomputes totals and replaces the line items of an existing invoice
-// inside one transaction, then writes an 'update' history row.
+// inside one transaction, then writes an 'update' history row. Once the invoice
+// is approved, what it bills is fixed: only its text and its other dates can
+// change.
 func Update(ctx context.Context, pool *pgxpool.Pool, id string, in UpdateInvoiceInput, actorEmployeeID int) (*Invoice, error) {
+	return update(ctx, pool, id, in, actorEmployeeID, false)
+}
+
+// UpdateFromSync is Update for a change copied in from the accounting system the
+// tenant syncs with. That system owns the figures, so they may change on an
+// issued invoice too, and the general ledger entry is corrected to match.
+func UpdateFromSync(ctx context.Context, pool *pgxpool.Pool, id string, in UpdateInvoiceInput, actorEmployeeID int) (*Invoice, error) {
+	return update(ctx, pool, id, in, actorEmployeeID, true)
+}
+
+func update(ctx context.Context, pool *pgxpool.Pool, id string, in UpdateInvoiceInput, actorEmployeeID int, fromSync bool) (*Invoice, error) {
 	internalID, statusCode, err := internalIDByUUID(ctx, pool, id)
 	if err != nil {
 		return nil, err
@@ -82,6 +95,13 @@ func Update(ctx context.Context, pool *pgxpool.Pool, id string, in UpdateInvoice
 		resolved = append(resolved, rl)
 		lineMoney = append(lineMoney, rl.money)
 	}
+	// An omitted currency on an issued invoice means "as issued", not "none".
+	if !fromSync && ledgerStatuses[existing.StatusCode] {
+		keepStoredTaxPercent(existing.Items, resolved, lineMoney)
+		if in.CurrencyID == nil {
+			in.CurrencyID = existing.CurrencyID
+		}
+	}
 	// BalanceDue here is provisional: RecomputeBalance below rewrites it (and the
 	// status) from the live payment and credit-memo ledgers.
 	header := ComputeHeader(lineMoney, in.ShippingCharge, in.Adjustment, existing.AmountPaid)
@@ -120,6 +140,14 @@ func Update(ctx context.Context, pool *pgxpool.Pool, id string, in UpdateInvoice
 	before, err := getQ(ctx, tx, id)
 	if err != nil {
 		return nil, err
+	}
+	issued := ledgerStatuses[locked.StatusCode]
+	date := in.InvoiceDate
+	if date == "" {
+		date = before.InvoiceDate
+	}
+	if issued && !fromSync && billingChanged(before, date, in.CurrencyID, header, in.ShippingCharge, in.Adjustment, resolved) {
+		return nil, ClientError{Msg: errIssuedMoneyLocked}
 	}
 	// An invoice total can't be reduced below what has already been settled by
 	// cash or credit; that would force a negative balance_due.
@@ -204,6 +232,11 @@ func Update(ctx context.Context, pool *pgxpool.Pool, id string, in UpdateInvoice
 	if err := RecomputeBalance(ctx, tx, locked, "update", actorEmployeeID); err != nil {
 		return nil, err
 	}
+	if issued && fromSync && ledgerFiguresChanged(before, date, header) {
+		if err := repostLedger(ctx, tx, internalID, actorEmployeeID); err != nil {
+			return nil, err
+		}
+	}
 
 	if err := auditTx(ctx, tx, auditUpdate, id, before, employeeExtra(actorEmployeeID)); err != nil {
 		return nil, err
@@ -212,79 +245,4 @@ func Update(ctx context.Context, pool *pgxpool.Pool, id string, in UpdateInvoice
 		return nil, fmt.Errorf("commit update invoice: %w", err)
 	}
 	return Get(ctx, pool, id)
-}
-
-// systemEmployeeID is the fallback actor for soft-delete columns that must
-// never be NULL when their paired *_deleted_at timestamp is set (enforced by
-// a CHECK constraint) — used when the caller has no resolvable employee id.
-const systemEmployeeID = 1
-
-// actorOrSystem returns actorEmployeeID, or systemEmployeeID if it's unset
-// (0). Use this — never nullableInt — for any *_deleted_by column paired
-// with a NOT NULL *_deleted_at via a CHECK constraint.
-func actorOrSystem(actorEmployeeID int) int {
-	if actorEmployeeID == 0 {
-		return systemEmployeeID
-	}
-	return actorEmployeeID
-}
-
-// SoftDelete marks an invoice deleted (paired deleted_at/deleted_by). Blocked
-// (400-mapped ClientError) while any live payment_application OR
-// credit_memo_application references it — the payment or credit memo must be
-// unapplied (or voided, which cascades) first. This mirrors the guard
-// payment.SoftDelete and creditmemo.SoftDelete each enforce on their own side
-// (spec AD-11 / credit memo AD-16: every visible application row's parent must
-// always be resolvable).
-//
-// The count and the delete run in one transaction holding the invoice's row
-// lock. Payment and credit-memo apply take that same lock (LockForUpdate)
-// before inserting an application, so an apply can no longer commit between
-// the count and the delete and leave a deleted invoice with live money on it.
-func SoftDelete(ctx context.Context, pool *pgxpool.Pool, id string, actorEmployeeID int) error {
-	tx, err := pool.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("begin delete invoice: %w", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	locked, err := LockForUpdate(ctx, tx, id)
-	var ce ClientError
-	if errors.As(err, &ce) {
-		return ErrNotFound
-	}
-	if err != nil {
-		return err
-	}
-	liveApplications, liveCredits, err := liveSettlementCounts(ctx, tx, locked.InternalID)
-	if err != nil {
-		return err
-	}
-	if liveApplications > 0 {
-		return ClientError{Msg: "Cannot delete an invoice with live payment applications; unapply them first."}
-	}
-	if liveCredits > 0 {
-		return ClientError{Msg: "Cannot delete an invoice with live credit memo applications; unapply them first."}
-	}
-
-	before, err := getQ(ctx, tx, id)
-	if err != nil {
-		return err
-	}
-	deletedBy := actorOrSystem(actorEmployeeID)
-	if _, err := tx.Exec(ctx, `
-		UPDATE invoice
-		SET invoice_deleted_at = NOW(), invoice_deleted_by = $1
-		WHERE invoice_id = $2`,
-		deletedBy, locked.InternalID); err != nil {
-		return fmt.Errorf("delete invoice: %w", err)
-	}
-	if err := auditTx(ctx, tx, auditDelete, id, before, employeeExtra(actorEmployeeID)); err != nil {
-		return err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit delete invoice: %w", err)
-	}
-	notifyDeleted(ctx, pool, id, locked.InternalID, actorEmployeeID)
-	return nil
 }

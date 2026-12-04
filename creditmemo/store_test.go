@@ -718,7 +718,11 @@ func TestInvoiceUpdate_PreservesCreditAdjustedBalance(t *testing.T) {
 	if _, err := Apply(ctx, pool, cm.ID, invUUID, 30, 1); err != nil {
 		t.Fatalf("apply: %v", err)
 	}
-	itemUUID := seedItem(t, pool, 100)
+	sent, err := invoice.Get(ctx, pool, invUUID)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	itemUUID := *sent.Items[0].InventoryItemID
 	line := func(price float64) []invoice.InvoiceLineInput {
 		return []invoice.InvoiceLineInput{{LineNumber: 1, InventoryItemUUID: itemUUID, Quantity: 1, UnitPrice: price}}
 	}
@@ -734,15 +738,16 @@ func TestInvoiceUpdate_PreservesCreditAdjustedBalance(t *testing.T) {
 		t.Errorf("status = %q, want PART", status)
 	}
 
+	// Only a sync may change what a sent invoice bills.
 	// Reducing the total below the applied credit is rejected.
-	_, err := invoice.Update(ctx, pool, invUUID, invoice.UpdateInvoiceInput{Items: line(20)}, 1)
+	_, err = invoice.UpdateFromSync(ctx, pool, invUUID, invoice.UpdateInvoiceInput{Items: line(20)}, 1)
 	var clientErr invoice.ClientError
 	if !errors.As(err, &clientErr) {
 		t.Fatalf("expected ClientError reducing total below credit, got %T: %v", err, err)
 	}
 
 	// Reducing it to exactly what is settled makes the invoice PAID.
-	if _, err := invoice.Update(ctx, pool, invUUID, invoice.UpdateInvoiceInput{Items: line(30)}, 1); err != nil {
+	if _, err := invoice.UpdateFromSync(ctx, pool, invUUID, invoice.UpdateInvoiceInput{Items: line(30)}, 1); err != nil {
 		t.Fatalf("update to settled total: %v", err)
 	}
 	_, _, _, balance, status = invoiceBalances(t, pool, invUUID)

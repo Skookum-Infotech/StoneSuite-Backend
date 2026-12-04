@@ -53,7 +53,7 @@ func GetCalendar(ctx context.Context, pool *pgxpool.Pool) (*Calendar, error) {
 // first's committed accounting_calendar_configured_at and refuses, instead of
 // both generating a fiscal year and colliding on uq_fiscal_year_start with a
 // 500 rather than a clean 409.
-func lockCalendar(ctx context.Context, tx pgx.Tx) (*Calendar, error) {
+func lockCalendar(ctx context.Context, tx querier) (*Calendar, error) {
 	c, err := scanCalendar(tx.QueryRow(ctx, calendarColumns+` FOR UPDATE`))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, errNoSettingsRow

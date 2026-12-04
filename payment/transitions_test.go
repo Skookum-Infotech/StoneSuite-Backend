@@ -13,7 +13,7 @@ func TestTransitions(t *testing.T) {
 		{"APPV", "DEPO", true},
 		{"APPV", "VOID", true},
 		{"APPV", "PEND", false},
-		{"DEPO", "VOID", false},
+		{"DEPO", "VOID", true},
 		{"DEPO", "APPV", false},
 		{"VOID", "PEND", false},
 	}

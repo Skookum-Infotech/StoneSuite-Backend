@@ -25,7 +25,7 @@ const (
 // Pending Approval and an Approved-but-unsent invoice have not been issued yet.
 var invoiceSyncStatuses = map[string]bool{"SENT": true, "PART": true, "ODUE": true, "PAID": true, "VOID": true}
 
-// invoiceLocked are the statuses an invoice can no longer be edited in (invoice.Update refuses them).
+// invoiceLocked are the statuses an invoice can no longer be edited in (invoice.UpdateFromSync refuses them).
 var invoiceLocked = map[string]bool{"PAID": true, "VOID": true}
 
 // Why a StoneSuite invoice cannot be sent, shown in the activity log.
@@ -218,7 +218,7 @@ func updateInputFrom(inv *invoice.Invoice) invoice.UpdateInvoiceInput {
 }
 
 // applyPulledInvoice writes QuickBooks' version onto the linked StoneSuite invoice
-// through the normal update path (totals, balance and history are recomputed). The
+// through the sync update path (totals, balance, history and ledger are recomputed). The
 // lines, shipping and discount are replaced only when replaceLines is set, so the
 // slab sizes and kits on lines QuickBooks did not change are kept.
 func applyPulledInvoice(ctx context.Context, pool *pgxpool.Pool, cur localInvoice, f InvoiceFields, replaceLines bool, items *mappingIndex) error {
@@ -233,7 +233,7 @@ func applyPulledInvoice(ctx context.Context, pool *pgxpool.Pool, cur localInvoic
 		in.ShippingCharge = fromCents(f.ShipCents)
 		in.Adjustment = -fromCents(f.DiscountCents)
 	}
-	if _, err := invoice.Update(ctx, pool, cur.UUID, in, 0); err != nil {
+	if _, err := invoice.UpdateFromSync(ctx, pool, cur.UUID, in, 0); err != nil {
 		return err
 	}
 	return nil

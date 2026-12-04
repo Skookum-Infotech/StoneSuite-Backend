@@ -262,6 +262,9 @@ on a future date. On its scheduled date (in your company's time zone, set on
 the company profile) a Scheduled payment moves to Sent automatically when the daily
 scheduler runs (around 8 AM US Central); you can still mark it Sent by hand earlier.
 
+A vendor payment that is in your accounts can't be deleted. Void it first,
+which puts the money back, then delete it.
+
 ## Vendor Credits
 
 A Vendor Credit records a credit a vendor has issued you — for a return or

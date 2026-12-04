@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"stonesuite-backend/accountingperiod"
 	"stonesuite-backend/journal"
 )
 
@@ -83,6 +84,9 @@ func PostOnce(ctx context.Context, q querier, p Posting) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if err := accountingperiod.RollForward(ctx, q, p.Date, p.Actor); err != nil {
+		return false, err
+	}
 	if _, err := journal.CreateEntry(ctx, q, journal.CreateEntryInput{
 		EntryDate: p.Date, Memo: p.Memo, SourceType: p.SourceType, SourceID: p.SourceID,
 		CreatedBy: p.Actor, Lines: lines,
@@ -108,6 +112,9 @@ func ReverseIfPosted(ctx context.Context, q querier, sourceType, sourceID string
 	}
 	if err != nil {
 		return false, fmt.Errorf("find ledger entry to reverse for %s %s: %w", sourceType, sourceID, err)
+	}
+	if err := accountingperiod.RollForward(ctx, q, date, actor); err != nil {
+		return false, err
 	}
 	if _, err := journal.ReverseEntry(ctx, q, originalID, date, memo, actor); err != nil {
 		return false, translate(err, date)

@@ -13,14 +13,11 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	"stonesuite-backend/payment"
 )
 
 const (
-	reasonPayVoidDeposited = "it is already deposited in StoneSuite, which cannot be voided"
-	reasonPayMoneyChanged  = "its amount or the invoices it pays were changed in QuickBooks; StoneSuite keeps those fixed, so void the payment and enter it again"
-	reasonPayNoMethod      = "StoneSuite has no payment method to give it"
+	reasonPayMoneyChanged = "its amount or the invoices it pays were changed in QuickBooks; StoneSuite keeps those fixed, so void the payment and enter it again"
+	reasonPayNoMethod     = "StoneSuite has no payment method to give it"
 )
 
 // paymentSync is one payment sync run's working state.
@@ -501,8 +498,6 @@ func (c *paymentSync) pull(l localPayment, q *qboPayment, lf, qf PaymentFields) 
 	}
 	if err != nil {
 		switch msg, isClient := isPaymentClientError(err); {
-		case errors.Is(err, payment.ErrInvalidTransition):
-			c.skip(DirectionPull, l.UUID, q.ID, name, reasonPayVoidDeposited)
 		case isClient:
 			c.skip(DirectionPull, l.UUID, q.ID, name, msg)
 		default:

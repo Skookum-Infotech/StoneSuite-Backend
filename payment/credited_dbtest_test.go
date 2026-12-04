@@ -100,8 +100,12 @@ func TestSoftDelete_IsBlockedWhileCreditMemosAreLinked(t *testing.T) {
 	if err := creditmemo.SoftDelete(ctx, pool, memoUUID, 1); err != nil {
 		t.Fatalf("delete the credit memo: %v", err)
 	}
+	// Its receipt is still in the accounts, so it is voided before deleting.
+	if _, err := Transition(ctx, pool, paymentUUID, "VOID", 1); err != nil {
+		t.Fatalf("void: %v", err)
+	}
 	if err := SoftDelete(ctx, pool, paymentUUID, 1); err != nil {
-		t.Fatalf("deleting once the credit memo is gone: %v", err)
+		t.Fatalf("deleting once the credit memo is gone and the payment is void: %v", err)
 	}
 }
 

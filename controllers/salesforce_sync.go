@@ -1,15 +1,33 @@
 package controllers
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
+	"time"
 
 	"stonesuite-backend/authz"
 	"stonesuite-backend/middleware"
 	"stonesuite-backend/salesforce"
 )
+
+// salesforceSyncTimeout bounds one Sync now run (at most salesforce.MaxPushPerRun records).
+const salesforceSyncTimeout = 10 * time.Minute
+
+// salesforceSyncFail maps a sync error to an HTTP response. Salesforce refusing a call
+// is a 502 whose detail is in the sync log.
+func salesforceSyncFail(w http.ResponseWriter, r *http.Request, err error, serverMsg string) {
+	var apiErr *salesforce.APIError
+	if errors.As(err, &apiErr) {
+		slog.Warn("salesforce sync rejected", "request_id", middleware.RequestIDFromContext(r.Context()), "err", err)
+		fail(w, http.StatusBadGateway, "Salesforce rejected the request. See recent activity for details.")
+		return
+	}
+	salesforceFail(w, r, err, serverMsg)
+}
 
 // Sync POST /api/tenant/integrations/salesforce/sync — pushes every lead,
 // prospect and customer that changed since its last push (integration:configure).
@@ -18,9 +36,13 @@ func (h *SalesforceOps) Sync(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	res, err := h.svc.SyncAll(r.Context(), pool)
+	// A run is not cut short when the browser drops the request (page closed or
+	// reloaded): half a run is still correct, but finishing it saves a re-run.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), salesforceSyncTimeout)
+	defer cancel()
+	res, err := h.svc.SyncAll(ctx, pool)
 	if err != nil {
-		salesforceFail(w, r, err, "Failed to sync with Salesforce.")
+		salesforceSyncFail(w, r, err, "Failed to sync with Salesforce.")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "result": res})
@@ -41,8 +63,9 @@ func (h *SalesforceOps) SyncRecord(w http.ResponseWriter, r *http.Request) {
 	if _, ok := readJSONBody(w, r, &req); !ok {
 		return
 	}
-	if req.ID == "" {
-		fail(w, http.StatusBadRequest, "id is required.")
+	req.ID = strings.TrimSpace(req.ID)
+	if !validUUID(req.ID) {
+		fail(w, http.StatusBadRequest, "id must be a record id.")
 		return
 	}
 	res, err := h.svc.SyncRecord(r.Context(), pool, req.ID)
@@ -51,10 +74,10 @@ func (h *SalesforceOps) SyncRecord(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusNotFound, "That record was not found.")
 		return
 	case errors.Is(err, salesforce.ErrNothingToSync):
-		fail(w, http.StatusBadRequest, "This record has no email or name to sync.")
+		fail(w, http.StatusUnprocessableEntity, "Add an email or a name to this record before sending it to Salesforce.")
 		return
 	case err != nil:
-		salesforceFail(w, r, err, "Failed to sync this record with Salesforce.")
+		salesforceSyncFail(w, r, err, "Failed to sync this record with Salesforce.")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "result": res})
@@ -76,6 +99,10 @@ func (h *SalesforceOps) Log(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "entries": entries})
 }
 
+type salesforceAutoSyncRequest struct {
+	Enabled *bool `json:"enabled"`
+}
+
 // SetAutoSync PUT /api/tenant/integrations/salesforce/auto-sync — switches
 // automatic syncing on or off (integration:configure). Answers with the refreshed status.
 func (h *SalesforceOps) SetAutoSync(w http.ResponseWriter, r *http.Request) {
@@ -83,13 +110,15 @@ func (h *SalesforceOps) SetAutoSync(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req struct {
-		Enabled bool `json:"enabled"`
-	}
+	var req salesforceAutoSyncRequest
 	if _, ok := readJSONBody(w, r, &req); !ok {
 		return
 	}
-	if err := h.svc.SetAutoSync(r.Context(), pool, req.Enabled); err != nil {
+	if req.Enabled == nil {
+		fail(w, http.StatusBadRequest, "enabled is required.")
+		return
+	}
+	if err := h.svc.SetAutoSync(r.Context(), pool, *req.Enabled); err != nil {
 		salesforceFail(w, r, err, "Failed to change automatic syncing.")
 		return
 	}

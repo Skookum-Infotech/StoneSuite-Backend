@@ -56,6 +56,8 @@ func salesforceFail(w http.ResponseWriter, r *http.Request, err error, serverMsg
 		fail(w, http.StatusNotFound, "Salesforce is not connected.")
 	case errors.Is(err, salesforce.ErrReauthRequired):
 		fail(w, http.StatusConflict, "The Salesforce connection has expired. Disconnect and connect again.")
+	case errors.Is(err, salesforce.ErrSyncInProgress):
+		fail(w, http.StatusConflict, "A Salesforce sync is already running. Try again in a moment.")
 	default:
 		slog.Error("salesforce request failed",
 			"request_id", middleware.RequestIDFromContext(r.Context()), "err", err)

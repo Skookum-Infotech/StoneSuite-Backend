@@ -1038,6 +1038,7 @@ func main() {
 		mux.Handle("POST /api/tenant/integrations/salesforce/sync", tenantChain(salesforceOps.Sync))
 		mux.Handle("POST /api/tenant/integrations/salesforce/sync/record", tenantChain(salesforceOps.SyncRecord))
 		mux.Handle("GET /api/tenant/integrations/salesforce/log", tenantChain(salesforceOps.Log))
+		mux.Handle("GET /api/tenant/integrations/salesforce/record-status", tenantChain(salesforceOps.RecordStatus))
 		mux.Handle("PUT /api/tenant/integrations/salesforce/auto-sync", tenantChain(salesforceOps.SetAutoSync))
 		// Which connected integration may change customers (Configuration -> Integrations, Sync rules).
 		integrationRuleOps := controllers.NewIntegrationRuleOps()

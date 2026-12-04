@@ -30,6 +30,8 @@ type RecordResult struct {
 	AccountID string `json:"accountId,omitempty"`
 	Stage     string `json:"stage"`
 	Received  bool   `json:"received"` // a Salesforce edit was brought in before the push
+	// LeftOut names the address parts the org does not list ("Country", "State").
+	LeftOut []string `json:"leftOut,omitempty"`
 }
 
 // SyncResult is what one Sync now did.
@@ -176,6 +178,9 @@ func (s *Service) pushLogged(ctx context.Context, pool *pgxpool.Pool, a *api, r 
 			verb = "Created"
 		}
 		entry.Message = verb + " " + r.label()
+		if len(out.LeftOut) > 0 {
+			entry.Message += ", without its " + fieldLabelList(out.LeftOut) + ": not in this Salesforce org's address lists"
+		}
 	}
 	s.logQuiet(ctx, pool, entry)
 	return out, err

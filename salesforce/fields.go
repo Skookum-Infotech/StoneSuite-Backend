@@ -153,7 +153,7 @@ func (r localRecord) leadProps(custom bool) map[string]any {
 	put(p, "City", r.City)
 	put(p, "State", r.State)
 	put(p, "PostalCode", r.Zip)
-	put(p, "Country", r.Country)
+	put(p, "Country", sfCountry(r.Country))
 	if custom {
 		r.addCustom(p)
 	}
@@ -172,7 +172,7 @@ func (r localRecord) accountProps(custom bool) map[string]any {
 	put(p, "BillingCity", r.City)
 	put(p, "BillingState", r.State)
 	put(p, "BillingPostalCode", r.Zip)
-	put(p, "BillingCountry", r.Country)
+	put(p, "BillingCountry", sfCountry(r.Country))
 	if custom {
 		r.addCustom(p)
 	}
@@ -192,7 +192,7 @@ func (r localRecord) contactProps(custom bool) map[string]any {
 	put(p, "MailingCity", r.City)
 	put(p, "MailingState", r.State)
 	put(p, "MailingPostalCode", r.Zip)
-	put(p, "MailingCountry", r.Country)
+	put(p, "MailingCountry", sfCountry(r.Country))
 	if custom {
 		r.addCustom(p)
 	}

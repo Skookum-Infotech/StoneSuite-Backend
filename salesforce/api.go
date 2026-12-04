@@ -80,7 +80,7 @@ func (a *api) call(ctx context.Context, method, path string, in, out any) error 
 		case status == http.StatusNoContent:
 			return nil
 		default:
-			return &APIError{Status: status, Body: truncate(string(body))}
+			return newAPIError(status, body)
 		}
 	}
 }

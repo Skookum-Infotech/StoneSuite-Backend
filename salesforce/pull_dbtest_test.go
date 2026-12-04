@@ -133,6 +133,28 @@ func (f *fakeOrg) query(soql string) []any {
 	return out
 }
 
+// refusedPlace is the address field a write breaks the org's country and state lists
+// with, as orgs with Salesforce's State and Country Picklists do; "" when it is fine.
+func (f *fakeOrg) refusedPlace(kind string, old, props map[string]any) string {
+	prefix := geoPrefix[strings.ToLower(kind)]
+	value := func(field string) string {
+		v, sent := props[prefix+field]
+		if !sent {
+			v = old[prefix+field]
+		}
+		text, _ := v.(string)
+		return text
+	}
+	country, state := value(fCountry), value(fState)
+	switch {
+	case country != "" && !slices.Contains([]string{"United States", "Canada", "Mexico"}, country):
+		return prefix + fCountry
+	case state != "" && (country == "" || !slices.Contains([]string{"California", "Texas", "Ontario"}, state)):
+		return prefix + fState
+	}
+	return ""
+}
+
 func (f *fakeOrg) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -158,12 +180,17 @@ func (f *fakeOrg) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	key := kind + "/" + id
+	if field := f.refusedPlace(kind, f.records[key], props); field != "" {
+		w.WriteHeader(http.StatusBadRequest)
+		reply([]any{map[string]any{"message": "not in the list", "errorCode": codeFieldIntegrity, "fields": []string{field}}})
+		return
+	}
 	if r.Method == http.MethodPost {
 		w.WriteHeader(http.StatusCreated)
 		reply(map[string]any{"id": f.add(kind, props), "success": true})
 		return
 	}
-	key := kind + "/" + id
 	if _, ok := f.records[key]; !ok {
 		w.WriteHeader(http.StatusNotFound)
 		return
@@ -280,7 +307,7 @@ func TestLeadEditComesBackAndDoesNotBounce(t *testing.T) {
 	assert.Equal(t, 1, e.sync().Received)
 	got := e.load(lead)
 	assert.Equal(t, "555-0199", got.Phone)
-	assert.Equal(t, "CA", got.State)
+	assert.Equal(t, "California", got.State)
 	assert.Equal(t, "SFPull Acme Ltd", got.Name)
 	assert.Equal(t, SyncResult{Unchanged: 1}, e.sync())
 	assert.Equal(t, writes, e.org.writes, "a pulled edit is not pushed back")

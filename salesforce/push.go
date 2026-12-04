@@ -35,10 +35,11 @@ func (s *Service) pushLead(ctx context.Context, pool *pgxpool.Pool, a *api, r lo
 			return res, err
 		}
 	}
-	lnk, res.Action, err = s.send(ctx, pool, a, sendInput{objectType: ObjectLead, link: lnk, props: r.leadProps(false)})
+	sent, err := s.send(ctx, pool, a, sendInput{objectType: ObjectLead, link: lnk, props: r.leadProps(false)})
 	if err != nil {
 		return res, err
 	}
+	lnk, res.Action, res.LeftOut = sent.link, sent.action, sent.leftOut
 	res.SFID, lnk.Hash = lnk.SFID, r.contentHash(false)
 	return res, saveLink(ctx, pool, ObjectLead, r.UUID, lnk)
 }
@@ -82,21 +83,23 @@ func (s *Service) pushAccountContact(ctx context.Context, pool *pgxpool.Pool, a 
 		return res, err
 	}
 	oldAccount := account.SFID
-	account, accountAction, err := s.send(ctx, pool, a, sendInput{objectType: ObjectAccount, link: account, props: r.accountProps(false)})
+	sentAccount, err := s.send(ctx, pool, a, sendInput{objectType: ObjectAccount, link: account, props: r.accountProps(false)})
 	if err != nil {
 		return res, err
 	}
+	account, res.LeftOut = sentAccount.link, sentAccount.leftOut
 	// Saved before the contact is sent, so a failure there does not make a second
 	// Account next time.
 	if err := saveLink(ctx, pool, ObjectAccount, r.UUID, account); err != nil {
 		return res, err
 	}
 	// The Contact belongs to the Account: said when either of them is new.
-	contact, contactAction, err := s.send(ctx, pool, a, sendInput{objectType: ObjectContact, link: contact,
+	sentContact, err := s.send(ctx, pool, a, sendInput{objectType: ObjectContact, link: contact,
 		props: r.contactProps(false), accountID: account.SFID, newAccount: account.SFID != oldAccount})
 	if err != nil {
 		return res, err
 	}
+	contact = sentContact.link
 	// The contact link carries the content hash, so it is saved last: a run that failed
 	// half way is retried.
 	contact.Hash = r.contentHash(false)
@@ -105,10 +108,10 @@ func (s *Service) pushAccountContact(ctx context.Context, pool *pgxpool.Pool, a 
 	}
 	res.SFID, res.AccountID = contact.SFID, account.SFID
 	switch {
-	case converted || accountAction == ActionCreated:
+	case converted || sentAccount.action == ActionCreated:
 		res.Action = ActionCreated
-	case accountAction == ActionUnchanged:
-		res.Action = contactAction
+	case sentAccount.action == ActionUnchanged:
+		res.Action, res.LeftOut = sentContact.action, sentContact.leftOut
 	default:
 		res.Action = ActionUpdated
 	}
@@ -153,9 +156,16 @@ type sendInput struct {
 	newAccount bool   // an existing Contact has to be moved to accountID
 }
 
+type sendResult struct {
+	link    link   // to be saved
+	action  string // ActionCreated, ActionUpdated or ActionUnchanged
+	leftOut []string
+}
+
 // send writes what StoneSuite changed onto the linked object, or creates it when there
-// is none or Salesforce deleted it. It returns the link to save.
-func (s *Service) send(ctx context.Context, pool *pgxpool.Pool, a *api, in sendInput) (link, string, error) {
+// is none or Salesforce deleted it. A country or state the org does not list is left out, and counts as
+// sent: it would be refused again every time.
+func (s *Service) send(ctx context.Context, pool *pgxpool.Pool, a *api, in sendInput) (sendResult, error) {
 	withAccount := func(props map[string]any) map[string]any {
 		out := maps.Clone(props)
 		if in.accountID != "" {
@@ -171,22 +181,26 @@ func (s *Service) send(ctx context.Context, pool *pgxpool.Pool, a *api, in sendI
 		}
 		next := link{SFID: id, Snap: in.link.Snap.pushed(in.props, changed)}
 		if len(body) == 0 {
-			return next, ActionUnchanged, nil
+			return sendResult{link: next, action: ActionUnchanged}, nil
 		}
-		err := a.update(ctx, in.objectType, id, body)
+		leftOut, err := writePlaced(in.objectType, body, func(b map[string]any) error { return a.update(ctx, in.objectType, id, b) })
 		if err == nil {
-			return next, ActionUpdated, nil
+			return sendResult{link: next, action: ActionUpdated, leftOut: leftOut}, nil
 		}
 		if !statusIs(err, http.StatusNotFound) {
-			return in.link, "", fmt.Errorf("update %s: %w", in.objectType, err)
+			return sendResult{}, fmt.Errorf("update %s: %w", in.objectType, err)
 		}
 		if err := forgetObject(ctx, pool, in.objectType, id); err != nil {
-			return in.link, "", err
+			return sendResult{}, err
 		}
 	}
-	id, err := a.create(ctx, in.objectType, withAccount(in.props))
+	var id string
+	leftOut, err := writePlaced(in.objectType, withAccount(in.props), func(b map[string]any) (err error) {
+		id, err = a.create(ctx, in.objectType, b)
+		return err
+	})
 	if err != nil {
-		return in.link, "", fmt.Errorf("create %s: %w", in.objectType, err)
+		return sendResult{}, fmt.Errorf("create %s: %w", in.objectType, err)
 	}
-	return link{SFID: id, Snap: snapshot{}.pushed(in.props, in.props)}, ActionCreated, nil
+	return sendResult{link: link{SFID: id, Snap: snapshot{}.pushed(in.props, in.props)}, action: ActionCreated, leftOut: leftOut}, nil
 }

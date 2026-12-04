@@ -89,7 +89,7 @@ func planGeo(ctx context.Context, q workflow.Querier, r localRecord, in map[stri
 		}
 		state = r.State
 	}
-	id, code, err := findState(ctx, q, country, state)
+	id, name, err := findState(ctx, q, country, state)
 	if err != nil {
 		return err
 	}
@@ -102,7 +102,7 @@ func planGeo(ctx context.Context, q workflow.Querier, r localRecord, in map[stri
 		}
 		return nil
 	}
-	if newCountry || code != r.State {
+	if newCountry || name != r.State {
 		p.Cols = append(p.Cols, columnChange{"customer_addr_state", id})
 		if gotState {
 			p.Took = append(p.Took, fState)
@@ -117,7 +117,7 @@ func findCountry(ctx context.Context, q workflow.Querier, text string) (id int, 
 		SELECT country_id, country_name FROM lkp_country
 		WHERE country_deleted_at IS NULL
 		  AND lower($1::text) IN (lower(country_name), lower(country_code2), lower(country_code3))
-		ORDER BY country_id LIMIT 1`, text).Scan(&id, &name)
+		ORDER BY country_id LIMIT 1`, localCountry(text)).Scan(&id, &name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, "", nil
 	}
@@ -129,17 +129,17 @@ func findCountry(ctx context.Context, q workflow.Querier, text string) (id int, 
 
 // findState matches a state's name or code within the named country (any country
 // when there is none). id is 0 when there is no match.
-func findState(ctx context.Context, q workflow.Querier, country, text string) (id int, code string, err error) {
+func findState(ctx context.Context, q workflow.Querier, country, text string) (id int, name string, err error) {
 	err = q.QueryRow(ctx, `
-		SELECT s.state_id, s.state_code FROM lkp_state s JOIN lkp_country c ON c.country_id = s.state_country_id
+		SELECT s.state_id, s.state_name FROM lkp_state s JOIN lkp_country c ON c.country_id = s.state_country_id
 		WHERE s.state_deleted_at IS NULL AND ($1::text = '' OR c.country_name = $1::text)
 		  AND lower($2::text) IN (lower(s.state_name), lower(s.state_code))
-		ORDER BY s.state_id LIMIT 1`, country, text).Scan(&id, &code)
+		ORDER BY s.state_id LIMIT 1`, country, text).Scan(&id, &name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, "", nil
 	}
 	if err != nil {
 		return 0, "", fmt.Errorf("look up state: %w", err)
 	}
-	return id, code, nil
+	return id, name, nil
 }

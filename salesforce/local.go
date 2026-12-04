@@ -15,7 +15,9 @@ import (
 // not a lead, prospect or customer.
 var ErrRecordNotFound = errors.New("salesforce: record not found")
 
-// localSelect reads lead/prospect/customer rows in localRecord field order.
+// localSelect reads lead/prospect/customer rows in localRecord field order. A record
+// with a state but no country is in that state's country: Salesforce may refuse a
+// state on its own.
 const localSelect = `
 	SELECT c.customer_uuid::text, rt.record_type_code, COALESCE(cs.crm_status_name, ''),
 		COALESCE(c.customer_doc_num, ''), COALESCE(c.customer_name, ''),
@@ -24,10 +26,11 @@ const localSelect = `
 		COALESCE(c.customer_cmpny_website, ''), COALESCE(c.customer_addr_line1, ''),
 		btrim(COALESCE(c.customer_addr_line2, '') || ' ' || COALESCE(c.customer_addr_suitenum, '')),
 		COALESCE(c.customer_addr_city, ''),
-		COALESCE((SELECT state_code FROM lkp_state WHERE state_id = c.customer_addr_state), ''),
-		COALESCE(c.customer_addr_zip, ''),
-		COALESCE((SELECT country_name FROM lkp_country WHERE country_id = c.customer_addr_country), '')
+		COALESCE(st.state_name, ''), COALESCE(c.customer_addr_zip, ''),
+		COALESCE((SELECT country_name FROM lkp_country
+			WHERE country_id = COALESCE(c.customer_addr_country, st.state_country_id)), '')
 	FROM customer c
+	LEFT JOIN lkp_state st ON st.state_id = c.customer_addr_state
 	JOIN lkp_record_type rt ON rt.record_type_id = c.record_type AND rt.record_type_code IN ('LEAD', 'PROS', 'CUST')
 	LEFT JOIN lkp_crm_status cs ON cs.crm_status_id = c.customer_crm_status
 	WHERE c.customer_deleted_at IS NULL`

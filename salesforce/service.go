@@ -229,7 +229,7 @@ func (s *Service) Check(ctx context.Context, pool *pgxpool.Pool) error {
 		}
 	}
 	if status != http.StatusOK {
-		return &APIError{Status: status, Body: truncate(string(body))}
+		return newAPIError(status, body)
 	}
 	return nil
 }

@@ -35,10 +35,26 @@ import (
 //	DELETE /api/tenant/vendor-bills/{uuid}             — soft delete (DRFT/VOID only)
 //	POST   /api/tenant/vendor-bills/{uuid}/transition  — status change
 //	POST   /api/tenant/vendor-bills/{uuid}/approve     — approval sign-off
-type VendorBillOps struct{}
+type VendorBillOps struct {
+	billChanged func(pool *pgxpool.Pool) // may be nil
+}
 
 // NewVendorBillOps constructs the handler group.
 func NewVendorBillOps() *VendorBillOps { return &VendorBillOps{} }
+
+// WithBillChangeHook returns h set to call fn after a vendor bill is created, edited
+// or moves status.
+func (h *VendorBillOps) WithBillChangeHook(fn func(pool *pgxpool.Pool)) *VendorBillOps {
+	h.billChanged = fn
+	return h
+}
+
+// notifyBillChanged calls the bill-change hook, if any.
+func (h *VendorBillOps) notifyBillChanged(pool *pgxpool.Pool) {
+	if h.billChanged != nil {
+		h.billChanged(pool)
+	}
+}
 
 // authVB resolves JWT + tenant pool + the vendor_bill:<action> RBAC grant
 // for requests with no specific record yet (list/search/create).
@@ -177,6 +193,7 @@ func (h *VendorBillOps) Create(w http.ResponseWriter, r *http.Request) {
 		vbFail(w, err, "Failed to create vendor bill.")
 		return
 	}
+	h.notifyBillChanged(pool)
 	writeJSON(w, http.StatusCreated, map[string]any{"success": true, "vendorBill": bill})
 }
 
@@ -221,6 +238,7 @@ func (h *VendorBillOps) Update(w http.ResponseWriter, r *http.Request) {
 		vbFail(w, err, "Failed to update vendor bill.")
 		return
 	}
+	h.notifyBillChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "vendorBill": after})
 }
 
@@ -257,6 +275,7 @@ func (h *VendorBillOps) Transition(w http.ResponseWriter, r *http.Request) {
 		vbFail(w, err, "Failed to apply transition.")
 		return
 	}
+	h.notifyBillChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "vendorBill": bill})
 }
 
@@ -280,6 +299,7 @@ func (h *VendorBillOps) Approve(w http.ResponseWriter, r *http.Request) {
 		vbFail(w, err, "Failed to approve vendor bill.")
 		return
 	}
+	h.notifyBillChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "vendorBill": bill})
 }
 

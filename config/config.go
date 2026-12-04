@@ -75,6 +75,14 @@ type Config struct {
 	// requested; defaults to https://login.salesforce.com. A sandbox org instead
 	// uses https://test.salesforce.com.
 	SalesforceLoginURL string
+	// Ramp app credentials; the integration is off while ID/secret are empty.
+	RampClientID     string
+	RampClientSecret string
+	// RampRedirectURI must match a redirect URI on the Ramp app; defaults to
+	// FRONTEND_URL + /config/integrations/ramp/callback.
+	RampRedirectURI string
+	// RampEnvironment is "sandbox" (default) or "production"; keys work in one only.
+	RampEnvironment string
 	// SAML configuration (optional; used for SP metadata generation and IdP metadata refresh)
 	SAMLSPEntityID              string        // e.g., https://app.stonesuite.io/saml
 	SAMLRequestTimeout          time.Duration // assertion expiry tolerance (default: 10m)
@@ -350,6 +358,11 @@ func Load() {
 		SalesforceRedirectURI: getEnv("SALESFORCE_REDIRECT_URI",
 			strings.TrimRight(getEnv("FRONTEND_URL", "http://localhost:5173"), "/")+"/config/integrations/salesforce/callback"),
 		SalesforceLoginURL: getEnv("SALESFORCE_LOGIN_URL", ""),
+		RampClientID:       getEnv("RAMP_CLIENT_ID", ""),
+		RampClientSecret:   getEnv("RAMP_CLIENT_SECRET", ""),
+		RampRedirectURI: getEnv("RAMP_REDIRECT_URI",
+			strings.TrimRight(getEnv("FRONTEND_URL", "http://localhost:5173"), "/")+"/config/integrations/ramp/callback"),
+		RampEnvironment: getEnv("RAMP_ENVIRONMENT", "sandbox"),
 		// SAML
 		SAMLSPEntityID:              getEnv("SAML_SP_ENTITY_ID", "https://app.stonesuite.io/saml"),
 		SAMLRequestTimeout:          parseDuration(getEnv("SAML_REQUEST_TIMEOUT", "10m")),

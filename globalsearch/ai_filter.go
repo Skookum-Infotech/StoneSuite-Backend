@@ -47,7 +47,7 @@ type aiFilterSpec struct {
 	customerKey string // "" when the module has no customer
 	vendorKey   string // "" when the module has no vendor
 	dueKey      string
-	overdue     bool // invoice-only: supports due_date < today AND balance_due > 0
+	owed        bool // invoice-only: supports Unpaid and Overdue
 }
 
 // aiFilterClauses maps an AIFilter to query clauses on the module's own
@@ -88,13 +88,17 @@ func aiFilterClauses(spec aiFilterSpec, f AIFilter, statusIDs []string) ([]query
 		return nil, err
 	}
 	cl = append(cl, dateCl...)
+	if (f.Unpaid || f.Overdue) && !spec.owed {
+		return nil, ErrFilterUnsupported
+	}
 	if f.Overdue {
-		if !spec.overdue || f.Today.IsZero() {
+		if f.Today.IsZero() {
 			return nil, ErrFilterUnsupported
 		}
-		cl = append(cl,
-			query.Clause{Field: spec.dueKey, Op: query.OpLt, Value: f.Today.Format(aiDayLayout)},
-			query.Clause{Field: fieldBalanceDue, Op: query.OpGt, Value: float64(0)})
+		cl = append(cl, query.Clause{Field: spec.dueKey, Op: query.OpLt, Value: f.Today.Format(aiDayLayout)})
+	}
+	if f.Unpaid || f.Overdue {
+		cl = append(cl, query.Clause{Field: fieldBalanceDue, Op: query.OpGt, Value: float64(0)})
 	}
 	return cl, nil
 }

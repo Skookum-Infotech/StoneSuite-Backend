@@ -60,6 +60,7 @@ func routeFiltered(ctx context.Context, deps routerDeps, in routerInput, route a
 	if !ok {
 		return fallThrough(tmpl, routerFilterReason(s))
 	}
+	f.Unpaid = asksUnpaid(in.question, priorUserTurns(in.history), s)
 
 	partyName := ""
 	if s.CustomerName != "" || s.VendorName != "" {
@@ -94,8 +95,8 @@ func routeFiltered(ctx context.Context, deps routerDeps, in routerInput, route a
 	if err != nil {
 		return fallThrough(tmpl, reasonFilter)
 	}
-	desc := describeRouterFilter(s, dateField, partyName)
-	res := renderRouterAnswer(tmpl, recordTypeLabel(s.RecordType), desc, s.RecordType == routerTypeInvoice && s.Overdue, rows, more)
+	desc := describeRouterFilter(s, f.Unpaid, dateField, partyName)
+	res := renderRouterAnswer(tmpl, recordTypeLabel(s.RecordType), desc, f.Unpaid || f.Overdue, rows, more)
 	return routerOutcome{res: res, route: routeRouter, kind: routerOutcomeAnswered, template: tmpl}
 }
 

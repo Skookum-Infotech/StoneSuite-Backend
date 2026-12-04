@@ -99,6 +99,10 @@ func LockForUpdateByID(ctx context.Context, tx pgx.Tx, internalID int) (Locked, 
 // statusVoid is the terminal void status code. Re-derivation never leaves it.
 const statusVoid = "VOID"
 
+// settlementStatuses are the issued statuses, whose status follows what has
+// been settled against the invoice.
+var settlementStatuses = map[string]bool{"SENT": true, "PART": true, "ODUE": true, "PAID": true}
+
 // rowQuerier is satisfied by both *pgxpool.Pool and pgx.Tx.
 type rowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
@@ -127,12 +131,14 @@ func liveSettlementCounts(ctx context.Context, q rowQuerier, internalID int) (pa
 // user-directed transitions and has no path back out of PAID, or from PART to
 // SENT -- moves an Unapply legitimately needs.
 //
-// VOID is terminal: re-derivation never takes an invoice out of it, even when
-// an unapply/uncredit later changes the settled amount (the rollup columns
-// still update; only the status is frozen).
+// Only an issued invoice has a payment status to derive. A draft or one still
+// awaiting approval keeps its status even when its balance is zero, and VOID is
+// terminal: re-derivation never takes an invoice out of it, even when an
+// unapply/uncredit later changes the settled amount (the rollup columns still
+// update; only the status is frozen).
 func DeriveStatus(currentCode string, settled, grandTotal float64) string {
-	if currentCode == statusVoid {
-		return statusVoid
+	if !settlementStatuses[currentCode] {
+		return currentCode
 	}
 	balanceDue := grandTotal - settled
 	switch {

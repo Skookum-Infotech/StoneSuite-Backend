@@ -7,6 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"stonesuite-backend/glpost"
 )
 
 // internalIDByUUID resolves a live vendor payment's internal id and current
@@ -100,7 +102,7 @@ func Update(ctx context.Context, pool *pgxpool.Pool, id string, in UpdateVendorP
 
 // SoftDelete marks a vendor payment deleted (paired deleted_at/deleted_by).
 // Blocked (ClientError, maps to 409) while any live vendor_payment_application
-// references it. The payment is locked FOR UPDATE (the lock Apply takes first)
+// references it, or while it is still on the general ledger. The payment is locked FOR UPDATE (the lock Apply takes first)
 // so a concurrent apply cannot commit between the count and the delete.
 func SoftDelete(ctx context.Context, pool *pgxpool.Pool, id string, actorEmployeeID int) error {
 	tx, err := pool.Begin(ctx)
@@ -121,6 +123,14 @@ func SoftDelete(ctx context.Context, pool *pgxpool.Pool, id string, actorEmploye
 	}
 	if liveApplications > 0 {
 		return ClientError{Msg: "Cannot delete a vendor payment with live applications; unapply or void it first."}
+	}
+	// A void reverses the entry, so a voided payment passes.
+	posted, err := glpost.OnTheBooks(ctx, tx, id, glpost.SourceVendorPayment)
+	if err != nil {
+		return err
+	}
+	if posted {
+		return ClientError{Msg: "Cannot delete a vendor payment that is in the accounts; void it first."}
 	}
 	before, err := getQ(ctx, tx, id)
 	if err != nil {

@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"stonesuite-backend/accountingperiod"
 	"stonesuite-backend/journal"
 )
 
@@ -52,6 +53,10 @@ func Post(ctx context.Context, pool *pgxpool.Pool, uuid string, actorEmployeeID 
 		return nil, err
 	}
 
+	// A date in a fiscal year not yet generated generates it first.
+	if err := accountingperiod.RollForward(ctx, tx, transferDate, actorEmployeeID); err != nil {
+		return nil, err
+	}
 	// journal.CreateEntry applies this same guard, so this call is not what
 	// makes posting safe — it is what makes the failure legible, rejecting the
 	// transfer before any account eligibility work runs and with a

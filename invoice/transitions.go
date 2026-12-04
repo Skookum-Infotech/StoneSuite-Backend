@@ -13,14 +13,16 @@ var ErrInvalidTransition = errors.New("invalid invoice status transition")
 var ErrVoidWithSettlement = errors.New("cannot void an invoice with applied payments or credit memos; unapply them first")
 
 // allowedTransitions maps a status code to the set of codes reachable from it
-// (spec §7). Terminal states (PAID, VOID) map to an empty set.
+// (spec §7). Terminal states (PAID, VOID) map to an empty set. PART and PAID are
+// deliberately no target: only a payment or credit memo application sets them
+// (RecomputeBalance), so a status can never claim money that was not received.
 var allowedTransitions = map[string]map[string]bool{
 	"DRFT": {"PAPV": true, "VOID": true},
 	"PAPV": {"APPV": true, "DRFT": true, "VOID": true},
 	"APPV": {"SENT": true, "VOID": true},
-	"SENT": {"PART": true, "PAID": true, "ODUE": true, "VOID": true},
-	"PART": {"PAID": true, "ODUE": true, "VOID": true},
-	"ODUE": {"PART": true, "PAID": true, "VOID": true},
+	"SENT": {"ODUE": true, "VOID": true},
+	"PART": {"ODUE": true, "VOID": true},
+	"ODUE": {"VOID": true},
 	"PAID": {},
 	"VOID": {},
 }

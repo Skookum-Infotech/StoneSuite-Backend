@@ -107,7 +107,11 @@ func TestSoftDelete_BlockedWithLivePaymentApplication(t *testing.T) {
 	if _, err := payment.Unapply(ctx, pool, p.ID, inv.ID, 1); err != nil {
 		t.Fatalf("unapply: %v", err)
 	}
+	// The sent invoice is still in the accounts, so it is voided before deleting.
+	if _, err := invoice.Transition(ctx, pool, inv.ID, "VOID", 1); err != nil {
+		t.Fatalf("void: %v", err)
+	}
 	if err := invoice.SoftDelete(ctx, pool, inv.ID, 1); err != nil {
-		t.Fatalf("expected soft delete to succeed after unapply, got %v", err)
+		t.Fatalf("expected soft delete to succeed once unapplied and voided, got %v", err)
 	}
 }

@@ -6,11 +6,12 @@ import "errors"
 var ErrInvalidTransition = errors.New("invalid payment status transition")
 
 // allowedTransitions maps a status code to the set of codes reachable from it
-// (spec §7). Terminal states (DEPO, VOID) map to an empty set.
+// (spec §7). VOID is terminal. A deposited payment can still be voided: that is
+// how its money comes back out of the accounts.
 var allowedTransitions = map[string]map[string]bool{
 	"PEND": {"APPV": true, "VOID": true},
 	"APPV": {"DEPO": true, "VOID": true},
-	"DEPO": {},
+	"DEPO": {"VOID": true},
 	"VOID": {},
 }
 

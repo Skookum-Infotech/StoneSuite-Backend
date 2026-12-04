@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"stonesuite-backend/approvalchain"
+	"stonesuite-backend/glpost"
 )
 
 func internalIDByUUID(ctx context.Context, pool *pgxpool.Pool, id string) (int, error) {
@@ -122,7 +123,8 @@ func sameCurrency(a, b *int) bool {
 
 // SoftDelete marks a payment deleted (paired deleted_at/deleted_by). Blocked
 // (409-mapped ClientError) while any live application references it — must
-// Unapply (or Transition to VOID, which cascades) first (spec AD-11).
+// Unapply (or Transition to VOID, which cascades) first (spec AD-11). Also
+// blocked while its receipt or deposit is on the general ledger: void it first.
 func SoftDelete(ctx context.Context, pool *pgxpool.Pool, id string, actorEmployeeID int) error {
 	internalID, err := internalIDByUUID(ctx, pool, id)
 	if err != nil {
@@ -153,6 +155,14 @@ func SoftDelete(ctx context.Context, pool *pgxpool.Pool, id string, actorEmploye
 	}
 	if liveApplications > 0 {
 		return ClientError{Msg: "Cannot delete a payment with live applications; unapply or void it first."}
+	}
+	// A void reverses both entries, so a voided payment passes.
+	posted, err := glpost.OnTheBooks(ctx, tx, id, glpost.SourcePayment, glpost.SourcePaymentDeposit)
+	if err != nil {
+		return err
+	}
+	if posted {
+		return ClientError{Msg: "Cannot delete a payment that is in the accounts; void it first."}
 	}
 	before, err := getQ(ctx, tx, id)
 	if err != nil {

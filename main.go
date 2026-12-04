@@ -2233,6 +2233,12 @@ func main() {
 	if qboAutoSync != nil {
 		workers = append(workers, namedStopper{"quickbooks-autosync", qboAutoSync})
 	}
+	if tenantOps != nil {
+		workers = append(workers, namedStopper{"reset-emails", &tenantOps.Emails})
+	}
+	if portalAuthOps != nil {
+		workers = append(workers, namedStopper{"portal-reset-emails", &portalAuthOps.Emails})
+	}
 	if hsAutoSync != nil {
 		workers = append(workers, namedStopper{"hubspot-autosync", hsAutoSync})
 	}

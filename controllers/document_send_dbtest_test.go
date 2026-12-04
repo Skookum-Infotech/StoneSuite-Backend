@@ -184,6 +184,8 @@ func TestDocumentOps_Send_HappyPath_DB(t *testing.T) {
 		_, _ = w.Write([]byte(`{"success":true,"data":{"notifications":[{"id":"notif-abc"}]}}`))
 	}))
 	t.Cleanup(notifyStub.Close)
+	prevConfig := config.AppConfig
+	t.Cleanup(func() { config.AppConfig = prevConfig })
 	config.AppConfig = config.Config{NotifyURL: notifyStub.URL, NotifyAPIKey: "nk_dbtest_stub_secret"}
 
 	resolver := tenancy.NewResolver(cp, router)
@@ -350,6 +352,8 @@ func TestDocumentOps_Send_VendorModules_DB(t *testing.T) {
 		_, _ = w.Write([]byte(`{"success":true,"data":{"notifications":[{"id":"notif-vendor"}]}}`))
 	}))
 	t.Cleanup(notifyStub.Close)
+	prevConfig := config.AppConfig
+	t.Cleanup(func() { config.AppConfig = prevConfig })
 	config.AppConfig = config.Config{NotifyURL: notifyStub.URL, NotifyAPIKey: "nk_dbtest_stub_secret"}
 
 	resolver := tenancy.NewResolver(cp, router)

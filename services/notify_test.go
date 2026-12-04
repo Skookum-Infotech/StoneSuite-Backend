@@ -140,7 +140,8 @@ func TestSendNotification_SlowNotifyService_TimesOutInsteadOfHanging(t *testing.
 
 	done := make(chan error, 1)
 	go func() {
-		done <- SendNotification(context.Background(), NotificationRequest{TenantID: "t"})
+		_, err := SendNotificationWithResult(context.Background(), NotificationRequest{TenantID: "t"})
+		done <- err
 	}()
 
 	select {

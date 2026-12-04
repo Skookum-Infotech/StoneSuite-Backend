@@ -273,6 +273,11 @@ Its statuses are Draft, Approved, Applied, or Void; Applied means the credit
 has been used against a vendor bill, the same way a Credit Memo is applied
 against a customer invoice.
 
+Approving a vendor credit lowers your costs on the Profit & Loss report, and
+voiding or deleting it reverses that. If the accounting period for the credit's
+date is closed, it can't be approved until you reopen the period or change the
+date.
+
 ## Expenses
 
 An Expense records a business cost — created from Purchases → Expenses → New

@@ -61,7 +61,10 @@ type AIFilter struct {
 	DateField string
 	// From and To are inclusive, tenant-local dates.
 	From, To *time.Time
-	// Overdue (invoice only): due_date < Today AND balance_due > 0.
+	// Unpaid (invoice only): still owes money, as the A/R aging report defines
+	// it (invoice.OutstandingStatusCodes AND balance_due > 0).
+	Unpaid bool
+	// Overdue (invoice only): Unpaid AND due_date < Today.
 	Overdue bool
 	// Today is the tenant-local date used by Overdue.
 	Today time.Time
@@ -238,32 +241,6 @@ func countTable(ctx context.Context, pool *pgxpool.Pool, scope authz.Scope, iden
 		return 0, fmt.Errorf("count %s: %w", table, err)
 	}
 	return n, nil
-}
-
-// sumTable sums one numeric column of live, non-deleted rows matching cond
-// (e.g. "balance_due > 0" — the module's own definition of "outstanding",
-// passed in rather than hardcoded here since it varies per module) for
-// AISumFunc. ownerCol/scope narrowing mirrors countTable exactly. Identifiers
-// (table, column, deletedCol, ownerCol, cond) are compile-time constants from
-// the module's own hook file, never client input, so interpolating them is
-// safe — the same contract countTable/liveTable already rely on.
-func sumTable(ctx context.Context, pool *pgxpool.Pool, scope authz.Scope, identityID, table, column, deletedCol, ownerCol, cond string) (float64, int, error) {
-	q := fmt.Sprintf(`SELECT COALESCE(SUM(%s), 0), COUNT(*) FROM %s WHERE %s IS NULL AND %s`, column, table, deletedCol, cond)
-	var args []any
-	if ownerCol != "" && scope != authz.ScopeAll {
-		empID, found := employeeIDByIdentity(ctx, pool, identityID)
-		if !found {
-			return 0, 0, nil
-		}
-		q += fmt.Sprintf(` AND %s = $1`, ownerCol)
-		args = append(args, empID)
-	}
-	var total float64
-	var n int
-	if err := pool.QueryRow(ctx, q, args...).Scan(&total, &n); err != nil {
-		return 0, 0, fmt.Errorf("sum %s.%s: %w", table, column, err)
-	}
-	return total, n, nil
 }
 
 // maxAILineItems caps how many line items a summary spells out, keeping a

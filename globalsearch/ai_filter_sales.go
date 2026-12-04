@@ -3,6 +3,7 @@ package globalsearch
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -20,7 +21,7 @@ const (
 )
 
 var (
-	invoiceFilterSpec = aiFilterSpec{statusKey: fieldStatus, customerKey: "customer_id", dueKey: "due_date", overdue: true}
+	invoiceFilterSpec = aiFilterSpec{statusKey: fieldStatus, customerKey: "customer_id", dueKey: "due_date", owed: true}
 	quoteFilterSpec   = aiFilterSpec{statusKey: fieldStatus, customerKey: "customer_id", dueKey: "valid_until"}
 	orderFilterSpec   = aiFilterSpec{statusKey: fieldStatusCode, customerKey: "customer_id", dueKey: "payment_due_date"}
 )
@@ -33,7 +34,28 @@ func aiStatusIDsFor(ctx context.Context, pool *pgxpool.Pool, spec aiFilterSpec, 
 	return aiStatusIDs(ctx, pool, recType, f.StatusCodes)
 }
 
+// owedStatusCodes narrows codes to the invoice statuses that still owe money
+// (all of them when codes is empty). An empty result means nothing can match.
+func owedStatusCodes(codes []string) []string {
+	owed := invoice.OutstandingStatusCodes()
+	if len(codes) == 0 {
+		return owed
+	}
+	var out []string
+	for _, c := range codes {
+		if slices.Contains(owed, c) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 func aiFilterInvoice(ctx context.Context, pool *pgxpool.Pool, scope authz.Scope, identityID string, f AIFilter, limit int) ([]AIFilterRow, bool, error) {
+	if f.Unpaid || f.Overdue {
+		if f.StatusCodes = owedStatusCodes(f.StatusCodes); len(f.StatusCodes) == 0 {
+			return nil, false, nil
+		}
+	}
 	ids, err := aiStatusIDsFor(ctx, pool, invoiceFilterSpec, aiRecTypeInvoice, f)
 	if err != nil {
 		return nil, false, err

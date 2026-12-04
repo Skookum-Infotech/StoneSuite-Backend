@@ -53,6 +53,9 @@ func TestAIFilterClauses(t *testing.T) {
 		{"bad date field", invoiceFilterSpec, AIFilter{DateField: "x", From: ptrT(d1)}, nil, nil, ErrFilterUnsupported},
 		{"overdue invoice", invoiceFilterSpec, AIFilter{Overdue: true, Today: today}, nil,
 			[]query.Clause{{Field: "due_date", Op: query.OpLt, Value: "2026-12-01"}, {Field: "balance_due", Op: query.OpGt, Value: 0.0}}, nil},
+		{"unpaid invoice", invoiceFilterSpec, AIFilter{Unpaid: true}, nil,
+			[]query.Clause{{Field: "balance_due", Op: query.OpGt, Value: 0.0}}, nil},
+		{"unpaid quote", quoteFilterSpec, AIFilter{Unpaid: true}, nil, nil, ErrFilterUnsupported},
 		{"overdue quote", quoteFilterSpec, AIFilter{Overdue: true, Today: today}, nil, nil, ErrFilterUnsupported},
 		{"overdue po", purchaseOrderFilterSpec, AIFilter{Overdue: true, Today: today}, nil, nil, ErrFilterUnsupported},
 		{"overdue without today", invoiceFilterSpec, AIFilter{Overdue: true}, nil, nil, ErrFilterUnsupported},
@@ -79,7 +82,7 @@ func TestAIFilterClauses_ResolverKeysExist(t *testing.T) {
 		"payment_due_date": true, "expected_date": true, "balance_due": true}
 	today := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	for _, spec := range []aiFilterSpec{invoiceFilterSpec, quoteFilterSpec, orderFilterSpec, purchaseOrderFilterSpec} {
-		f := AIFilter{StatusCodes: []string{"SENT"}, AmountMin: ptrF(1), DateField: AIFilterDateDue, From: ptrT(today), Overdue: spec.overdue, Today: today}
+		f := AIFilter{StatusCodes: []string{"SENT"}, AmountMin: ptrF(1), DateField: AIFilterDateDue, From: ptrT(today), Overdue: spec.owed, Today: today}
 		if spec.customerKey != "" {
 			f.CustomerID = "1"
 		}

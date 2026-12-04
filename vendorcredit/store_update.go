@@ -144,6 +144,9 @@ func SoftDelete(ctx context.Context, pool *pgxpool.Pool, id string, actorEmploye
 		actorOrSystem(actorEmployeeID), lc.internalID); err != nil {
 		return fmt.Errorf("delete vendor credit: %w", err)
 	}
+	if err := syncLedger(ctx, tx, lc.internalID, actorEmployeeID, ""); err != nil {
+		return err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit delete vendor credit: %w", err)
 	}

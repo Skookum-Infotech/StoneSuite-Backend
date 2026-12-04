@@ -34,7 +34,7 @@ func moduleConfig() approvalchain.ModuleConfig {
 // configured approver has signed off -- or a super admin overrides -- the
 // credit auto-advances to the gate's target status in the same call.
 func Approve(ctx context.Context, pool *pgxpool.Pool, uuid string, approverEmployeeID int, callerIsSuperAdmin bool) (*VendorCredit, error) {
-	_, err := approvalchain.Approve(ctx, pool, moduleConfig(), uuid, approverEmployeeID, callerIsSuperAdmin)
+	_, err := approvalchain.Approve(ctx, pool, approvalConfig(approverEmployeeID), uuid, approverEmployeeID, callerIsSuperAdmin)
 	switch {
 	case errors.Is(err, approvalchain.ErrNotFound):
 		return nil, ErrNotFound

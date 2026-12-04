@@ -50,6 +50,8 @@ type TenantOps struct {
 	// Sessions is the single-session guard whose cache sign-ins and logouts
 	// invalidate; nil is allowed (the cache then just expires on its own).
 	Sessions *tenancy.SessionGuard
+	// Emails sends the forgot-password email after the response.
+	Emails BackgroundEmails
 }
 
 // WithSessionGuard wires the single-session guard. Returns h for chaining.
@@ -1446,7 +1448,8 @@ func (h *TenantOps) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
 
-	// Timing-safe: always return 200 whether or not the email exists.
+	// Always return 200 whether or not the email exists, without waiting for the
+	// send, so neither the answer nor its timing says whether there is an account.
 	const successMsg = "If that email is registered, a reset link has been sent."
 
 	identity, err := h.CP.IdentityByEmail(r.Context(), req.Email)
@@ -1476,9 +1479,9 @@ func (h *TenantOps) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 	}
 
 	link := resetLink(token)
-	if err := services.SendPasswordResetEmail(r.Context(), identity.TenantID, identity.ID, identity.Email, identity.FullName, link); err != nil {
-		log.Printf("password reset email to %s failed (token still valid): %v", identity.Email, err)
-	}
+	h.Emails.send(r.Context(), identity.ID, "password reset email failed (token still valid)", func(ctx context.Context) error {
+		return services.SendPasswordResetEmail(ctx, identity.TenantID, identity.ID, identity.Email, identity.FullName, link)
+	})
 
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "message": successMsg})
 }

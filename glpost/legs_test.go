@@ -140,6 +140,37 @@ func TestActiveLegs(t *testing.T) {
 	})
 }
 
+func TestCreditLegs(t *testing.T) {
+	tests := []struct {
+		name string
+		legs []Leg
+		want map[string]int64 // debit minus credit, in cents
+	}{
+		{"credit memo with tax", CreditMemoLegs(CreditMemoAmounts{Tax: 1000, Grand: 11000}),
+			map[string]int64{SlotSalesReturns: 10000, SlotTaxPayable: 1000, SlotAR: -11000}},
+		{"credit memo without tax", CreditMemoLegs(CreditMemoAmounts{Grand: 5000}),
+			map[string]int64{SlotSalesReturns: 5000, SlotAR: -5000}},
+		{"vendor credit", VendorCreditLegs(7500),
+			map[string]int64{SlotAP: 7500, SlotCOGS: -7500}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			legs, err := activeLegs(tt.legs) // also fails an unbalanced set
+			if err != nil {
+				t.Fatalf("activeLegs: %v", err)
+			}
+			if len(legs) != len(tt.want) {
+				t.Fatalf("got %d legs, want %d", len(legs), len(tt.want))
+			}
+			for _, l := range legs {
+				if got := l.DebitCents - l.CreditCents; got != tt.want[l.Slot] {
+					t.Errorf("%s = %d, want %d", l.Slot, got, tt.want[l.Slot])
+				}
+			}
+		})
+	}
+}
+
 func TestAsUserError(t *testing.T) {
 	if _, ok := AsUserError(nil); ok {
 		t.Error("nil is not a user error")

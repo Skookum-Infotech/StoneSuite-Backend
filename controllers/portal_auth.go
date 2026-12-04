@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log"
 	"log/slog"
 	"net/http"
 	"time"
@@ -27,6 +26,8 @@ import (
 type PortalAuthOps struct {
 	CP     *tenancy.ControlPlane
 	Router *tenancy.Router
+	// Emails sends the forgot-password email after the response.
+	Emails BackgroundEmails
 }
 
 // NewPortalAuthOps constructs the handler group.
@@ -467,10 +468,10 @@ func (h *PortalAuthOps) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, ok)
 		return
 	}
-	if err := services.SendPasswordResetEmail(r.Context(), identity.TenantID, identity.ID, identity.Email, identity.FullName,
-		portalResetLink(token)); err != nil {
-		log.Printf("warn: portal reset email to %s failed: %v", identity.Email, err)
-	}
+	link := portalResetLink(token)
+	h.Emails.send(r.Context(), identity.ID, "portal reset email failed", func(ctx context.Context) error {
+		return services.SendPasswordResetEmail(ctx, identity.TenantID, identity.ID, identity.Email, identity.FullName, link)
+	})
 	writeJSON(w, http.StatusOK, ok)
 }
 

@@ -7,7 +7,6 @@ import (
 	"stonesuite-backend/dateonly"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -29,7 +28,7 @@ const periodsPerQuarter = PeriodsPerYear / 4
 // lock-step with accounting_period_status for every period this function
 // creates, the backward-compatibility property the whole lock design depends
 // on (see spec §2.1).
-func generateYear(ctx context.Context, tx pgx.Tx, start time.Time, base *time.Time, action string, employeeID int) (*FiscalYear, error) {
+func generateYear(ctx context.Context, tx querier, start time.Time, base *time.Time, action string, employeeID int) (*FiscalYear, error) {
 	start = FirstOfMonth(start)
 	fy := FiscalYear{
 		Name:   FiscalYearLabel(start),

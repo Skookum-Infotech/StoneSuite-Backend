@@ -72,6 +72,9 @@ func SoftDelete(ctx context.Context, pool *pgxpool.Pool, id string, actorEmploye
 			return err
 		}
 	}
+	if err := syncLedger(ctx, tx, internalID, actorEmployeeID, ""); err != nil {
+		return err
+	}
 	if err := auditTx(ctx, tx, auditDelete, id, before, employeeExtra(actorEmployeeID)); err != nil {
 		return err
 	}

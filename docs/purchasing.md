@@ -262,6 +262,9 @@ on a future date. On its scheduled date (in your company's time zone, set on
 the company profile) a Scheduled payment moves to Sent automatically when the daily
 scheduler runs (around 8 AM US Central); you can still mark it Sent by hand earlier.
 
+A vendor payment that is in your accounts can't be deleted. Void it first,
+which puts the money back, then delete it.
+
 ## Vendor Credits
 
 A Vendor Credit records a credit a vendor has issued you — for a return or
@@ -269,6 +272,11 @@ an adjustment — created from Purchases → Vendor Credits → New Vendor Credi
 Its statuses are Draft, Approved, Applied, or Void; Applied means the credit
 has been used against a vendor bill, the same way a Credit Memo is applied
 against a customer invoice.
+
+Approving a vendor credit lowers your costs on the Profit & Loss report, and
+voiding or deleting it reverses that. If the accounting period for the credit's
+date is closed, it can't be approved until you reopen the period or change the
+date.
 
 ## Expenses
 

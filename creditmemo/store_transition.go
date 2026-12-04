@@ -165,6 +165,9 @@ func Transition(ctx context.Context, pool *pgxpool.Pool, id, toStatusCode string
 		return nil, err
 	}
 
+	if err := syncLedger(ctx, tx, internalID, actorEmployeeID, curStatusCode); err != nil {
+		return nil, err
+	}
 	if err := auditTx(ctx, tx, auditTransition, id, before, employeeExtra(actorEmployeeID)); err != nil {
 		return nil, err
 	}

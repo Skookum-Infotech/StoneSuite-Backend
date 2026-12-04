@@ -11,7 +11,7 @@ import (
 )
 
 // Statuses that matter to the ledger. A payment is received once approved and
-// banked once deposited; DEPO is terminal and cannot be voided.
+// banked once deposited. Voiding either reverses what was posted.
 const (
 	ledgerApproved  = "APPV"
 	ledgerDeposited = "DEPO"

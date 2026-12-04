@@ -147,6 +147,9 @@ func Transition(ctx context.Context, pool *pgxpool.Pool, id, toStatusCode string
 		return nil, err
 	}
 
+	if err := syncLedger(ctx, tx, internalID, actorEmployeeID, curStatusCode); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("commit transition: %w", err)
 	}

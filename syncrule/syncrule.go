@@ -1,12 +1,13 @@
 // Package syncrule decides which connected integration may change a kind of
 // StoneSuite record. Every integration still receives the records it syncs; the
 // rule only says whose edits come back. Today the one shared record is the
-// customer (QuickBooks and HubSpot both have it); leads and prospects exist only
-// in HubSpot, so they need no rule.
+// customer (QuickBooks, HubSpot and Salesforce all have it); leads and prospects
+// exist only in HubSpot and Salesforce, whose latest edit wins, so they need no rule.
 //
 // The tenant admin picks a source per entity, or leaves it on Automatic, which
 // follows what is connected: QuickBooks when it is connected (its behaviour
-// before this rule existed), else HubSpot, else nobody.
+// before this rule existed), else HubSpot, else Salesforce,
+// else nobody.
 package syncrule
 
 import (
@@ -27,6 +28,7 @@ const (
 	SourceAuto       = "auto"
 	SourceQuickBooks = "quickbooks"
 	SourceHubSpot    = "hubspot"
+	SourceSalesforce = "salesforce"
 	SourceNone       = "none" // only StoneSuite changes it; integrations receive it
 )
 
@@ -42,9 +44,9 @@ var entities = []string{EntityCustomer}
 // Rule is one entity's setting and what it resolves to right now.
 type Rule struct {
 	Entity string `json:"entity"`
-	// Choice is what the admin picked: auto, quickbooks, hubspot or none.
+	// Choice is what the admin picked: auto, quickbooks, hubspot, salesforce or none.
 	Choice string `json:"choice"`
-	// Effective is the source actually used: quickbooks, hubspot or none. It differs
+	// Effective is the source actually used: quickbooks, hubspot, salesforce or none. It differs
 	// from Choice on Automatic, or when the chosen integration is not connected.
 	Effective string     `json:"effective"`
 	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
@@ -59,14 +61,15 @@ type Rules struct {
 
 // connections reports which integrations the tenant has connected.
 func connections(ctx context.Context, pool *pgxpool.Pool) (map[string]bool, error) {
-	var qbo, hs bool
+	var qbo, hs, sf bool
 	err := pool.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM qbo_connection WHERE id = 1),
-		       EXISTS (SELECT 1 FROM hs_connection WHERE id = 1)`).Scan(&qbo, &hs)
+		       EXISTS (SELECT 1 FROM hs_connection WHERE id = 1),
+		       EXISTS (SELECT 1 FROM sf_connection WHERE id = 1)`).Scan(&qbo, &hs, &sf)
 	if err != nil {
 		return nil, fmt.Errorf("syncrule: read connections: %w", err)
 	}
-	return map[string]bool{SourceQuickBooks: qbo, SourceHubSpot: hs}, nil
+	return map[string]bool{SourceQuickBooks: qbo, SourceHubSpot: hs, SourceSalesforce: sf}, nil
 }
 
 // effective resolves a choice against what is connected.
@@ -80,6 +83,8 @@ func effective(choice string, connected map[string]bool) string {
 		return SourceQuickBooks
 	case connected[SourceHubSpot]:
 		return SourceHubSpot
+	case connected[SourceSalesforce]:
+		return SourceSalesforce
 	default:
 		return SourceNone
 	}
@@ -116,7 +121,7 @@ func List(ctx context.Context, pool *pgxpool.Pool) (Rules, error) {
 		return Rules{}, err
 	}
 	out := Rules{Connected: []string{}}
-	for _, src := range []string{SourceQuickBooks, SourceHubSpot} {
+	for _, src := range []string{SourceQuickBooks, SourceHubSpot, SourceSalesforce} {
 		if conn[src] {
 			out.Connected = append(out.Connected, src)
 		}
@@ -158,7 +163,7 @@ func validEntity(e string) bool {
 
 func validSource(s string) bool {
 	switch s {
-	case SourceAuto, SourceQuickBooks, SourceHubSpot, SourceNone:
+	case SourceAuto, SourceQuickBooks, SourceHubSpot, SourceSalesforce, SourceNone:
 		return true
 	}
 	return false

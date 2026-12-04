@@ -10,6 +10,8 @@ func TestEffective(t *testing.T) {
 	both := map[string]bool{SourceQuickBooks: true, SourceHubSpot: true}
 	qboOnly := map[string]bool{SourceQuickBooks: true}
 	hsOnly := map[string]bool{SourceHubSpot: true}
+	sfOnly := map[string]bool{SourceSalesforce: true}
+	crms := map[string]bool{SourceHubSpot: true, SourceSalesforce: true}
 	neither := map[string]bool{}
 
 	tests := []struct {
@@ -26,6 +28,9 @@ func TestEffective(t *testing.T) {
 		{"QuickBooks chosen and connected", SourceQuickBooks, both, SourceQuickBooks},
 		{"chosen system disconnected falls back to automatic", SourceHubSpot, qboOnly, SourceQuickBooks},
 		{"chosen QuickBooks disconnected falls back to HubSpot", SourceQuickBooks, hsOnly, SourceHubSpot},
+		{"auto with Salesforce only", SourceAuto, sfOnly, SourceSalesforce},
+		{"auto prefers HubSpot over Salesforce, as before Salesforce", SourceAuto, crms, SourceHubSpot},
+		{"Salesforce chosen and connected", SourceSalesforce, crms, SourceSalesforce},
 		{"none stays none even when connected", SourceNone, both, SourceNone},
 	}
 	for _, tt := range tests {
@@ -38,9 +43,9 @@ func TestEffective(t *testing.T) {
 func TestValidation(t *testing.T) {
 	assert.True(t, validEntity(EntityCustomer))
 	assert.False(t, validEntity("lead"))
-	for _, s := range []string{SourceAuto, SourceQuickBooks, SourceHubSpot, SourceNone} {
+	for _, s := range []string{SourceAuto, SourceQuickBooks, SourceHubSpot, SourceSalesforce, SourceNone} {
 		assert.True(t, validSource(s), s)
 	}
-	assert.False(t, validSource("salesforce"))
+	assert.False(t, validSource("zoho"))
 	assert.False(t, validSource(""))
 }

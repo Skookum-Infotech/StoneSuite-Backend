@@ -261,6 +261,12 @@ New Credit Memo. Its statuses are Draft, Approved, Applied, or Void; Applied
 means the credit has been used against an invoice, the same way a Payment
 is applied to reduce what a customer still owes.
 
+Approving a credit memo lowers your income on the Profit & Loss report, and
+voiding or deleting it puts that income back. A credit memo made from a
+customer's overpayment does not change your income, because that money was
+never a sale. If the accounting period for the credit memo's date is closed, it
+can't be approved until you reopen the period or change the date.
+
 ## Refunds
 
 A Refund records money paid back to a customer, created from Sales → Refunds

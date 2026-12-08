@@ -98,7 +98,7 @@ const returnPagePath = "/payment/complete"
 func (s *Service) returnURL(invoiceID, mode string) string {
 	base := strings.TrimRight(s.client.cfg.AppBaseURL, "/")
 	u, err := url.Parse(base)
-	if err != nil || u.Host == "" || !(u.Scheme == "https" || (u.Scheme == "http" && mode == ModeTest)) {
+	if err != nil || u.Host == "" || (u.Scheme != "https" && (u.Scheme != "http" || mode != ModeTest)) {
 		return ""
 	}
 	return base + returnPagePath + "?invoice=" + url.QueryEscape(invoiceID)

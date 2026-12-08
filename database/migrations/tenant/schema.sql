@@ -11201,3 +11201,45 @@ CREATE TABLE IF NOT EXISTS ramp_webhook_event (
     processed_at TIMESTAMPTZ NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ramp_webhook_event_pending ON ramp_webhook_event(received_at) WHERE processed_at IS NULL;
+
+-- ============================================================
+-- STRIPE (Configuration -> Integrations): pay-online links on invoices.
+-- Each tenant brings their own Stripe account; the key and signing secret are
+-- stored encrypted.
+-- ============================================================
+
+-- STRIPE: the one connection of this tenant.
+CREATE TABLE IF NOT EXISTS stripe_connection (
+    id                 SMALLINT    PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    -- Control-plane tenant id, for the webhook address and admin alerts.
+    tenant_id          TEXT        NOT NULL,
+    secret_key_enc     TEXT        NOT NULL,
+    key_hint           TEXT        NOT NULL DEFAULT '',
+    mode               TEXT        NOT NULL CHECK (mode IN ('test', 'live')),
+    -- auth_error: Stripe refused the key; no links until it is entered again.
+    state              TEXT        NOT NULL DEFAULT 'active' CHECK (state IN ('active', 'auth_error')),
+    state_message      TEXT        NOT NULL DEFAULT '',
+    -- webhook_id is '' when the signing secret was pasted by hand.
+    webhook_id         TEXT        NOT NULL DEFAULT '',
+    webhook_secret_enc TEXT        NOT NULL DEFAULT '',
+    webhook_error      TEXT        NOT NULL DEFAULT '',
+    webhook_event_at   TIMESTAMPTZ NULL,
+    connected_by       UUID        REFERENCES users(id) ON DELETE SET NULL,
+    connected_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- STRIPE: the payment links made for invoices. At most one per invoice is active;
+-- older ones are kept so a late payment still finds its invoice.
+CREATE TABLE IF NOT EXISTS stripe_payment_link (
+    link_id        TEXT          PRIMARY KEY,
+    invoice_uuid   UUID          NOT NULL,
+    url            TEXT          NOT NULL,
+    amount         NUMERIC(15,2) NOT NULL,
+    currency       TEXT          NOT NULL,
+    mode           TEXT          NOT NULL,
+    active         BOOLEAN       NOT NULL DEFAULT TRUE,
+    created_at     TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    deactivated_at TIMESTAMPTZ   NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_stripe_payment_link_active ON stripe_payment_link(invoice_uuid) WHERE active;

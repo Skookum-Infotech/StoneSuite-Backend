@@ -57,6 +57,7 @@ import (
 	"stonesuite-backend/secret"
 	"stonesuite-backend/services"
 	"stonesuite-backend/storage"
+	"stonesuite-backend/stripe"
 	"stonesuite-backend/tenancy"
 	"stonesuite-backend/usage"
 	"stonesuite-backend/vendorbill"
@@ -170,6 +171,8 @@ func main() {
 	var sfAutoSync *salesforce.AutoSyncTrigger
 	// rampAutoSync syncs vendor bills with Ramp shortly after they change; stopped at shutdown.
 	var rampAutoSync *ramp.AutoSyncTrigger
+	// stripeAutoSync keeps invoice pay links matching what is owed; stopped at shutdown.
+	var stripeAutoSync *stripe.AutoSyncTrigger
 	// requestMeter aggregates per-tenant request counts hourly; nil without a control plane.
 	var requestMeter *usage.RequestMeter
 	// aiToggler implements controllers.PlatformToggleListener: it owns the
@@ -455,6 +458,20 @@ func main() {
 	}), cipher)
 	rampAutoSync = ramp.NewAutoSyncTrigger(rampService)
 
+	// Stripe (Configuration -> Integrations): pay-online links on invoices. Each tenant
+	// enters their own keys in the app; the server needs only the secret cipher and
+	// its own public address, which Stripe posts payment events to.
+	stripeService := stripe.NewService(stripe.NewClient(stripe.Config{
+		WebhookBaseURL: config.AppConfig.APIBaseURL,
+		AppBaseURL:     config.AppConfig.FrontendURL,
+	}), cipher)
+	stripeAutoSync = stripe.NewAutoSyncTrigger(stripeService)
+	// What changes an invoice's balance: QuickBooks pushes it, Stripe re-prices its link.
+	moneyChanged := func(pool *pgxpool.Pool) {
+		qboAutoSync.Trigger(pool)
+		stripeAutoSync.Trigger(pool)
+	}
+
 	// Multi-tenant routes (the control plane is always configured at this point).
 	if tenantOps != nil {
 		// Internal: date-triggered automation (scheduled vendor payments, ...).
@@ -699,6 +716,7 @@ func main() {
 		mux.Handle("GET /api/portal/invoices", portalChain(portalDocOps.ListInvoices))
 		mux.Handle("POST /api/portal/invoices/search", portalChain(portalDocOps.SearchInvoices))
 		mux.Handle("GET /api/portal/invoices/{uuid}", portalChain(portalDocOps.GetInvoice))
+		mux.Handle("GET /api/portal/invoices/{uuid}/pay-link", portalChain(portalDocOps.InvoicePayLink))
 		mux.Handle("GET /api/portal/payments", portalChain(portalDocOps.ListPayments))
 		mux.Handle("POST /api/portal/payments/search", portalChain(portalDocOps.SearchPayments))
 		mux.Handle("GET /api/portal/payments/{uuid}", portalChain(portalDocOps.GetPayment))
@@ -1056,6 +1074,19 @@ func main() {
 		mux.Handle("GET /api/tenant/integrations/salesforce/log", tenantChain(salesforceOps.Log))
 		mux.Handle("GET /api/tenant/integrations/salesforce/record-status", tenantChain(salesforceOps.RecordStatus))
 		mux.Handle("PUT /api/tenant/integrations/salesforce/auto-sync", tenantChain(salesforceOps.SetAutoSync))
+		stripeOps := controllers.NewStripeOps(stripeService)
+		{
+			// Unauthenticated but signed: each tenant posts to its own address and has its
+			// own signing secret, checked against the signature over the raw body.
+			stripeWebhookOps := controllers.NewStripeWebhookOps(stripeService, cp, cp, tenantRouter.PoolFor, qboAutoSync.Trigger)
+			stripeWebhookRateLimiter := middleware.NewRateLimiter(shutdownCtx, 10, 100)
+			mux.Handle("POST /api/webhooks/stripe/{tenant}", stripeWebhookRateLimiter.PerIPFunc(stripeWebhookOps.Receive))
+		}
+		mux.Handle("GET /api/tenant/integrations/stripe", tenantChain(stripeOps.GetStatus))
+		mux.Handle("POST /api/tenant/integrations/stripe", tenantChain(stripeOps.Connect))
+		mux.Handle("POST /api/tenant/integrations/stripe/check", tenantChain(stripeOps.Check))
+		mux.Handle("POST /api/tenant/integrations/stripe/disconnect", tenantChain(stripeOps.Disconnect))
+
 		rampOps := controllers.NewRampOps(rampService)
 		if cp != nil && tenantRouter != nil {
 			// Public like the QuickBooks and HubSpot webhooks: each tenant's subscription
@@ -1272,7 +1303,12 @@ func main() {
 					return docpdf.PrintableDoc{}, controllers.DocMeta{}, fmt.Errorf("load invoice: %w", err)
 				}
 				email, name := invoice.Recipient(*inv)
-				return invoice.ToPrintable(*inv, seller),
+				printable := invoice.ToPrintable(*inv, seller)
+				// A missing pay link must never block the PDF.
+				if printable.PayURL, err = stripe.PayURL(ctx, pool, uuid); err != nil {
+					slog.WarnContext(ctx, "invoice printed without its pay link", "invoice", uuid, "error", err)
+				}
+				return printable,
 					controllers.DocMeta{WorkflowKey: "invoice", Number: inv.Number, CustomerID: inv.Customer.ID, CurrencyID: inv.CurrencyID, DefaultRecipientEmail: email, DefaultRecipientName: name, DefaultSubject: "Your Invoice " + inv.Number}, nil
 			},
 			"quote": func(ctx context.Context, pool *pgxpool.Pool, uuid string, seller docpdf.Seller) (docpdf.PrintableDoc, controllers.DocMeta, error) {
@@ -1357,7 +1393,7 @@ func main() {
 		// credit) and the vendor profile itself, not on the internal purchase
 		// order -- Export PDF stays available for it via docLoaders above.
 		docSendDisabled := map[string]bool{"purchase_order": true}
-		docOps := controllers.NewDocumentOps(docLoaders, docSendDisabled, r2Client)
+		docOps := controllers.NewDocumentOps(docLoaders, docSendDisabled, r2Client).WithPayLinker(stripeService)
 		if cp != nil && tenantRouter != nil {
 			docOps.WithPublicDownload(cp, tenantRouter.PoolFor)
 			// Customer PDF link from the email card: no login, signed + expiring.
@@ -2008,7 +2044,9 @@ func main() {
 		mux.Handle("GET /api/tenant/expenses/{uuid}/audit", tenantChain(expOps.Audit))
 
 		// Invoice: dedicated v2 relational module, sibling of sales order.
-		invOps := controllers.NewInvoiceOps(cp).WithInvoiceChangeHook(qboAutoSync.Trigger)
+		invOps := controllers.NewInvoiceOps(cp).WithInvoiceChangeHook(moneyChanged).WithPayLinker(stripeService)
+		mux.Handle("GET /api/tenant/invoices/{uuid}/pay-link", tenantChain(invOps.PayLink))
+		mux.Handle("POST /api/tenant/invoices/{uuid}/pay-link", tenantChain(invOps.CreatePayLink))
 		mux.Handle("GET /api/tenant/invoices", tenantChain(invOps.List))
 		mux.Handle("POST /api/tenant/invoices/search", tenantChain(invOps.Search))
 		mux.Handle("POST /api/tenant/invoices", tenantChain(invOps.Create))
@@ -2024,7 +2062,7 @@ func main() {
 		// Payment: dedicated v2 relational module, sibling of invoice. Its
 		// payment_application ledger is now the source of truth for invoice AR
 		// balances (spec docs/superpowers/specs/2026-07-13-payments-module-design.md).
-		payOps := controllers.NewPaymentOps(cp).WithPaymentChangeHook(qboAutoSync.Trigger)
+		payOps := controllers.NewPaymentOps(cp).WithPaymentChangeHook(moneyChanged)
 		mux.Handle("GET /api/tenant/payments", tenantChain(payOps.List))
 		mux.Handle("POST /api/tenant/payments/search", tenantChain(payOps.Search))
 		mux.Handle("POST /api/tenant/payments", tenantChain(payOps.Create))
@@ -2045,7 +2083,7 @@ func main() {
 		// the non-cash half of an invoice's balance_due — payment_application
 		// remains the cash half (spec
 		// docs/superpowers/specs/2026-07-15-credit-memo-module-design.md).
-		cmOps := controllers.NewCreditMemoOps(cp).WithCreditMemoChangeHook(qboAutoSync.Trigger)
+		cmOps := controllers.NewCreditMemoOps(cp).WithCreditMemoChangeHook(moneyChanged)
 		mux.Handle("GET /api/tenant/credit-memos", tenantChain(cmOps.List))
 		mux.Handle("POST /api/tenant/credit-memos/search", tenantChain(cmOps.Search))
 		mux.Handle("POST /api/tenant/credit-memos", tenantChain(cmOps.Create))
@@ -2324,6 +2362,9 @@ func main() {
 	}
 	if rampAutoSync != nil {
 		workers = append(workers, namedStopper{"ramp-autosync", rampAutoSync})
+	}
+	if stripeAutoSync != nil {
+		workers = append(workers, namedStopper{"stripe-autosync", stripeAutoSync})
 	}
 	stopWorkersConcurrently(workers, workerStopTimeout)
 

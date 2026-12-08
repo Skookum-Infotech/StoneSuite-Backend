@@ -157,6 +157,7 @@ func (s *Service) sync(ctx context.Context, pool *pgxpool.Pool, invoiceUUID stri
 	made, err := s.client.createLink(ctx, key, linkRequest{
 		InvoiceID: invoiceUUID, CustomerID: o.CustomerID, Number: o.Number, Currency: o.Currency,
 		AmountMinor: ToMinor(o.Balance, o.Currency),
+		ReturnURL:   s.returnURL(invoiceUUID, conn.Mode),
 	})
 	if err != nil {
 		return nil, s.noteFailure(ctx, pool, err)

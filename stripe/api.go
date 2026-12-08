@@ -3,6 +3,7 @@ package stripe
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -32,6 +33,8 @@ type remoteWebhook struct {
 type linkRequest struct {
 	InvoiceID, CustomerID, Number, Currency string
 	AmountMinor                             int64
+	// ReturnURL is where the payer goes after paying; "" shows Stripe's own thank-you.
+	ReturnURL string
 }
 
 // checkKey reads one payment link: the cheapest call that proves the key works and
@@ -44,18 +47,34 @@ func (c *Client) checkKey(ctx context.Context, key string) error {
 func (c *Client) createLink(ctx context.Context, key string, in linkRequest) (remoteLink, error) {
 	name := "Invoice " + in.Number
 	form := url.Values{
-		"line_items[0][quantity]":                               {"1"},
-		"line_items[0][price_data][currency]":                   {in.Currency},
-		"line_items[0][price_data][unit_amount]":                {strconv.FormatInt(in.AmountMinor, 10)},
-		"line_items[0][price_data][product_data][name]":         {name},
-		"metadata[" + metaInvoiceID + "]":                       {in.InvoiceID},
-		"metadata[" + metaCustomerID + "]":                      {in.CustomerID},
-		"payment_intent_data[description]":                      {name},
-		"payment_intent_data[metadata][" + metaInvoiceID + "]":  {in.InvoiceID},
-		"restrictions[completed_sessions][limit]":               {"1"},
-		"after_completion[type]":                                {"hosted_confirmation"},
-		"after_completion[hosted_confirmation][custom_message]": {"Thank you. Your payment for " + name + " has been received."},
+		"line_items[0][quantity]":                              {"1"},
+		"line_items[0][price_data][currency]":                  {in.Currency},
+		"line_items[0][price_data][unit_amount]":               {strconv.FormatInt(in.AmountMinor, 10)},
+		"line_items[0][price_data][product_data][name]":        {name},
+		"metadata[" + metaInvoiceID + "]":                      {in.InvoiceID},
+		"metadata[" + metaCustomerID + "]":                     {in.CustomerID},
+		"payment_intent_data[description]":                     {name},
+		"payment_intent_data[metadata][" + metaInvoiceID + "]": {in.InvoiceID},
+		"restrictions[completed_sessions][limit]":              {"1"},
 	}
+	if in.ReturnURL != "" {
+		form.Set("after_completion[type]", "redirect")
+		form.Set("after_completion[redirect][url]", in.ReturnURL)
+		out, err := c.postLink(ctx, key, form)
+		var apiErr *APIError
+		if !errors.As(err, &apiErr) || apiErr.Status != http.StatusBadRequest {
+			return out, err
+		}
+		// Taking the money matters more than where the payer lands afterwards.
+		slog.WarnContext(ctx, "stripe: link made without a return address", "err", err)
+		form.Del("after_completion[redirect][url]")
+	}
+	form.Set("after_completion[type]", "hosted_confirmation")
+	form.Set("after_completion[hosted_confirmation][custom_message]", "Thank you. Your payment for "+name+" has been received.")
+	return c.postLink(ctx, key, form)
+}
+
+func (c *Client) postLink(ctx context.Context, key string, form url.Values) (remoteLink, error) {
 	var out remoteLink
 	err := c.call(ctx, key, http.MethodPost, pathPaymentLinks, form, &out)
 	if err == nil && (out.ID == "" || out.URL == "") {

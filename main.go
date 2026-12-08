@@ -463,6 +463,7 @@ func main() {
 	// its own public address, which Stripe posts payment events to.
 	stripeService := stripe.NewService(stripe.NewClient(stripe.Config{
 		WebhookBaseURL: config.AppConfig.APIBaseURL,
+		AppBaseURL:     config.AppConfig.FrontendURL,
 	}), cipher)
 	stripeAutoSync = stripe.NewAutoSyncTrigger(stripeService)
 	// What changes an invoice's balance: QuickBooks pushes it, Stripe re-prices its link.

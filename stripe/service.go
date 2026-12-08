@@ -90,6 +90,20 @@ func (s *Service) webhookAddress(tenantID string) (address string, public bool) 
 	return address, true
 }
 
+// returnPagePath is the web app's public "thank you for your payment" page.
+const returnPagePath = "/payment/complete"
+
+// returnURL is where a payer is sent after paying this invoice, or "" when the app has
+// no address Stripe takes: live mode requires HTTPS.
+func (s *Service) returnURL(invoiceID, mode string) string {
+	base := strings.TrimRight(s.client.cfg.AppBaseURL, "/")
+	u, err := url.Parse(base)
+	if err != nil || u.Host == "" || !(u.Scheme == "https" || (u.Scheme == "http" && mode == ModeTest)) {
+		return ""
+	}
+	return base + returnPagePath + "?invoice=" + url.QueryEscape(invoiceID)
+}
+
 // Status reports the tenant's connection.
 func (s *Service) Status(ctx context.Context, pool *pgxpool.Pool, tenantID string) (Status, error) {
 	var st Status

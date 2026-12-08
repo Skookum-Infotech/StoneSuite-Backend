@@ -27,6 +27,8 @@ type Config struct {
 	BaseURL string
 	// WebhookBaseURL is this backend's public HTTPS address, which Stripe posts to.
 	WebhookBaseURL string
+	// AppBaseURL is the web app's address, where a payer is sent after paying.
+	AppBaseURL string
 }
 
 // Client calls the Stripe API with whichever tenant's key it is given.

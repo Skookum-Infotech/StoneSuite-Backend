@@ -13989,6 +13989,440 @@
         ]
       }
     },
+    "/api/tenant/integrations/ramp": {
+      "get": {
+        "operationId": "get_tenant_integrations_ramp",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.GetStatus",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/ramp/auto-sync": {
+      "put": {
+        "operationId": "put_tenant_integrations_ramp_auto_sync",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.SetAutoSync",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/ramp/callback": {
+      "post": {
+        "operationId": "post_tenant_integrations_ramp_callback",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.Callback",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/ramp/check": {
+      "post": {
+        "operationId": "post_tenant_integrations_ramp_check",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.Check",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/ramp/connect": {
+      "post": {
+        "operationId": "post_tenant_integrations_ramp_connect",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.Connect",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/ramp/disconnect": {
+      "post": {
+        "operationId": "post_tenant_integrations_ramp_disconnect",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.Disconnect",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/ramp/log": {
+      "get": {
+        "operationId": "get_tenant_integrations_ramp_log",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.Log",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/ramp/pull": {
+      "post": {
+        "operationId": "post_tenant_integrations_ramp_pull",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.Pull",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/ramp/record-status": {
+      "get": {
+        "operationId": "get_tenant_integrations_ramp_record_status",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.RecordStatus",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/ramp/sync": {
+      "post": {
+        "operationId": "post_tenant_integrations_ramp_sync",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.Sync",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/ramp/sync/record": {
+      "post": {
+        "operationId": "post_tenant_integrations_ramp_sync_record",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.SyncRecord",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/ramp/vendor-owner": {
+      "put": {
+        "operationId": "put_tenant_integrations_ramp_vendor_owner",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.SetVendorOwner",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/ramp/vendor-owners": {
+      "get": {
+        "operationId": "get_tenant_integrations_ramp_vendor_owners",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.VendorOwners",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/ramp/webhook": {
+      "post": {
+        "operationId": "post_tenant_integrations_ramp_webhook",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.SetUpWebhook",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
     "/api/tenant/integrations/salesforce": {
       "get": {
         "operationId": "get_tenant_integrations_salesforce",
@@ -28582,6 +29016,42 @@
           }
         },
         "summary": "qboWebhookOps.Receive",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/webhooks/ramp/{tenant}": {
+      "post": {
+        "operationId": "post_webhooks_ramp_tenant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "summary": "rampWebhookOps.Receive",
         "tags": [
           "system"
         ]

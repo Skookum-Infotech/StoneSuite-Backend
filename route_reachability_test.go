@@ -216,6 +216,14 @@ func TestUnauthenticatedEndpointsArePinned(t *testing.T) {
 		// not configured.
 		"POST /api/webhooks/hubspot": true,
 
+		// Machine-only: Ramp's bill events, one subscription per tenant. No JWT; the
+		// path names the tenant, and an event is stored only after its HMAC-SHA256
+		// over the raw body matches that tenant's own subscription secret. The one
+		// unsigned request accepted is Ramp's verification challenge, which is only
+		// handed back to Ramp for that tenant's subscription and is ignored once it
+		// is active. Body capped at 64 KiB and per-IP rate-limited.
+		"POST /api/webhooks/ramp/{tenant}": true,
+
 		// Machine-only: stonesuite-notify forwarding a customer's reply to an
 		// order email (it receives Resend's email.received webhook and fetches the
 		// mail; this backend never contacts Resend). No JWT; HMAC-signed with

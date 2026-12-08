@@ -50,6 +50,7 @@ import (
 	"stonesuite-backend/purchaseorder"
 	"stonesuite-backend/quickbooks"
 	"stonesuite-backend/quote"
+	"stonesuite-backend/ramp"
 	"stonesuite-backend/recordemail"
 	"stonesuite-backend/salesforce"
 	"stonesuite-backend/salesorder"
@@ -167,6 +168,8 @@ func main() {
 	// sfAutoSync pushes leads, prospects and customers to Salesforce shortly after
 	// they change; stopped at shutdown.
 	var sfAutoSync *salesforce.AutoSyncTrigger
+	// rampAutoSync syncs vendor bills with Ramp shortly after they change; stopped at shutdown.
+	var rampAutoSync *ramp.AutoSyncTrigger
 	// requestMeter aggregates per-tenant request counts hourly; nil without a control plane.
 	var requestMeter *usage.RequestMeter
 	// aiToggler implements controllers.PlatformToggleListener: it owns the
@@ -440,6 +443,18 @@ func main() {
 		sfAutoSync.Trigger(pool)
 	})
 
+	// Ramp (Configuration -> Integrations): accounts payable. Same token handling as
+	// the others. The app is created by hand in Ramp's Developer Console.
+	rampService := ramp.NewService(ramp.NewClient(ramp.Config{
+		ClientID:     config.AppConfig.RampClientID,
+		ClientSecret: config.AppConfig.RampClientSecret,
+		RedirectURI:  config.AppConfig.RampRedirectURI,
+		Environment:  config.AppConfig.RampEnvironment,
+		// Ramp posts events here; a localhost address means no webhook (Sync now only).
+		WebhookBaseURL: config.AppConfig.RampWebhookBaseURL,
+	}), cipher)
+	rampAutoSync = ramp.NewAutoSyncTrigger(rampService)
+
 	// Multi-tenant routes (the control plane is always configured at this point).
 	if tenantOps != nil {
 		// Internal: date-triggered automation (scheduled vendor payments, ...).
@@ -461,7 +476,7 @@ func main() {
 		// No domain-event consumers are registered yet (ships dark); future
 		// features call domainEvents.Register at boot, before the first tick.
 		domainEvents := domainevent.NewRegistry()
-		automationDeps := automation.Deps{Send: automation.NotifySender{}, LinkURL: controllers.DocLinkURL, Events: domainEvents, QuickBooks: qboService, HubSpot: hubspotService, Salesforce: salesforceService}
+		automationDeps := automation.Deps{Send: automation.NotifySender{}, LinkURL: controllers.DocLinkURL, Events: domainEvents, QuickBooks: qboService, HubSpot: hubspotService, Salesforce: salesforceService, Ramp: rampService}
 		if cp != nil {
 			automationDeps.Portal = automation.ControlPlanePortalLookup(cp)
 		}
@@ -1041,6 +1056,29 @@ func main() {
 		mux.Handle("GET /api/tenant/integrations/salesforce/log", tenantChain(salesforceOps.Log))
 		mux.Handle("GET /api/tenant/integrations/salesforce/record-status", tenantChain(salesforceOps.RecordStatus))
 		mux.Handle("PUT /api/tenant/integrations/salesforce/auto-sync", tenantChain(salesforceOps.SetAutoSync))
+		rampOps := controllers.NewRampOps(rampService)
+		if cp != nil && tenantRouter != nil {
+			// Public like the QuickBooks and HubSpot webhooks: each tenant's subscription
+			// has its own secret, checked against the signature over the raw body. Ramp
+			// posts one event per request and retries failures with backoff.
+			rampWebhookOps := controllers.NewRampWebhookOps(rampService, cp, tenantRouter.PoolFor)
+			rampWebhookRateLimiter := middleware.NewRateLimiter(shutdownCtx, 10, 100)
+			mux.Handle("POST /api/webhooks/ramp/{tenant}", rampWebhookRateLimiter.PerIPFunc(rampWebhookOps.Receive))
+		}
+		mux.Handle("GET /api/tenant/integrations/ramp", tenantChain(rampOps.GetStatus))
+		mux.Handle("POST /api/tenant/integrations/ramp/connect", tenantChain(rampOps.Connect))
+		mux.Handle("POST /api/tenant/integrations/ramp/callback", tenantChain(rampOps.Callback))
+		mux.Handle("POST /api/tenant/integrations/ramp/check", tenantChain(rampOps.Check))
+		mux.Handle("POST /api/tenant/integrations/ramp/disconnect", tenantChain(rampOps.Disconnect))
+		mux.Handle("POST /api/tenant/integrations/ramp/webhook", tenantChain(rampOps.SetUpWebhook))
+		mux.Handle("POST /api/tenant/integrations/ramp/sync", tenantChain(rampOps.Sync))
+		mux.Handle("POST /api/tenant/integrations/ramp/sync/record", tenantChain(rampOps.SyncRecord))
+		mux.Handle("POST /api/tenant/integrations/ramp/pull", tenantChain(rampOps.Pull))
+		mux.Handle("GET /api/tenant/integrations/ramp/log", tenantChain(rampOps.Log))
+		mux.Handle("GET /api/tenant/integrations/ramp/record-status", tenantChain(rampOps.RecordStatus))
+		mux.Handle("PUT /api/tenant/integrations/ramp/auto-sync", tenantChain(rampOps.SetAutoSync))
+		mux.Handle("GET /api/tenant/integrations/ramp/vendor-owners", tenantChain(rampOps.VendorOwners))
+		mux.Handle("PUT /api/tenant/integrations/ramp/vendor-owner", tenantChain(rampOps.SetVendorOwner))
 		// Which connected integration may change customers (Configuration -> Integrations, Sync rules).
 		integrationRuleOps := controllers.NewIntegrationRuleOps()
 		mux.Handle("GET /api/tenant/integrations/sync-rules", tenantChain(integrationRuleOps.List))
@@ -1895,7 +1933,7 @@ func main() {
 		// router. ConvertToBill (PO -> Vendor Bill) is registered on the
 		// Purchase Order block above, not here — the route lives on the
 		// source, mirroring Requisition -> Purchase Order.
-		vbOps := controllers.NewVendorBillOps()
+		vbOps := controllers.NewVendorBillOps().WithBillChangeHook(rampAutoSync.Trigger)
 		mux.Handle("GET /api/tenant/vendor-bills", tenantChain(vbOps.List))
 		mux.Handle("POST /api/tenant/vendor-bills/search", tenantChain(vbOps.Search))
 		mux.Handle("POST /api/tenant/vendor-bills", tenantChain(vbOps.Create))
@@ -2283,6 +2321,9 @@ func main() {
 	}
 	if sfAutoSync != nil {
 		workers = append(workers, namedStopper{"salesforce-autosync", sfAutoSync})
+	}
+	if rampAutoSync != nil {
+		workers = append(workers, namedStopper{"ramp-autosync", rampAutoSync})
 	}
 	stopWorkersConcurrently(workers, workerStopTimeout)
 

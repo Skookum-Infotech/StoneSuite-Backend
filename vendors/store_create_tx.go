@@ -41,7 +41,7 @@ func CreateTx(ctx context.Context, tx pgx.Tx, in CreateVendorInput, actorEmploye
 	var newUUID string
 	if err := tx.QueryRow(ctx, insertSQL, insertArgs...).Scan(&internalID, &newUUID); err != nil {
 		if isForeignKeyViolation(err) {
-			return "", ClientError{Msg: "The referenced nationality/country does not exist."}
+			return "", ClientError{Msg: "The referenced nationality/country or state does not exist."}
 		}
 		return "", fmt.Errorf("insert vendor: %w", err)
 	}

@@ -59,7 +59,7 @@ const vendorSelect = `
 	       rs.record_status_name, rs.record_status_code,
 	       v.vendor_type,
 	       COALESCE(ou.id::text,''), v.vendor_owner_id,
-	       v.vendor_email, v.vendor_physical_address, v.vendor_fax_number,
+	       v.vendor_email, v.vendor_physical_address, v.vendor_addr_state, v.vendor_fax_number,
 	       v.vendor_global_location_number, v.vendor_isic_v4_code,
 	       v.vendor_associated_brands, v.vendor_awards_won, v.vendor_contact_point,
 	       v.vendor_funder, v.vendor_offer_catalog_url, v.vendor_point_of_sale_locations,
@@ -86,7 +86,7 @@ func scanVendor(row pgx.Row) (*Vendor, error) {
 		&v.Status, &v.StatusCode,
 		&v.VendorType,
 		&v.OwnerUserID, &v.OwnerEmployeeID,
-		&v.Email, &v.PhysicalAddress, &v.FaxNumber,
+		&v.Email, &v.PhysicalAddress, &v.StateID, &v.FaxNumber,
 		&v.GlobalLocationNumber, &v.ISICV4Code,
 		&brandsRaw, &v.AwardsWon, &contactRaw,
 		&v.Funder, &v.HasOfferCatalogURL, &v.PointOfSaleLocations,
@@ -267,6 +267,7 @@ func vendorColVals(in vendorFields) []colVal {
 	return []colVal{
 		{"vendor_email", in.Email, ""},
 		{"vendor_physical_address", in.PhysicalAddress, ""},
+		{"vendor_addr_state", in.StateID, ""},
 		{"vendor_fax_number", in.FaxNumber, ""},
 		{"vendor_global_location_number", in.GlobalLocationNumber, ""},
 		{"vendor_isic_v4_code", in.ISICV4Code, ""},
@@ -404,7 +405,7 @@ func Update(ctx context.Context, pool *pgxpool.Pool, uuid string, in UpdateVendo
 		"vendor_uuid = $1 AND vendor_deleted_at IS NULL")
 	if _, err := tx.Exec(ctx, updateSQL, updateArgs...); err != nil {
 		if isForeignKeyViolation(err) {
-			return nil, ClientError{Msg: "The referenced nationality/country does not exist."}
+			return nil, ClientError{Msg: "The referenced nationality/country or state does not exist."}
 		}
 		return nil, fmt.Errorf("update vendor: %w", err)
 	}

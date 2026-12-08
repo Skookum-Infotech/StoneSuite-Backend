@@ -10806,6 +10806,10 @@ ALTER TABLE vendor ADD COLUMN IF NOT EXISTS vendor_employee_id INTEGER NULL REFE
 CREATE UNIQUE INDEX IF NOT EXISTS uq_vendor_employee ON vendor (vendor_employee_id)
     WHERE vendor_employee_id IS NOT NULL AND vendor_deleted_at IS NULL;
 
+-- The vendor's state, beside the free-text physical address. Ramp requires a US
+-- vendor's state on its own.
+ALTER TABLE vendor ADD COLUMN IF NOT EXISTS vendor_addr_state INTEGER NULL REFERENCES lkp_state(state_id);
+
 -- EXPENSE: Reimbursed (set by hand) becomes Paid, set only when the vendor
 -- payment for the claim's vendor bill is Paid. Rows already on Reimbursed move
 -- to Paid; the old status stays in the lookup (history rows point at it) but
@@ -11085,3 +11089,115 @@ ALTER TABLE sf_connection ADD COLUMN IF NOT EXISTS looked_at TIMESTAMPTZ NULL;
 ALTER TABLE integration_sync_rule DROP CONSTRAINT IF EXISTS integration_sync_rule_source_check;
 ALTER TABLE integration_sync_rule ADD CONSTRAINT integration_sync_rule_source_check
     CHECK (source IN ('quickbooks', 'hubspot', 'salesforce', 'none'));
+
+-- ============================================================
+-- RAMP (Configuration -> Integrations): accounts payable sync.
+-- ============================================================
+
+-- RAMP: the one connection of this tenant (tokens encrypted).
+CREATE TABLE IF NOT EXISTS ramp_connection (
+    id                SMALLINT    PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    business_id       TEXT        NOT NULL,
+    business_name     TEXT        NOT NULL DEFAULT '',
+    entity_id         TEXT        NOT NULL,
+    entity_name       TEXT        NOT NULL DEFAULT '',
+    currency          TEXT        NOT NULL DEFAULT '',
+    scopes            TEXT        NOT NULL DEFAULT '',
+    access_token_enc  TEXT        NOT NULL,
+    refresh_token_enc TEXT        NOT NULL,
+    access_expires_at TIMESTAMPTZ NOT NULL,
+    connected_by      UUID        REFERENCES users(id) ON DELETE SET NULL,
+    connected_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    auto_sync         BOOLEAN     NOT NULL DEFAULT TRUE,
+    -- How far the sync has looked for new Ramp bills (NULL = since first connected).
+    bill_cursor       TIMESTAMPTZ NULL,
+    -- When someone opening vendor bills last started a look for changes (limits how often).
+    looked_at         TIMESTAMPTZ NULL
+);
+
+-- RAMP: which Ramp business the links below belong to, and when it was first connected
+-- (bills made before that are neither sent nor brought in). Outlives a disconnect, so
+-- reconnecting the same business carries on instead of making everything twice.
+CREATE TABLE IF NOT EXISTS ramp_business (
+    id                 SMALLINT    PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    business_id        TEXT        NOT NULL,
+    first_connected_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- RAMP: the Ramp user who owns the vendors StoneSuite adds there ('' = none chosen).
+ALTER TABLE ramp_business ADD COLUMN IF NOT EXISTS vendor_owner_id TEXT NOT NULL DEFAULT '';
+ALTER TABLE ramp_business ADD COLUMN IF NOT EXISTS vendor_owner_name TEXT NOT NULL DEFAULT '';
+
+-- RAMP: single-use OAuth handshake states (sha256 of the state), bound to the user who started it.
+CREATE TABLE IF NOT EXISTS ramp_oauth_state (
+    state_hash TEXT        PRIMARY KEY,
+    user_id    UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TIMESTAMPTZ NOT NULL
+);
+
+-- RAMP: a StoneSuite vendor's Ramp vendor.
+CREATE TABLE IF NOT EXISTS ramp_vendor_link (
+    local_id       TEXT        PRIMARY KEY,
+    ramp_id        TEXT        NOT NULL,
+    last_synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_ramp_vendor_link_ramp ON ramp_vendor_link(ramp_id);
+
+-- RAMP: a StoneSuite vendor bill's Ramp bill. origin says where the bill was made, and so
+-- who owns its amounts and lines. A bill StoneSuite sent is a draft (ramp_draft_id) until
+-- somebody submits it in Ramp (ramp_bill_id).
+CREATE TABLE IF NOT EXISTS ramp_bill_link (
+    local_id         TEXT        PRIMARY KEY,
+    origin           TEXT        NOT NULL CHECK (origin IN ('stonesuite', 'ramp')),
+    ramp_draft_id    TEXT        NOT NULL DEFAULT '',
+    ramp_bill_id     TEXT        NOT NULL DEFAULT '',
+    content_hash     TEXT        NOT NULL DEFAULT '',
+    ramp_state       TEXT        NOT NULL DEFAULT '',
+    deep_link        TEXT        NOT NULL DEFAULT '',
+    -- The StoneSuite vendor payment standing for money Ramp is moving, and how many were made.
+    payment_local_id TEXT        NOT NULL DEFAULT '',
+    payment_seq      INTEGER     NOT NULL DEFAULT 0,
+    done             BOOLEAN     NOT NULL DEFAULT FALSE,
+    -- What is wrong with this bill as of the last look, '' when nothing is.
+    problem          TEXT        NOT NULL DEFAULT '',
+    checked_at       TIMESTAMPTZ NULL,
+    last_synced_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE ramp_bill_link ADD COLUMN IF NOT EXISTS problem TEXT NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS idx_ramp_bill_link_bill ON ramp_bill_link(ramp_bill_id);
+CREATE INDEX IF NOT EXISTS idx_ramp_bill_link_draft ON ramp_bill_link(ramp_draft_id);
+
+-- RAMP: one row per sync attempt, shown as recent activity.
+CREATE TABLE IF NOT EXISTS ramp_sync_log (
+    id          BIGSERIAL   PRIMARY KEY,
+    object_type TEXT        NOT NULL,
+    direction   TEXT        NOT NULL,
+    local_id    TEXT        NOT NULL DEFAULT '',
+    ramp_id     TEXT        NOT NULL DEFAULT '',
+    status      TEXT        NOT NULL,
+    message     TEXT        NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_ramp_sync_log_record ON ramp_sync_log(local_id, id DESC);
+
+-- RAMP: the webhook subscription that tells StoneSuite about bill changes as they happen.
+-- webhook_state: '' / off, unavailable (no public HTTPS address), pending, active, failed.
+-- webhook_challenge holds Ramp's verification challenge until the subscription id is known.
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS webhook_id         TEXT        NOT NULL DEFAULT '';
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS webhook_secret_enc TEXT        NOT NULL DEFAULT '';
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS webhook_state      TEXT        NOT NULL DEFAULT '';
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS webhook_error      TEXT        NOT NULL DEFAULT '';
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS webhook_challenge  TEXT        NOT NULL DEFAULT '';
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS webhook_event_at   TIMESTAMPTZ NULL;
+
+-- RAMP: events Ramp posted, by Ramp's event id (a retry reuses it), until a pull has
+-- brought in what they are about. Handled ones are kept two weeks, then purged.
+CREATE TABLE IF NOT EXISTS ramp_webhook_event (
+    event_id     TEXT        PRIMARY KEY,
+    event_type   TEXT        NOT NULL,
+    object_id    TEXT        NOT NULL DEFAULT '',
+    received_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    processed_at TIMESTAMPTZ NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ramp_webhook_event_pending ON ramp_webhook_event(received_at) WHERE processed_at IS NULL;

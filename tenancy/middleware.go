@@ -93,6 +93,12 @@ func (rs *Resolver) Middleware(next http.Handler) http.Handler {
 	})
 }
 
+// ContextWithTenant attaches a tenant and its pool the way Middleware does, for a
+// request that identifies its tenant another way (a signed webhook).
+func ContextWithTenant(ctx context.Context, tenant *Tenant, pool *pgxpool.Pool) context.Context {
+	return context.WithValue(context.WithValue(ctx, tenantCtxKey, tenant), tenantPoolCtxKey, pool)
+}
+
 // TenantFromContext returns the resolved tenant for the request.
 func TenantFromContext(ctx context.Context) (*Tenant, error) {
 	t, ok := ctx.Value(tenantCtxKey).(*Tenant)

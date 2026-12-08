@@ -68,6 +68,11 @@ func documentEmail(d docpdf.PrintableDoc, message, fileName string, pdfSize int,
 	if message != "" {
 		paragraphs = append(paragraphs, services.Paragraph{services.Text(message)})
 	}
+	if d.PayURL != "" {
+		paragraphs = append(paragraphs, services.Paragraph{
+			services.Link("Pay this invoice online", d.PayURL), services.Text("."),
+		})
+	}
 	e := &services.Email{
 		Preheader:     kind + " " + d.Number + " from " + d.Seller.Name,
 		Badge:         "Document Sent",

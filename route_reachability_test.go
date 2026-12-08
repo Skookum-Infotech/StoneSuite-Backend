@@ -224,6 +224,12 @@ func TestUnauthenticatedEndpointsArePinned(t *testing.T) {
 		// is active. Body capped at 64 KiB and per-IP rate-limited.
 		"POST /api/webhooks/ramp/{tenant}": true,
 
+		// Signature-authenticated Stripe payment events (controllers.StripeWebhookOps),
+		// one address per tenant: the tenant's own Stripe account signs the raw body
+		// with that tenant's signing secret, and a timestamp bounds replays. Body
+		// capped at 1 MiB and per-IP rate-limited.
+		"POST /api/webhooks/stripe/{tenant}": true,
+
 		// Machine-only: stonesuite-notify forwarding a customer's reply to an
 		// order email (it receives Resend's email.received webhook and fetches the
 		// mail; this backend never contacts Resend). No JWT; HMAC-signed with

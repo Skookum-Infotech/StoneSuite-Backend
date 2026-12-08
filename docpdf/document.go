@@ -106,6 +106,9 @@ type PrintableDoc struct {
 	// estimate, sales order); a purchase order or vendor bill must not carry the
 	// seller's own bank details.
 	ShowPayment bool
+	// PayURL, when set, is printed as a clickable "pay online" band (an invoice
+	// with a payment link in the tenant's Stripe).
+	PayURL string
 
 	Terms string
 	Notes string
@@ -142,8 +145,9 @@ func Render(d PrintableDoc) ([]byte, error) {
 	drawHeader(pdf, d)
 	drawParties(pdf, d)
 	drawLineTable(pdf, d)
-	drawSummary(pdf, d, paymentReserve(pdf, d))
+	drawSummary(pdf, d, paymentReserve(pdf, d)+payOnlineReserve(d))
 	drawPayment(pdf, d)
+	drawPayOnline(pdf, d)
 
 	var buf bytes.Buffer
 	if err := pdf.Output(&buf); err != nil {

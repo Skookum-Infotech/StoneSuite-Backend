@@ -4,15 +4,15 @@
 > Regenerate with `go run ./cmd/gen-apidocs`.
 > Narrative and architecture live in [architecture-overview.md](architecture-overview.md).
 
-779 endpoints across 7 surfaces, read from `main.go`.
+787 endpoints across 7 surfaces, read from `main.go`.
 
 ## Auth posture at a glance
 
 | Requires | Endpoints |
 |---|---:|
-| staff token + tenant | 666 |
-| portal token + tenant | 32 |
-| none (rate-limited) | 31 |
+| staff token + tenant | 672 |
+| portal token + tenant | 33 |
+| none (rate-limited) | 32 |
 | staff token | 28 |
 | none | 17 |
 | portal token | 3 |
@@ -72,8 +72,9 @@ Every endpoint reachable with no credential. Worth re-reading whenever this list
 | `POST` | `/api/webhooks/hubspot` | rate-limited per IP |
 | `POST` | `/api/webhooks/quickbooks` | rate-limited per IP |
 | `POST` | `/api/webhooks/ramp/{tenant}` | rate-limited per IP |
+| `POST` | `/api/webhooks/stripe/{tenant}` | rate-limited per IP |
 
-## `system` — 11 endpoints
+## `system` — 12 endpoints
 
 Liveness, readiness and metrics. No credential.
 
@@ -116,6 +117,12 @@ Liveness, readiness and metrics. No credential.
 | Method | Path | Requires | Handler |
 |---|---|---|---|
 | `POST` | `/api/webhooks/ramp/{tenant}` | none (rate-limited) | `rampWebhookOps.Receive` |
+
+### stripe
+
+| Method | Path | Requires | Handler |
+|---|---|---|---|
+| `POST` | `/api/webhooks/stripe/{tenant}` | none (rate-limited) | `stripeWebhookOps.Receive` |
 
 ### usage
 
@@ -239,7 +246,7 @@ Public tenant onboarding and workspace-user invitations.
 | `POST` | `/api/onboarding/user-invite/accept` | none | `userOps.AcceptUserInvite` |
 | `GET` | `/api/onboarding/user-invite/{token}` | none | `userOps.GetUserInvite` |
 
-## `portal` — 42 endpoints
+## `portal` — 43 endpoints
 
 Customer portal — scoped read access, invitations, workspace switching.
 
@@ -295,6 +302,7 @@ Customer portal — scoped read access, invitations, workspace switching.
 | `POST` | `/api/portal/invoices/search` | portal token + tenant | `portalDocOps.SearchInvoices` |
 | `GET` | `/api/portal/invoices/{uuid}` | portal token + tenant | `portalDocOps.GetInvoice` |
 | `ANY` | `/api/portal/invoices/{uuid}/messages` | portal token + tenant | `portalDocOps.MessagesFor` |
+| `GET` | `/api/portal/invoices/{uuid}/pay-link` | portal token + tenant | `portalDocOps.InvoicePayLink` |
 
 ### me
 
@@ -426,7 +434,7 @@ Platform-admin operations across tenants.
 | `GET` | `/api/platform/usage/tenants/{tenantId}` | staff token | `platformUsageOps.TenantDetail` |
 | `GET` | `/api/platform/usage/watchlist` | staff token | `platformUsageOps.Watchlist` |
 
-## `tenant` — 665 endpoints
+## `tenant` — 671 endpoints
 
 The staff application. Every route requires a JWT and resolves a tenant database.
 
@@ -847,6 +855,10 @@ The staff application. Every route requires a JWT and resolves a tenant database
 | `GET` | `/api/tenant/integrations/salesforce/record-status` | staff token + tenant | `salesforceOps.RecordStatus` |
 | `POST` | `/api/tenant/integrations/salesforce/sync` | staff token + tenant | `salesforceOps.Sync` |
 | `POST` | `/api/tenant/integrations/salesforce/sync/record` | staff token + tenant | `salesforceOps.SyncRecord` |
+| `GET` | `/api/tenant/integrations/stripe` | staff token + tenant | `stripeOps.GetStatus` |
+| `POST` | `/api/tenant/integrations/stripe` | staff token + tenant | `stripeOps.Connect` |
+| `POST` | `/api/tenant/integrations/stripe/check` | staff token + tenant | `stripeOps.Check` |
+| `POST` | `/api/tenant/integrations/stripe/disconnect` | staff token + tenant | `stripeOps.Disconnect` |
 | `GET` | `/api/tenant/integrations/sync-rules` | staff token + tenant | `integrationRuleOps.List` |
 | `PUT` | `/api/tenant/integrations/sync-rules` | staff token + tenant | `integrationRuleOps.Set` |
 
@@ -977,6 +989,8 @@ The staff application. Every route requires a JWT and resolves a tenant database
 | `POST` | `/api/tenant/invoices/{uuid}/approve` | staff token + tenant | `invOps.Approve` |
 | `GET` | `/api/tenant/invoices/{uuid}/audit` | staff token + tenant | `invOps.Audit` |
 | `GET` | `/api/tenant/invoices/{uuid}/credit-memos` | staff token + tenant | `invOps.CreditMemos` |
+| `GET` | `/api/tenant/invoices/{uuid}/pay-link` | staff token + tenant | `invOps.PayLink` |
+| `POST` | `/api/tenant/invoices/{uuid}/pay-link` | staff token + tenant | `invOps.CreatePayLink` |
 | `POST` | `/api/tenant/invoices/{uuid}/payment` | staff token + tenant | `invOps.RecordPayment` |
 | `GET` | `/api/tenant/invoices/{uuid}/payments` | staff token + tenant | `invOps.Payments` |
 | `ANY` | `/api/tenant/invoices/{uuid}/portal-messages` | staff token + tenant | `portalMessageOps.MessagesFor` |

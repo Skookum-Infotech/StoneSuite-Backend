@@ -15,6 +15,7 @@ import (
 	"stonesuite-backend/middleware"
 	"stonesuite-backend/models"
 	"stonesuite-backend/query"
+	"stonesuite-backend/stripe"
 	"stonesuite-backend/tenancy"
 )
 
@@ -24,6 +25,8 @@ type InvoiceOps struct {
 	// status, so QuickBooks can be brought up to date (see quickbooks.AutoSyncTrigger).
 	// It must return quickly.
 	invoiceChanged func(pool *pgxpool.Pool)
+	// payLinks makes pay-online links in the tenant's own Stripe; see WithPayLinker.
+	payLinks *stripe.Service
 }
 
 func NewInvoiceOps(cp *tenancy.ControlPlane) *InvoiceOps { return &InvoiceOps{cp: cp} }

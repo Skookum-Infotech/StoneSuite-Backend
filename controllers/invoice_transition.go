@@ -30,6 +30,7 @@ func (h *InvoiceOps) Transition(w http.ResponseWriter, r *http.Request) {
 		invoiceFail(w, err, "Failed to transition invoice.")
 		return
 	}
+	h.linkOnSend(r.Context(), pool, id, inv.StatusCode)
 	notifyCustomerStatus(r.Context(), h.cp, identityID, inv.Customer.ID, custResInvoice, inv.StatusCode, custDisplayInvoice, inv.Number, inv.GrandTotal, id)
 	h.notifyInvoiceChanged(pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "invoice": inv})

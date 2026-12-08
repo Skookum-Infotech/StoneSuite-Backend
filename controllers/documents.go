@@ -17,6 +17,7 @@ import (
 	"stonesuite-backend/globalsearch"
 	"stonesuite-backend/services"
 	"stonesuite-backend/storage"
+	"stonesuite-backend/stripe"
 	"stonesuite-backend/tenancy"
 	"stonesuite-backend/userstore"
 	"stonesuite-backend/workflow"
@@ -72,6 +73,9 @@ type DocumentOps struct {
 	renderPDF func(docpdf.PrintableDoc) ([]byte, error)
 	// doNotContact is injectable for tests; defaults to crmstore.CustomerDoNotContact.
 	doNotContact doNotContactLookup
+	// payLinks puts a pay-online link on an invoice as it is emailed; nil leaves sends
+	// unchanged (see WithPayLinker).
+	payLinks *stripe.Service
 	// r2 is nil when R2 is not configured; the tenant-logo lookup is then
 	// skipped (not fatal) and the tenant's plate is left out of the masthead.
 	r2 *storage.Client
@@ -265,6 +269,7 @@ func (h *DocumentOps) Send(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	h.addPayLink(r.Context(), pool, meta.WorkflowKey, recordID, &p.doc)
 	sendID, outcome, serr := h.deliverKeyed(r.Context(), pool, identityID, ownerUserID, p, idemKey)
 	if serr != nil {
 		fail(w, serr.Status, serr.Msg)

@@ -4,15 +4,15 @@
 > Regenerate with `go run ./cmd/gen-apidocs`.
 > Narrative and architecture live in [architecture-overview.md](architecture-overview.md).
 
-777 endpoints across 7 surfaces, read from `main.go`.
+779 endpoints across 7 surfaces, read from `main.go`.
 
 ## Auth posture at a glance
 
 | Requires | Endpoints |
 |---|---:|
-| staff token + tenant | 665 |
+| staff token + tenant | 666 |
 | portal token + tenant | 32 |
-| none (rate-limited) | 30 |
+| none (rate-limited) | 31 |
 | staff token | 28 |
 | none | 17 |
 | portal token | 3 |
@@ -71,8 +71,9 @@ Every endpoint reachable with no credential. Worth re-reading whenever this list
 | `GET` | `/api/readyz` | no rate limit |
 | `POST` | `/api/webhooks/hubspot` | rate-limited per IP |
 | `POST` | `/api/webhooks/quickbooks` | rate-limited per IP |
+| `POST` | `/api/webhooks/ramp/{tenant}` | rate-limited per IP |
 
-## `system` — 10 endpoints
+## `system` — 11 endpoints
 
 Liveness, readiness and metrics. No credential.
 
@@ -109,6 +110,12 @@ Liveness, readiness and metrics. No credential.
 | Method | Path | Requires | Handler |
 |---|---|---|---|
 | `POST` | `/api/webhooks/quickbooks` | none (rate-limited) | `qboWebhookOps.Receive` |
+
+### ramp
+
+| Method | Path | Requires | Handler |
+|---|---|---|---|
+| `POST` | `/api/webhooks/ramp/{tenant}` | none (rate-limited) | `rampWebhookOps.Receive` |
 
 ### usage
 
@@ -419,7 +426,7 @@ Platform-admin operations across tenants.
 | `GET` | `/api/platform/usage/tenants/{tenantId}` | staff token | `platformUsageOps.TenantDetail` |
 | `GET` | `/api/platform/usage/watchlist` | staff token | `platformUsageOps.Watchlist` |
 
-## `tenant` — 664 endpoints
+## `tenant` — 665 endpoints
 
 The staff application. Every route requires a JWT and resolves a tenant database.
 
@@ -828,6 +835,7 @@ The staff application. Every route requires a JWT and resolves a tenant database
 | `POST` | `/api/tenant/integrations/ramp/sync/record` | staff token + tenant | `rampOps.SyncRecord` |
 | `PUT` | `/api/tenant/integrations/ramp/vendor-owner` | staff token + tenant | `rampOps.SetVendorOwner` |
 | `GET` | `/api/tenant/integrations/ramp/vendor-owners` | staff token + tenant | `rampOps.VendorOwners` |
+| `POST` | `/api/tenant/integrations/ramp/webhook` | staff token + tenant | `rampOps.SetUpWebhook` |
 | `GET` | `/api/tenant/integrations/salesforce` | staff token + tenant | `salesforceOps.GetStatus` |
 | `PUT` | `/api/tenant/integrations/salesforce/auto-sync` | staff token + tenant | `salesforceOps.SetAutoSync` |
 | `POST` | `/api/tenant/integrations/salesforce/callback` | staff token + tenant | `salesforceOps.Callback` |

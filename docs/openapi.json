@@ -14392,6 +14392,37 @@
         ]
       }
     },
+    "/api/tenant/integrations/ramp/webhook": {
+      "post": {
+        "operationId": "post_tenant_integrations_ramp_webhook",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.SetUpWebhook",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
     "/api/tenant/integrations/salesforce": {
       "get": {
         "operationId": "get_tenant_integrations_salesforce",
@@ -28985,6 +29016,42 @@
           }
         },
         "summary": "qboWebhookOps.Receive",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/webhooks/ramp/{tenant}": {
+      "post": {
+        "operationId": "post_webhooks_ramp_tenant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "summary": "rampWebhookOps.Receive",
         "tags": [
           "system"
         ]

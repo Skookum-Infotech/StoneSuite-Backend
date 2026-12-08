@@ -37,7 +37,11 @@ func (s *Service) SyncAll(ctx context.Context, pool *pgxpool.Pool) (SyncResult, 
 	if err != nil {
 		return res, err
 	}
+	started := a.s.now()
 	if err := a.pullChanges(ctx, conn, &res); err != nil {
+		return res, err
+	}
+	if err := closeEvents(ctx, pool, started, a.s.now()); err != nil {
 		return res, err
 	}
 	ids, err := billsToSend(ctx, pool, conn.Since)
@@ -211,7 +215,11 @@ func (s *Service) PullIfDue(ctx context.Context, pool *pgxpool.Pool) (changed bo
 		return false, err
 	}
 	var res SyncResult
+	started := s.now()
 	if err := a.pullChanges(ctx, conn, &res); err != nil {
+		return false, err
+	}
+	if err := closeEvents(ctx, pool, started, s.now()); err != nil {
 		return false, err
 	}
 	after, err := lastLogID(ctx, pool)

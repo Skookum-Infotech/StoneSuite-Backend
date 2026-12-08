@@ -24,6 +24,7 @@ import (
 //	POST /callback   — finish OAuth with code/state (integration:configure)
 //	POST /check      — live read proving the tokens work (integration:configure)
 //	POST /disconnect — revoke and delete the connection (integration:configure)
+//	POST /webhook    — (re)make Ramp's webhook subscription (integration:configure)
 type RampOps struct {
 	svc *ramp.Service
 }
@@ -117,9 +118,14 @@ func (h *RampOps) Callback(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "code and state are required.")
 		return
 	}
-	st, err := h.svc.Complete(r.Context(), pool, userID, req.Code, req.State)
-	if err != nil {
+	if _, err := h.svc.Complete(r.Context(), pool, userID, req.Code, req.State); err != nil {
 		rampFail(w, r, err, "Failed to complete the Ramp connection.")
+		return
+	}
+	h.setUpWebhookQuietly(r, pool)
+	st, err := h.svc.Status(r.Context(), pool)
+	if err != nil {
+		rampFail(w, r, err, "Failed to load Ramp status.")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "status": st})

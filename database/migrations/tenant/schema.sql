@@ -11180,3 +11180,24 @@ CREATE TABLE IF NOT EXISTS ramp_sync_log (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_ramp_sync_log_record ON ramp_sync_log(local_id, id DESC);
+
+-- RAMP: the webhook subscription that tells StoneSuite about bill changes as they happen.
+-- webhook_state: '' / off, unavailable (no public HTTPS address), pending, active, failed.
+-- webhook_challenge holds Ramp's verification challenge until the subscription id is known.
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS webhook_id         TEXT        NOT NULL DEFAULT '';
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS webhook_secret_enc TEXT        NOT NULL DEFAULT '';
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS webhook_state      TEXT        NOT NULL DEFAULT '';
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS webhook_error      TEXT        NOT NULL DEFAULT '';
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS webhook_challenge  TEXT        NOT NULL DEFAULT '';
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS webhook_event_at   TIMESTAMPTZ NULL;
+
+-- RAMP: events Ramp posted, by Ramp's event id (a retry reuses it), until a pull has
+-- brought in what they are about. Handled ones are kept two weeks, then purged.
+CREATE TABLE IF NOT EXISTS ramp_webhook_event (
+    event_id     TEXT        PRIMARY KEY,
+    event_type   TEXT        NOT NULL,
+    object_id    TEXT        NOT NULL DEFAULT '',
+    received_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    processed_at TIMESTAMPTZ NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ramp_webhook_event_pending ON ramp_webhook_event(received_at) WHERE processed_at IS NULL;

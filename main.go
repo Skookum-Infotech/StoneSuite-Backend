@@ -450,6 +450,8 @@ func main() {
 		ClientSecret: config.AppConfig.RampClientSecret,
 		RedirectURI:  config.AppConfig.RampRedirectURI,
 		Environment:  config.AppConfig.RampEnvironment,
+		// Ramp posts events here; a localhost address means no webhook (Sync now only).
+		WebhookBaseURL: config.AppConfig.RampWebhookBaseURL,
 	}), cipher)
 	rampAutoSync = ramp.NewAutoSyncTrigger(rampService)
 
@@ -1055,11 +1057,20 @@ func main() {
 		mux.Handle("GET /api/tenant/integrations/salesforce/record-status", tenantChain(salesforceOps.RecordStatus))
 		mux.Handle("PUT /api/tenant/integrations/salesforce/auto-sync", tenantChain(salesforceOps.SetAutoSync))
 		rampOps := controllers.NewRampOps(rampService)
+		if cp != nil && tenantRouter != nil {
+			// Public like the QuickBooks and HubSpot webhooks: each tenant's subscription
+			// has its own secret, checked against the signature over the raw body. Ramp
+			// posts one event per request and retries failures with backoff.
+			rampWebhookOps := controllers.NewRampWebhookOps(rampService, cp, tenantRouter.PoolFor)
+			rampWebhookRateLimiter := middleware.NewRateLimiter(shutdownCtx, 10, 100)
+			mux.Handle("POST /api/webhooks/ramp/{tenant}", rampWebhookRateLimiter.PerIPFunc(rampWebhookOps.Receive))
+		}
 		mux.Handle("GET /api/tenant/integrations/ramp", tenantChain(rampOps.GetStatus))
 		mux.Handle("POST /api/tenant/integrations/ramp/connect", tenantChain(rampOps.Connect))
 		mux.Handle("POST /api/tenant/integrations/ramp/callback", tenantChain(rampOps.Callback))
 		mux.Handle("POST /api/tenant/integrations/ramp/check", tenantChain(rampOps.Check))
 		mux.Handle("POST /api/tenant/integrations/ramp/disconnect", tenantChain(rampOps.Disconnect))
+		mux.Handle("POST /api/tenant/integrations/ramp/webhook", tenantChain(rampOps.SetUpWebhook))
 		mux.Handle("POST /api/tenant/integrations/ramp/sync", tenantChain(rampOps.Sync))
 		mux.Handle("POST /api/tenant/integrations/ramp/sync/record", tenantChain(rampOps.SyncRecord))
 		mux.Handle("POST /api/tenant/integrations/ramp/pull", tenantChain(rampOps.Pull))

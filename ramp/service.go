@@ -51,6 +51,8 @@ type Status struct {
 	// VendorOwnerID is the Ramp user who owns vendors StoneSuite adds there.
 	VendorOwnerID   string `json:"vendorOwnerId,omitempty"`
 	VendorOwnerName string `json:"vendorOwnerName,omitempty"`
+	// Webhook says whether Ramp tells StoneSuite about changes as they happen.
+	Webhook WebhookStatus `json:"webhook"`
 }
 
 // Service owns connection state for tenant databases.
@@ -72,7 +74,7 @@ func hashState(state string) string {
 
 // Status reports whether the server is configured and whether the tenant is connected.
 func (s *Service) Status(ctx context.Context, pool *pgxpool.Pool) (Status, error) {
-	st := Status{Configured: s.client.cfg.Configured(), Environment: EnvSandbox}
+	st := Status{Configured: s.client.cfg.Configured(), Environment: EnvSandbox, Webhook: WebhookStatus{State: WebhookOff}}
 	if s.client.cfg.production() {
 		st.Environment = EnvProduction
 	}
@@ -96,6 +98,9 @@ func (s *Service) Status(ctx context.Context, pool *pgxpool.Pool) (Status, error
 	}
 	st.Connected = true
 	st.ConnectedAt = &connAt
+	if st.Webhook, err = s.webhookStatus(ctx, pool); err != nil {
+		return st, err
+	}
 	st.Scopes = strings.Fields(scopes)
 	if by != nil {
 		st.ConnectedBy = *by
@@ -256,6 +261,7 @@ func (s *Service) Disconnect(ctx context.Context, pool *pgxpool.Pool) (revoked b
 	if err != nil {
 		return false, fmt.Errorf("ramp: load connection: %w", err)
 	}
+	s.removeWebhook(ctx, pool)
 	if s.cipher != nil {
 		rt, derr := s.cipher.Decrypt(refreshEnc)
 		if derr == nil {

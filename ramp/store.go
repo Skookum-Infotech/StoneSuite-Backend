@@ -100,8 +100,10 @@ func findBillLink(ctx context.Context, pool *pgxpool.Pool, column, value string)
 
 // openBillLinks lists links that can still change, longest unlooked-at first.
 func openBillLinks(ctx context.Context, pool *pgxpool.Pool, limit int) ([]billLink, error) {
+	// Bills a webhook event is waiting about come first, so the limit never skips them.
 	rows, err := pool.Query(ctx, `SELECT `+billLinkColumns+` FROM ramp_bill_link WHERE NOT done
-		ORDER BY checked_at NULLS FIRST, local_id LIMIT $1`, limit)
+		ORDER BY ramp_bill_id IN (SELECT object_id FROM ramp_webhook_event WHERE processed_at IS NULL) DESC,
+			checked_at NULLS FIRST, local_id LIMIT $1`, limit)
 	if err != nil {
 		return nil, fmt.Errorf("ramp: list open bills: %w", err)
 	}

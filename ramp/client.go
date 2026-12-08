@@ -61,6 +61,9 @@ type Config struct {
 	ClientSecret string
 	RedirectURI  string // must match a redirect URI on the Ramp app
 	Environment  string // EnvProduction, anything else is the sandbox
+	// WebhookBaseURL is this backend's public HTTPS address, which Ramp posts events
+	// to. Without one (local dev) no webhook is set up.
+	WebhookBaseURL string
 }
 
 // Configured reports whether the credentials needed to start OAuth are present.

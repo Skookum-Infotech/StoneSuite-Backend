@@ -38,6 +38,8 @@ type fakeRamp struct {
 	users   []rampUser
 	noUsers bool              // listing users is forbidden
 	owners  map[string]string // vendor id -> the owner it was made with
+
+	hooks fakeHooks // webhook subscriptions (webhook_dbtest_test.go)
 }
 
 func (f *fakeRamp) id(kind string) string {
@@ -53,6 +55,8 @@ func (f *fakeRamp) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	reply := func(v any) { _ = json.NewEncoder(w).Encode(v) }
 	list := func(data any) { reply(map[string]any{"data": data, "page": map[string]any{}}) }
 	switch {
+	case strings.HasPrefix(path, "/webhooks"):
+		f.serveWebhooks(w, r, path)
 	case path == "/vendors" && r.Method == http.MethodGet:
 		out := []*rampVendor{}
 		for _, v := range f.vendors {
@@ -168,7 +172,8 @@ func newEnv(t *testing.T) *env {
 	client := NewClient(Config{ClientID: "id", ClientSecret: "secret", RedirectURI: "http://localhost/cb"})
 	client.base = server.URL
 	e := &env{t: t, ctx: ctx, pool: pool, ramp: fake, svc: NewService(client, cipher)}
-	for _, table := range []string{"ramp_connection", "ramp_business", "ramp_vendor_link", "ramp_bill_link", "ramp_sync_log"} {
+	for _, table := range []string{"ramp_connection", "ramp_business", "ramp_vendor_link", "ramp_bill_link", "ramp_sync_log",
+		"ramp_webhook_event"} {
 		e.exec(`DELETE FROM ` + table)
 	}
 	e.exec(`INSERT INTO ramp_business (id, business_id, first_connected_at) VALUES (1, 'biz', NOW())`)

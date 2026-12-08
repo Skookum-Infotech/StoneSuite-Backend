@@ -56,6 +56,10 @@ func rampFail(w http.ResponseWriter, r *http.Request, err error, serverMsg strin
 		fail(w, http.StatusUnprocessableEntity, "Only an approved, unpaid vendor bill can be sent to Ramp.")
 	case errors.Is(err, ramp.ErrNoVendorEmail):
 		fail(w, http.StatusUnprocessableEntity, "Ramp needs an email for this vendor. Add one to the vendor and try again.")
+	case errors.Is(err, ramp.ErrUsersNotAllowed):
+		fail(w, http.StatusConflict, "StoneSuite may not read Ramp's users yet. Add users:read to your Ramp app, then disconnect and connect again.")
+	case errors.Is(err, ramp.ErrUnknownOwner):
+		fail(w, http.StatusUnprocessableEntity, "That person is not an active user in Ramp.")
 	case errors.As(err, &apiErr):
 		slog.Warn("ramp rejected a request", "request_id", middleware.RequestIDFromContext(r.Context()), "err", err)
 		fail(w, http.StatusBadGateway, "Ramp rejected the request. See recent activity on the Ramp page for details.")
@@ -132,6 +136,52 @@ func (h *RampOps) Check(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true})
+}
+
+// VendorOwners GET /api/tenant/integrations/ramp/vendor-owners — the Ramp users who can
+// own the vendors StoneSuite adds (integration:configure).
+func (h *RampOps) VendorOwners(w http.ResponseWriter, r *http.Request) {
+	pool, _, ok := authIntegration(w, r, authz.ActionConfigure)
+	if !ok {
+		return
+	}
+	people, err := h.svc.VendorOwners(r.Context(), pool)
+	if err != nil {
+		rampFail(w, r, err, "Failed to load Ramp's users.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "owners": people})
+}
+
+type rampVendorOwnerRequest struct {
+	UserID *string `json:"userId"` // "" chooses nobody
+}
+
+// SetVendorOwner PUT /api/tenant/integrations/ramp/vendor-owner — chooses that user
+// (integration:configure). Answers with the refreshed status.
+func (h *RampOps) SetVendorOwner(w http.ResponseWriter, r *http.Request) {
+	pool, _, ok := authIntegration(w, r, authz.ActionConfigure)
+	if !ok {
+		return
+	}
+	var req rampVendorOwnerRequest
+	if _, ok := readJSONBody(w, r, &req); !ok {
+		return
+	}
+	if req.UserID == nil {
+		fail(w, http.StatusBadRequest, "userId is required.")
+		return
+	}
+	if err := h.svc.SetVendorOwner(r.Context(), pool, strings.TrimSpace(*req.UserID)); err != nil {
+		rampFail(w, r, err, "Failed to set the vendor owner.")
+		return
+	}
+	st, err := h.svc.Status(r.Context(), pool)
+	if err != nil {
+		rampFail(w, r, err, "Failed to load Ramp status.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "status": st})
 }
 
 // Disconnect POST /api/tenant/integrations/ramp/disconnect

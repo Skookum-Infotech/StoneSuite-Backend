@@ -48,6 +48,9 @@ type Status struct {
 	ConnectedBy  string     `json:"connectedBy,omitempty"`
 	// AutoSync keeps bills in step automatically.
 	AutoSync bool `json:"autoSync"`
+	// VendorOwnerID is the Ramp user who owns vendors StoneSuite adds there.
+	VendorOwnerID   string `json:"vendorOwnerId,omitempty"`
+	VendorOwnerName string `json:"vendorOwnerName,omitempty"`
 }
 
 // Service owns connection state for tenant databases.
@@ -79,9 +82,12 @@ func (s *Service) Status(ctx context.Context, pool *pgxpool.Pool) (Status, error
 		by     *string
 	)
 	err := pool.QueryRow(ctx, `
-		SELECT c.business_id, c.business_name, c.entity_name, c.scopes, c.connected_at, u.email, c.auto_sync
+		SELECT c.business_id, c.business_name, c.entity_name, c.scopes, c.connected_at, u.email, c.auto_sync,
+			COALESCE(b.vendor_owner_id, ''), COALESCE(b.vendor_owner_name, '')
 		FROM ramp_connection c LEFT JOIN users u ON u.id = c.connected_by
-		WHERE c.id = 1`).Scan(&st.BusinessID, &st.BusinessName, &st.EntityName, &scopes, &connAt, &by, &st.AutoSync)
+		LEFT JOIN ramp_business b ON b.id = 1
+		WHERE c.id = 1`).Scan(&st.BusinessID, &st.BusinessName, &st.EntityName, &scopes, &connAt, &by, &st.AutoSync,
+		&st.VendorOwnerID, &st.VendorOwnerName)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return st, nil
 	}

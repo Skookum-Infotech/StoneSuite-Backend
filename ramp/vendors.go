@@ -20,70 +20,96 @@ var ErrNoVendorEmail = errors.New("ramp: vendor has no email")
 const maxVendorName = 150 // vendor_legal_name
 
 // ensureVendor returns the Ramp id of a StoneSuite vendor, finding the vendor in Ramp
-// (by our id, then by name) or creating it there.
-func (a *api) ensureVendor(ctx context.Context, uuid string) (id string, created bool, err error) {
+// (by our id, then by name) or creating it there. action says which it was:
+// ActionCreated, ActionUpdated (Ramp had it without its state) or ActionLinked.
+func (a *api) ensureVendor(ctx context.Context, uuid string) (id, action string, err error) {
 	v, err := vendors.Get(ctx, a.pool, uuid)
 	if errors.Is(err, vendors.ErrNotFound) {
-		return "", false, ErrRecordNotFound
+		return "", "", ErrRecordNotFound
 	}
 	if err != nil {
-		return "", false, fmt.Errorf("ramp: load vendor: %w", err)
+		return "", "", fmt.Errorf("ramp: load vendor: %w", err)
+	}
+	state, err := vendorState(ctx, a.pool, uuid)
+	if err != nil {
+		return "", "", err
 	}
 	linked, err := vendorLink(ctx, a.pool, "local_id", "ramp_id", uuid)
 	if err != nil {
-		return "", false, err
+		return "", "", err
 	}
 	if linked != "" {
-		_, err := a.vendor(ctx, linked)
+		rv, err := a.vendor(ctx, linked)
 		if err == nil {
-			return linked, false, nil
+			return linked, a.fillState(ctx, uuid, linked, rv.State, state), nil
 		}
 		if !notFound(err) {
-			return "", false, err
+			return "", "", err
 		}
 	}
 	found, err := a.findVendor(ctx, uuid, v.DisplayName)
 	if err != nil {
-		return "", false, err
+		return "", "", err
 	}
-	if found == "" {
-		email := strings.TrimSpace(v.Email)
-		if email == "" && v.ContactPoint != nil {
-			email = strings.TrimSpace(v.ContactPoint.Email)
-		}
-		if email == "" {
-			return "", false, fmt.Errorf("%w: add an email to vendor %s", ErrNoVendorEmail, v.DisplayName)
-		}
-		if found, err = a.createVendor(ctx, vendorCreate{Name: v.DisplayName, ExternalID: uuid,
-			Contact: vendorContact{Email: email}}); err != nil {
-			return "", false, err
-		}
-		created = true
+	if found.ID != "" {
+		action = a.fillState(ctx, uuid, found.ID, found.State, state)
+		return found.ID, action, saveVendorLink(ctx, a.pool, uuid, found.ID)
 	}
-	return found, created, saveVendorLink(ctx, a.pool, uuid, found)
+	email := strings.TrimSpace(v.Email)
+	if email == "" && v.ContactPoint != nil {
+		email = strings.TrimSpace(v.ContactPoint.Email)
+	}
+	if email == "" {
+		return "", "", fmt.Errorf("%w: add an email to vendor %s", ErrNoVendorEmail, v.DisplayName)
+	}
+	owner, err := vendorOwnerID(ctx, a.pool)
+	if err != nil {
+		return "", "", err
+	}
+	if id, err = a.createVendor(ctx, vendorCreate{Name: v.DisplayName, ExternalID: uuid,
+		Contact: vendorContact{Email: email}, State: state, OwnerID: owner}); err != nil {
+		return "", "", err
+	}
+	return id, ActionCreated, saveVendorLink(ctx, a.pool, uuid, id)
 }
 
-// findVendor looks for an active Ramp vendor that is this one.
-func (a *api) findVendor(ctx context.Context, uuid, name string) (string, error) {
+// fillState gives a vendor Ramp already has its state, when Ramp has none. A state
+// set in Ramp is left alone. Ramp refusing it is reported, not allowed to hold up
+// the vendor's bills.
+func (a *api) fillState(ctx context.Context, uuid, rampID, theirs, ours string) (action string) {
+	if theirs != "" || ours == "" {
+		return ActionLinked
+	}
+	if err := a.updateVendor(ctx, rampID, vendorPatch{State: ours}); err != nil {
+		logQuiet(ctx, a.pool, LogEntry{ObjectType: ObjectVendor, Direction: DirectionPush, LocalID: uuid,
+			RampID: rampID, Status: StatusError, Message: "Could not set the vendor's state in Ramp: " + plain(err)})
+		return ActionLinked
+	}
+	return ActionUpdated
+}
+
+// findVendor looks for an active Ramp vendor that is this one; its ID is "" when
+// there is none.
+func (a *api) findVendor(ctx context.Context, uuid, name string) (rampVendor, error) {
 	byID, err := a.vendors(ctx, url.Values{"external_vendor_id": {uuid}})
 	if err != nil {
-		return "", err
+		return rampVendor{}, err
 	}
 	for _, v := range byID {
 		if v.ExternalID == uuid && v.IsActive {
-			return v.ID, nil
+			return v, nil
 		}
 	}
 	byName, err := a.vendors(ctx, url.Values{"name": {name}})
 	if err != nil {
-		return "", err
+		return rampVendor{}, err
 	}
 	for _, v := range byName {
 		if v.IsActive && duplicate.Key(v.Name) == duplicate.Key(name) {
-			return v.ID, nil
+			return v, nil
 		}
 	}
-	return "", nil
+	return rampVendor{}, nil
 }
 
 // localVendor returns the StoneSuite vendor for a Ramp bill's vendor: the linked one,
@@ -114,7 +140,7 @@ func (a *api) localVendor(ctx context.Context, rampID, name string, actor int) (
 		return "", err
 	}
 	if local == "" {
-		if local, err = createLocalVendor(ctx, a.pool, name, actor); err != nil {
+		if local, err = createLocalVendor(ctx, a.pool, name, rv.State, actor); err != nil {
 			return "", err
 		}
 		logQuiet(ctx, a.pool, LogEntry{ObjectType: ObjectVendor, Direction: DirectionPull, LocalID: local,
@@ -143,10 +169,17 @@ func matchVendor(ctx context.Context, pool *pgxpool.Pool, externalID, name strin
 	return id, nil
 }
 
-func createLocalVendor(ctx context.Context, pool *pgxpool.Pool, name string, actor int) (string, error) {
+func createLocalVendor(ctx context.Context, pool *pgxpool.Pool, name, state string, actor int) (string, error) {
 	var in vendors.CreateVendorInput
 	in.VendorType = "Organization"
 	in.LegalName = clip(strings.TrimSpace(name), maxVendorName)
+	if state != "" {
+		id, err := stateID(ctx, pool, state)
+		if err != nil {
+			return "", err
+		}
+		in.StateID = id
+	}
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return "", fmt.Errorf("ramp: begin vendor: %w", err)

@@ -156,7 +156,7 @@ func (s *Service) SyncVendor(ctx context.Context, pool *pgxpool.Pool, uuid strin
 	if err != nil {
 		return RecordResult{}, err
 	}
-	id, created, err := a.ensureVendor(ctx, uuid)
+	id, action, err := a.ensureVendor(ctx, uuid)
 	entry := LogEntry{ObjectType: ObjectVendor, Direction: DirectionPush, LocalID: uuid, RampID: id, Status: StatusOK}
 	switch {
 	case errors.Is(err, ErrRecordNotFound):
@@ -166,13 +166,16 @@ func (s *Service) SyncVendor(ctx context.Context, pool *pgxpool.Pool, uuid strin
 		logQuiet(ctx, pool, entry)
 		return RecordResult{}, err
 	}
-	out := RecordResult{Action: ActionLinked, RampID: id}
-	entry.Message = "Linked a vendor to Ramp"
-	if created {
-		out.Action, entry.Message = ActionCreated, "Created a vendor in Ramp"
+	switch action {
+	case ActionCreated:
+		entry.Message = "Created a vendor in Ramp"
+	case ActionUpdated:
+		entry.Message = "Set the vendor's state in Ramp"
+	default:
+		entry.Message = "Linked a vendor to Ramp"
 	}
 	logQuiet(ctx, pool, entry)
-	return out, nil
+	return RecordResult{Action: action, RampID: id}, nil
 }
 
 // lookInterval is how often someone opening vendor bills may make StoneSuite look at Ramp.

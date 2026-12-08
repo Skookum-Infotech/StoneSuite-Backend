@@ -4,13 +4,13 @@
 > Regenerate with `go run ./cmd/gen-apidocs`.
 > Narrative and architecture live in [architecture-overview.md](architecture-overview.md).
 
-775 endpoints across 7 surfaces, read from `main.go`.
+777 endpoints across 7 surfaces, read from `main.go`.
 
 ## Auth posture at a glance
 
 | Requires | Endpoints |
 |---|---:|
-| staff token + tenant | 663 |
+| staff token + tenant | 665 |
 | portal token + tenant | 32 |
 | none (rate-limited) | 30 |
 | staff token | 28 |
@@ -419,7 +419,7 @@ Platform-admin operations across tenants.
 | `GET` | `/api/platform/usage/tenants/{tenantId}` | staff token | `platformUsageOps.TenantDetail` |
 | `GET` | `/api/platform/usage/watchlist` | staff token | `platformUsageOps.Watchlist` |
 
-## `tenant` — 662 endpoints
+## `tenant` — 664 endpoints
 
 The staff application. Every route requires a JWT and resolves a tenant database.
 
@@ -826,6 +826,8 @@ The staff application. Every route requires a JWT and resolves a tenant database
 | `GET` | `/api/tenant/integrations/ramp/record-status` | staff token + tenant | `rampOps.RecordStatus` |
 | `POST` | `/api/tenant/integrations/ramp/sync` | staff token + tenant | `rampOps.Sync` |
 | `POST` | `/api/tenant/integrations/ramp/sync/record` | staff token + tenant | `rampOps.SyncRecord` |
+| `PUT` | `/api/tenant/integrations/ramp/vendor-owner` | staff token + tenant | `rampOps.SetVendorOwner` |
+| `GET` | `/api/tenant/integrations/ramp/vendor-owners` | staff token + tenant | `rampOps.VendorOwners` |
 | `GET` | `/api/tenant/integrations/salesforce` | staff token + tenant | `salesforceOps.GetStatus` |
 | `PUT` | `/api/tenant/integrations/salesforce/auto-sync` | staff token + tenant | `salesforceOps.SetAutoSync` |
 | `POST` | `/api/tenant/integrations/salesforce/callback` | staff token + tenant | `salesforceOps.Callback` |

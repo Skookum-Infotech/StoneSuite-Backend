@@ -1066,6 +1066,8 @@ func main() {
 		mux.Handle("GET /api/tenant/integrations/ramp/log", tenantChain(rampOps.Log))
 		mux.Handle("GET /api/tenant/integrations/ramp/record-status", tenantChain(rampOps.RecordStatus))
 		mux.Handle("PUT /api/tenant/integrations/ramp/auto-sync", tenantChain(rampOps.SetAutoSync))
+		mux.Handle("GET /api/tenant/integrations/ramp/vendor-owners", tenantChain(rampOps.VendorOwners))
+		mux.Handle("PUT /api/tenant/integrations/ramp/vendor-owner", tenantChain(rampOps.SetVendorOwner))
 		// Which connected integration may change customers (Configuration -> Integrations, Sync rules).
 		integrationRuleOps := controllers.NewIntegrationRuleOps()
 		mux.Handle("GET /api/tenant/integrations/sync-rules", tenantChain(integrationRuleOps.List))

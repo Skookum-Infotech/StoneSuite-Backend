@@ -36,6 +36,43 @@ func loadConnection(ctx context.Context, pool *pgxpool.Pool) (connection, error)
 	return c, nil
 }
 
+// usCountryCode is the country whose states Ramp reads.
+const usCountryCode = "US"
+
+// vendorState is the two-letter code of a vendor's US state, "" when it has none.
+func vendorState(ctx context.Context, pool *pgxpool.Pool, uuid string) (string, error) {
+	var code string
+	err := pool.QueryRow(ctx, `
+		SELECT st.state_code FROM vendor v
+		JOIN lkp_state st ON st.state_id = v.vendor_addr_state
+		JOIN lkp_country co ON co.country_id = st.state_country_id
+		WHERE v.vendor_uuid = $1::uuid AND co.country_code2 = $2`, uuid, usCountryCode).Scan(&code)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("ramp: load vendor state: %w", err)
+	}
+	return code, nil
+}
+
+// stateID resolves a US state code from Ramp, nil when StoneSuite does not list it.
+func stateID(ctx context.Context, pool *pgxpool.Pool, code string) (*int, error) {
+	var id int
+	err := pool.QueryRow(ctx, `
+		SELECT st.state_id FROM lkp_state st
+		JOIN lkp_country co ON co.country_id = st.state_country_id
+		WHERE st.state_code = upper($1) AND co.country_code2 = $2 AND st.state_deleted_at IS NULL`,
+		code, usCountryCode).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("ramp: resolve state: %w", err)
+	}
+	return &id, nil
+}
+
 // loadLocalBill reads what StoneSuite sends of one live vendor bill.
 func loadLocalBill(ctx context.Context, pool *pgxpool.Pool, uuid string) (localBill, error) {
 	b := localBill{UUID: uuid}

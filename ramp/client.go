@@ -44,7 +44,7 @@ const (
 )
 
 // rampScopes are the scopes StoneSuite asks for at consent.
-var rampScopes = []string{"business:read", "entities:read", "vendors:read", "vendors:write", "bills:read", "bills:write"}
+var rampScopes = []string{"business:read", "entities:read", "users:read", "vendors:read", "vendors:write", "bills:read", "bills:write"}
 
 var (
 	// ErrNotConfigured means the RAMP_* credentials are unset.

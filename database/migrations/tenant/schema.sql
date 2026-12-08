@@ -10806,6 +10806,10 @@ ALTER TABLE vendor ADD COLUMN IF NOT EXISTS vendor_employee_id INTEGER NULL REFE
 CREATE UNIQUE INDEX IF NOT EXISTS uq_vendor_employee ON vendor (vendor_employee_id)
     WHERE vendor_employee_id IS NOT NULL AND vendor_deleted_at IS NULL;
 
+-- The vendor's state, beside the free-text physical address. Ramp requires a US
+-- vendor's state on its own.
+ALTER TABLE vendor ADD COLUMN IF NOT EXISTS vendor_addr_state INTEGER NULL REFERENCES lkp_state(state_id);
+
 -- EXPENSE: Reimbursed (set by hand) becomes Paid, set only when the vendor
 -- payment for the claim's vendor bill is Paid. Rows already on Reimbursed move
 -- to Paid; the old status stays in the lookup (history rows point at it) but
@@ -11120,6 +11124,10 @@ CREATE TABLE IF NOT EXISTS ramp_business (
     business_id        TEXT        NOT NULL,
     first_connected_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- RAMP: the Ramp user who owns the vendors StoneSuite adds there ('' = none chosen).
+ALTER TABLE ramp_business ADD COLUMN IF NOT EXISTS vendor_owner_id TEXT NOT NULL DEFAULT '';
+ALTER TABLE ramp_business ADD COLUMN IF NOT EXISTS vendor_owner_name TEXT NOT NULL DEFAULT '';
 
 -- RAMP: single-use OAuth handshake states (sha256 of the state), bound to the user who started it.
 CREATE TABLE IF NOT EXISTS ramp_oauth_state (

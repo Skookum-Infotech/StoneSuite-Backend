@@ -29,6 +29,15 @@ type rampVendor struct {
 	Name       string `json:"name"`
 	ExternalID string `json:"external_vendor_id"`
 	IsActive   bool   `json:"is_active"`
+	State      string `json:"state"`
+}
+
+type rampUser struct {
+	ID        string `json:"id"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Email     string `json:"email"`
+	Status    string `json:"status"`
 }
 
 type rampLine struct {
@@ -75,6 +84,13 @@ type vendorCreate struct {
 	ExternalID string `json:"external_vendor_id"`
 	// Contact is one object despite the plural name: Ramp answers 422 to a list.
 	Contact vendorContact `json:"business_vendor_contacts"`
+	State   string        `json:"state,omitempty"` // two-letter US code
+	// OwnerID is a Ramp user. Ramp takes it only when the vendor is made.
+	OwnerID string `json:"vendor_owner_id,omitempty"`
+}
+
+type vendorPatch struct {
+	State string `json:"state"`
 }
 
 type draftLine struct {
@@ -205,6 +221,14 @@ func (a *api) vendor(ctx context.Context, id string) (rampVendor, error) {
 
 func (a *api) vendors(ctx context.Context, query url.Values) ([]rampVendor, error) {
 	return listAll(ctx, a, "/vendors", query, func(v rampVendor) string { return v.ID })
+}
+
+func (a *api) updateVendor(ctx context.Context, id string, v vendorPatch) error {
+	return a.call(ctx, http.MethodPatch, "/vendors/"+url.PathEscape(id), nil, v, nil)
+}
+
+func (a *api) users(ctx context.Context) ([]rampUser, error) {
+	return listAll(ctx, a, "/users", nil, func(u rampUser) string { return u.ID })
 }
 
 func (a *api) createVendor(ctx context.Context, v vendorCreate) (string, error) {

@@ -34,6 +34,10 @@ type fakeRamp struct {
 	bills   map[string]*rampBill
 	drafts  map[string]draftBill
 	broken  bool // reading one bill fails
+
+	users   []rampUser
+	noUsers bool              // listing users is forbidden
+	owners  map[string]string // vendor id -> the owner it was made with
 }
 
 func (f *fakeRamp) id(kind string) string {
@@ -62,6 +66,8 @@ func (f *fakeRamp) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			Name       string          `json:"name"`
 			ExternalID string          `json:"external_vendor_id"`
 			Contact    json.RawMessage `json:"business_vendor_contacts"`
+			State      string          `json:"state"`
+			OwnerID    string          `json:"vendor_owner_id"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		// Like Ramp, take the contact as one object only.
@@ -73,15 +79,28 @@ func (f *fakeRamp) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			reply(map[string]any{"error": "business_vendor_contacts: Invalid input type."})
 			return
 		}
-		v := &rampVendor{ID: f.id("v"), Name: in.Name, ExternalID: in.ExternalID, IsActive: true}
+		v := &rampVendor{ID: f.id("v"), Name: in.Name, ExternalID: in.ExternalID, IsActive: true, State: in.State}
 		f.vendors[v.ID] = v
+		f.owners[v.ID] = in.OwnerID
 		reply(v)
 	case strings.HasPrefix(path, "/vendors/"):
-		if v := f.vendors[strings.TrimPrefix(path, "/vendors/")]; v != nil {
-			reply(v)
+		v := f.vendors[strings.TrimPrefix(path, "/vendors/")]
+		if v == nil {
+			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		w.WriteHeader(http.StatusNotFound)
+		if r.Method == http.MethodPatch {
+			var in vendorPatch
+			_ = json.NewDecoder(r.Body).Decode(&in)
+			v.State = in.State
+		}
+		reply(v)
+	case path == "/users":
+		if f.noUsers {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		list(f.users)
 	case path == "/bills/drafts" && r.Method == http.MethodGet:
 		list([]any{})
 	case path == "/bills/drafts":
@@ -142,7 +161,8 @@ func newEnv(t *testing.T) *env {
 	require.NoError(t, err)
 	token, err := cipher.Encrypt("tok")
 	require.NoError(t, err)
-	fake := &fakeRamp{vendors: map[string]*rampVendor{}, bills: map[string]*rampBill{}, drafts: map[string]draftBill{}}
+	fake := &fakeRamp{vendors: map[string]*rampVendor{}, bills: map[string]*rampBill{}, drafts: map[string]draftBill{},
+		owners: map[string]string{}}
 	server := httptest.NewServer(fake)
 	t.Cleanup(server.Close)
 	client := NewClient(Config{ClientID: "id", ClientSecret: "secret", RedirectURI: "http://localhost/cb"})
@@ -408,4 +428,85 @@ func TestAFailedCheckShowsEveryTimeAndClears(t *testing.T) {
 		broken(false)
 		assert.Equal(t, RecordSynced, e.state(uuid).State)
 	}
+}
+
+// vendorOf is the StoneSuite vendor of a bill and the vendor Ramp holds for it.
+func (e *env) vendorOf(billUUID string) (uuid string, theirs *rampVendor) {
+	e.t.Helper()
+	require.NoError(e.t, e.pool.QueryRow(e.ctx, `SELECT v.vendor_uuid::text FROM vendor v
+		JOIN vendor_bill vb ON vb.vendor_bill_vendor_id = v.vendor_id WHERE vb.vendor_bill_uuid = $1::uuid`, billUUID).Scan(&uuid))
+	id, err := vendorLink(e.ctx, e.pool, "local_id", "ramp_id", uuid)
+	require.NoError(e.t, err)
+	e.ramp.mu.Lock()
+	defer e.ramp.mu.Unlock()
+	return uuid, e.ramp.vendors[id]
+}
+
+func (e *env) setState(vendorUUID, code string) {
+	e.t.Helper()
+	id, err := stateID(e.ctx, e.pool, code)
+	require.NoError(e.t, err)
+	require.NotNil(e.t, id)
+	e.exec(`UPDATE vendor SET vendor_addr_state = $2 WHERE vendor_uuid = $1::uuid`, vendorUUID, *id)
+}
+
+func TestNewVendorGoesWithTheChosenOwner(t *testing.T) {
+	e := newEnv(t)
+	e.ramp.users = []rampUser{
+		{ID: "u-2", FirstName: "Zed", Email: "z@ramptest.test", Status: userActive},
+		{ID: "u-1", FirstName: "Ann", LastName: "Lee", Email: "a@ramptest.test", Status: userActive},
+		{ID: "u-3", FirstName: "Gone", Status: "USER_INACTIVE"},
+	}
+	people, err := e.svc.VendorOwners(e.ctx, e.pool)
+	require.NoError(t, err)
+	require.Len(t, people, 2)
+	assert.Equal(t, "Ann Lee", people[0].Name)
+
+	assert.ErrorIs(t, e.svc.SetVendorOwner(e.ctx, e.pool, "u-3"), ErrUnknownOwner)
+	require.NoError(t, e.svc.SetVendorOwner(e.ctx, e.pool, "u-1"))
+	st, err := e.svc.Status(e.ctx, e.pool)
+	require.NoError(t, err)
+	assert.Equal(t, "u-1", st.VendorOwnerID)
+	assert.Equal(t, "Ann Lee", st.VendorOwnerName)
+
+	uuid := e.approvedBill("ap@ramptest.test")
+	require.Zero(t, e.sync().Failed)
+	_, theirs := e.vendorOf(uuid)
+	require.NotNil(t, theirs)
+	assert.Equal(t, "u-1", e.ramp.owners[theirs.ID])
+
+	require.NoError(t, e.svc.SetVendorOwner(e.ctx, e.pool, ""))
+	st, err = e.svc.Status(e.ctx, e.pool)
+	require.NoError(t, err)
+	assert.Empty(t, st.VendorOwnerID)
+}
+
+func TestOwnersNeedTheUsersScope(t *testing.T) {
+	e := newEnv(t)
+	e.ramp.noUsers = true
+	_, err := e.svc.VendorOwners(e.ctx, e.pool)
+	assert.ErrorIs(t, err, ErrUsersNotAllowed)
+}
+
+func TestVendorStateGoesToRamp(t *testing.T) {
+	e := newEnv(t)
+	uuid := e.approvedBill("ap@ramptest.test")
+	require.Zero(t, e.sync().Failed)
+	vendorUUID, theirs := e.vendorOf(uuid)
+	require.NotNil(t, theirs)
+	assert.Empty(t, theirs.State)
+
+	// A state added later fills the gap in Ramp.
+	e.setState(vendorUUID, "TX")
+	res, err := e.svc.SyncVendor(e.ctx, e.pool, vendorUUID)
+	require.NoError(t, err)
+	assert.Equal(t, ActionUpdated, res.Action)
+	assert.Equal(t, "TX", theirs.State)
+
+	// A state Ramp has is left alone.
+	e.setState(vendorUUID, "VA")
+	res, err = e.svc.SyncVendor(e.ctx, e.pool, vendorUUID)
+	require.NoError(t, err)
+	assert.Equal(t, ActionLinked, res.Action)
+	assert.Equal(t, "TX", theirs.State)
 }

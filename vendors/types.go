@@ -37,6 +37,7 @@ type vendorFields struct {
 	// Shared (schema.org properties common to Person and Organization)
 	Email                string        `json:"email"`
 	PhysicalAddress      string        `json:"physicalAddress"`
+	StateID              *int          `json:"stateId"` // lkp_state; Ramp requires a US vendor's state
 	FaxNumber            string        `json:"faxNumber"`
 	GlobalLocationNumber string        `json:"globalLocationNumber"`
 	ISICV4Code           string        `json:"isicV4Code"`

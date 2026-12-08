@@ -14330,6 +14330,68 @@
         ]
       }
     },
+    "/api/tenant/integrations/ramp/vendor-owner": {
+      "put": {
+        "operationId": "put_tenant_integrations_ramp_vendor_owner",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.SetVendorOwner",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/ramp/vendor-owners": {
+      "get": {
+        "operationId": "get_tenant_integrations_ramp_vendor_owners",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "rampOps.VendorOwners",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
     "/api/tenant/integrations/salesforce": {
       "get": {
         "operationId": "get_tenant_integrations_salesforce",

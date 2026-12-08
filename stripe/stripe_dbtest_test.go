@@ -188,6 +188,18 @@ func paymentCount(t *testing.T, pool *pgxpool.Pool, intent string) (n int, amoun
 	return n, amount, unapplied
 }
 
+// paymentBooks is where a recorded payment stands: its status and what it posted.
+func paymentBooks(t *testing.T, pool *pgxpool.Pool, intent string) (status string, receipts, deposits int) {
+	t.Helper()
+	require.NoError(t, pool.QueryRow(context.Background(), `
+		SELECT rs.record_status_code,
+		       (SELECT COUNT(*) FROM journal_entry j WHERE j.source_id = p.payment_uuid AND j.source_type = 'payment'),
+		       (SELECT COUNT(*) FROM journal_entry j WHERE j.source_id = p.payment_uuid AND j.source_type = 'payment_deposit')
+		FROM payment p JOIN lkp_record_status rs ON rs.record_status_id = p.payment_status
+		WHERE p.payment_reference_number = $1`, intent).Scan(&status, &receipts, &deposits))
+	return status, receipts, deposits
+}
+
 func intentID() string { return fmt.Sprintf("pi_%d", time.Now().UnixNano()) }
 
 func TestConnect(t *testing.T) {
@@ -345,6 +357,11 @@ func TestHandleEvent(t *testing.T) {
 		assert.Equal(t, 100.0, amount)
 		assert.Zero(t, unapplied)
 		assert.Empty(t, *f.alerts)
+		// Collected money needs no banking step by hand.
+		code, receipts, deposits := paymentBooks(t, f.pool, intent)
+		assert.Equal(t, "DEPO", code)
+		assert.Equal(t, 1, receipts, "receipt posted once")
+		assert.Equal(t, 1, deposits, "deposit posted once")
 	})
 
 	t.Run("money beyond the balance is kept unapplied and flagged", func(t *testing.T) {

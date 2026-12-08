@@ -246,7 +246,7 @@ An administrator can connect your own Stripe account under Configuration -> Inte
 
 Once connected, an invoice gets a payment link for its balance due when you send it with Send to Customer or move it to Sent. The link appears on the invoice PDF, in the Send to Customer email and, as Pay Online, in the customer portal. On an invoice sent before Stripe was connected, use Create payment link in the Online Payment banner at the top of the invoice.
 
-After paying, the customer is returned to a StoneSuite thank-you page. The payment is recorded and applied to the invoice automatically. A bank debit is recorded once it clears, which can take a few days. If the balance changes (another payment or a credit memo) the old link is switched off and a new one made; voiding the invoice switches it off.
+After paying, the customer sees a StoneSuite "Payment successful" page; someone signed in is then taken back to the invoice. The payment is recorded as Deposited and applied to the invoice automatically. A bank debit is recorded once it clears, which can take a few days. If the balance changes (another payment or a credit memo) the old link is switched off and a new one made; voiding the invoice switches it off.
 
 If money arrives that the invoice no longer owes (it was paid another way meanwhile, or voided), it is recorded as an unapplied payment and administrators are told. If Stripe stops accepting your key, invoices still work as usual, the Stripe page shows Authentication error, and administrators are emailed to enter a new key. Stripe's card fees are not recorded in StoneSuite.
 

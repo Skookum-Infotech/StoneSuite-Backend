@@ -33,7 +33,7 @@ type ExternalResult struct {
 	Duplicate   bool    // already recorded: nothing changed
 }
 
-// RecordExternal records a payment that has already happened, born Approved, and puts
+// RecordExternal records a payment that has already happened, born Deposited, and puts
 // as much of it on the invoice as the invoice still owes. Unlike QuickPay it never
 // refuses the money: what the invoice cannot take (paid meanwhile, voided, overpaid)
 // stays unapplied on the customer's payment. It is only for integrations; nothing a
@@ -55,7 +55,7 @@ func RecordExternal(ctx context.Context, pool *pgxpool.Pool, in ExternalReceipt)
 	if err != nil {
 		return res, err
 	}
-	appvStatusID, err := statusIDByCode(ctx, pool, typeID, "APPV")
+	depositedID, err := statusIDByCode(ctx, pool, typeID, ledgerDeposited)
 	if err != nil {
 		return res, err
 	}
@@ -94,7 +94,7 @@ func RecordExternal(ctx context.Context, pool *pgxpool.Pool, in ExternalReceipt)
 			$9,0,$9,
 			$10,$11,$12
 		) RETURNING payment_id, payment_uuid`,
-		typeID, appvStatusID, approvalchain.StatusApproved, li.CustomerID,
+		typeID, depositedID, approvalchain.StatusApproved, li.CustomerID,
 		methodID, in.Reference, li.CurrencyID, in.Memo,
 		in.Amount,
 		map[string]any{}, in.IdempotencyKey, li.InternalID,
@@ -107,10 +107,10 @@ func RecordExternal(ctx context.Context, pool *pgxpool.Pool, in ExternalReceipt)
 	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO payment_history (payment_id, from_status_id, to_status_id, action, actor_employee_id)
-		VALUES ($1, NULL, $2, 'create', NULL)`, newID, appvStatusID); err != nil {
+		VALUES ($1, NULL, $2, 'create', NULL)`, newID, depositedID); err != nil {
 		return res, fmt.Errorf("insert external payment history: %w", err)
 	}
-	// Born Approved: the receipt goes on the books with the payment itself.
+	// Born Deposited: the receipt and the deposit go on the books with the payment.
 	if err := syncLedger(ctx, tx, newID, 0, ""); err != nil {
 		return res, err
 	}

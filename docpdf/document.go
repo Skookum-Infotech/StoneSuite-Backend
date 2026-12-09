@@ -109,6 +109,9 @@ type PrintableDoc struct {
 	// PayURL, when set, is printed as a clickable "pay online" band (an invoice
 	// with a payment link in the tenant's Stripe).
 	PayURL string
+	// SquareURL is the same for a payment link in the tenant's Square; with both set
+	// the PDF prints one band per provider.
+	SquareURL string
 
 	Terms string
 	Notes string

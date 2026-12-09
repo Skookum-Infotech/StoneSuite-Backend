@@ -14805,6 +14805,190 @@
         ]
       }
     },
+    "/api/tenant/integrations/square": {
+      "get": {
+        "operationId": "get_tenant_integrations_square",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "squareOps.GetStatus",
+        "tags": [
+          "tenant"
+        ]
+      },
+      "post": {
+        "operationId": "post_tenant_integrations_square",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "squareOps.Connect",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/square/check": {
+      "post": {
+        "operationId": "post_tenant_integrations_square_check",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "squareOps.Check",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/square/disconnect": {
+      "post": {
+        "operationId": "post_tenant_integrations_square_disconnect",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "squareOps.Disconnect",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/square/location": {
+      "put": {
+        "operationId": "put_tenant_integrations_square_location",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "squareOps.SetLocation",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/tenant/integrations/square/locations": {
+      "get": {
+        "operationId": "get_tenant_integrations_square_locations",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "squareOps.Locations",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
     "/api/tenant/integrations/stripe": {
       "get": {
         "operationId": "get_tenant_integrations_stripe",
@@ -29295,6 +29479,42 @@
           }
         },
         "summary": "rampWebhookOps.Receive",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/webhooks/square/{tenant}": {
+      "post": {
+        "operationId": "post_webhooks_square_tenant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "summary": "squareWebhookOps.Receive",
         "tags": [
           "system"
         ]

@@ -4,15 +4,15 @@
 > Regenerate with `go run ./cmd/gen-apidocs`.
 > Narrative and architecture live in [architecture-overview.md](architecture-overview.md).
 
-787 endpoints across 7 surfaces, read from `main.go`.
+794 endpoints across 7 surfaces, read from `main.go`.
 
 ## Auth posture at a glance
 
 | Requires | Endpoints |
 |---|---:|
-| staff token + tenant | 672 |
+| staff token + tenant | 678 |
+| none (rate-limited) | 33 |
 | portal token + tenant | 33 |
-| none (rate-limited) | 32 |
 | staff token | 28 |
 | none | 17 |
 | portal token | 3 |
@@ -72,9 +72,10 @@ Every endpoint reachable with no credential. Worth re-reading whenever this list
 | `POST` | `/api/webhooks/hubspot` | rate-limited per IP |
 | `POST` | `/api/webhooks/quickbooks` | rate-limited per IP |
 | `POST` | `/api/webhooks/ramp/{tenant}` | rate-limited per IP |
+| `POST` | `/api/webhooks/square/{tenant}` | rate-limited per IP |
 | `POST` | `/api/webhooks/stripe/{tenant}` | rate-limited per IP |
 
-## `system` — 12 endpoints
+## `system` — 13 endpoints
 
 Liveness, readiness and metrics. No credential.
 
@@ -117,6 +118,12 @@ Liveness, readiness and metrics. No credential.
 | Method | Path | Requires | Handler |
 |---|---|---|---|
 | `POST` | `/api/webhooks/ramp/{tenant}` | none (rate-limited) | `rampWebhookOps.Receive` |
+
+### square
+
+| Method | Path | Requires | Handler |
+|---|---|---|---|
+| `POST` | `/api/webhooks/square/{tenant}` | none (rate-limited) | `squareWebhookOps.Receive` |
 
 ### stripe
 
@@ -434,7 +441,7 @@ Platform-admin operations across tenants.
 | `GET` | `/api/platform/usage/tenants/{tenantId}` | staff token | `platformUsageOps.TenantDetail` |
 | `GET` | `/api/platform/usage/watchlist` | staff token | `platformUsageOps.Watchlist` |
 
-## `tenant` — 671 endpoints
+## `tenant` — 677 endpoints
 
 The staff application. Every route requires a JWT and resolves a tenant database.
 
@@ -855,6 +862,12 @@ The staff application. Every route requires a JWT and resolves a tenant database
 | `GET` | `/api/tenant/integrations/salesforce/record-status` | staff token + tenant | `salesforceOps.RecordStatus` |
 | `POST` | `/api/tenant/integrations/salesforce/sync` | staff token + tenant | `salesforceOps.Sync` |
 | `POST` | `/api/tenant/integrations/salesforce/sync/record` | staff token + tenant | `salesforceOps.SyncRecord` |
+| `GET` | `/api/tenant/integrations/square` | staff token + tenant | `squareOps.GetStatus` |
+| `POST` | `/api/tenant/integrations/square` | staff token + tenant | `squareOps.Connect` |
+| `POST` | `/api/tenant/integrations/square/check` | staff token + tenant | `squareOps.Check` |
+| `POST` | `/api/tenant/integrations/square/disconnect` | staff token + tenant | `squareOps.Disconnect` |
+| `PUT` | `/api/tenant/integrations/square/location` | staff token + tenant | `squareOps.SetLocation` |
+| `GET` | `/api/tenant/integrations/square/locations` | staff token + tenant | `squareOps.Locations` |
 | `GET` | `/api/tenant/integrations/stripe` | staff token + tenant | `stripeOps.GetStatus` |
 | `POST` | `/api/tenant/integrations/stripe` | staff token + tenant | `stripeOps.Connect` |
 | `POST` | `/api/tenant/integrations/stripe/check` | staff token + tenant | `stripeOps.Check` |

@@ -20,3 +20,20 @@ func TestRenderPayOnlineLink(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(linked), "/URI ("+link, "the pay address must be clickable")
 }
+
+func TestRenderPayOnlineBothProviders(t *testing.T) {
+	const stripeLink, squareLink = "https://buy.stripe.com/test_abc123", "https://square.link/u/xyz789"
+	doc := PrintableDoc{Kind: "INVOICE", Number: "INVC-000002", Seller: Seller{Name: "Acme Stone"},
+		PayURL: stripeLink, SquareURL: squareLink}
+
+	out, err := Render(doc)
+	require.NoError(t, err)
+	assert.Contains(t, string(out), "/URI ("+stripeLink)
+	assert.Contains(t, string(out), "/URI ("+squareLink)
+
+	doc.PayURL = ""
+	only, err := Render(doc)
+	require.NoError(t, err)
+	assert.NotContains(t, string(only), "/URI ("+stripeLink)
+	assert.Contains(t, string(only), "/URI ("+squareLink, "Square alone still gets a band")
+}

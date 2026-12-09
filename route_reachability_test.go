@@ -229,6 +229,11 @@ func TestUnauthenticatedEndpointsArePinned(t *testing.T) {
 		// with that tenant's signing secret, and a timestamp bounds replays. Body
 		// capped at 1 MiB and per-IP rate-limited.
 		"POST /api/webhooks/stripe/{tenant}": true,
+		// Square's event notifications for a tenant's own Square account. Same shape as
+		// Stripe's: the tenant's signature key signs notification URL + raw body
+		// (HMAC-SHA256), and only a payment.updated COMPLETED is acted on, idempotently
+		// per payment id. Body capped at 1 MiB and per-IP rate-limited.
+		"POST /api/webhooks/square/{tenant}": true,
 
 		// Machine-only: stonesuite-notify forwarding a customer's reply to an
 		// order email (it receives Resend's email.received webhook and fetches the

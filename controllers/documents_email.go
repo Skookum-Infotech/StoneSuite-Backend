@@ -68,9 +68,21 @@ func documentEmail(d docpdf.PrintableDoc, message, fileName string, pdfSize int,
 	if message != "" {
 		paragraphs = append(paragraphs, services.Paragraph{services.Text(message)})
 	}
-	if d.PayURL != "" {
+	switch {
+	case d.PayURL != "" && d.SquareURL != "":
+		// Both providers: the customer chooses how to pay.
 		paragraphs = append(paragraphs, services.Paragraph{
-			services.Link("Pay this invoice online", d.PayURL), services.Text("."),
+			services.Text("Pay this invoice online: "),
+			services.Link("pay by card (Stripe)", d.PayURL), services.Text(" or "),
+			services.Link("pay with Square", d.SquareURL), services.Text("."),
+		})
+	case d.PayURL != "" || d.SquareURL != "":
+		url := d.PayURL
+		if url == "" {
+			url = d.SquareURL
+		}
+		paragraphs = append(paragraphs, services.Paragraph{
+			services.Link("Pay this invoice online", url), services.Text("."),
 		})
 	}
 	e := &services.Email{

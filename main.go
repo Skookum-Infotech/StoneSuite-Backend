@@ -57,8 +57,8 @@ import (
 	"stonesuite-backend/salesorder"
 	"stonesuite-backend/secret"
 	"stonesuite-backend/services"
-	"stonesuite-backend/storage"
 	"stonesuite-backend/square"
+	"stonesuite-backend/storage"
 	"stonesuite-backend/stripe"
 	"stonesuite-backend/tenancy"
 	"stonesuite-backend/usage"
@@ -1111,7 +1111,6 @@ func main() {
 		mux.Handle("GET /api/tenant/integrations/square/locations", tenantChain(squareOps.Locations))
 		mux.Handle("PUT /api/tenant/integrations/square/location", tenantChain(squareOps.SetLocation))
 		mux.Handle("POST /api/tenant/integrations/square/disconnect", tenantChain(squareOps.Disconnect))
-
 
 		rampOps := controllers.NewRampOps(rampService)
 		if cp != nil && tenantRouter != nil {

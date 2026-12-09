@@ -149,6 +149,8 @@ func (h *QuickBooksOps) GetStatus(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// Opening the page is when a disconnect made on the provider's side is noticed.
+	h.svc.Verify(r.Context(), pool)
 	st, err := h.svc.Status(r.Context(), pool)
 	if err != nil {
 		qboFail(w, r, err, "Failed to load QuickBooks status.")
@@ -222,6 +224,7 @@ func (h *QuickBooksOps) Check(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	h.svc.MarkWorking(r.Context(), pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "companyName": info.CompanyName, "country": info.Country})
 }
 

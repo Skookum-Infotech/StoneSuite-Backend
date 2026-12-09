@@ -71,6 +71,8 @@ func (h *SalesforceOps) GetStatus(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// Opening the page is when a disconnect made on the provider's side is noticed.
+	h.svc.Verify(r.Context(), pool)
 	st, err := h.svc.Status(r.Context(), pool)
 	if err != nil {
 		salesforceFail(w, r, err, "Failed to load Salesforce status.")
@@ -138,6 +140,7 @@ func (h *SalesforceOps) Check(w http.ResponseWriter, r *http.Request) {
 		salesforceFail(w, r, err, "Failed to check the Salesforce connection.")
 		return
 	}
+	h.svc.MarkWorking(r.Context(), pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true})
 }
 

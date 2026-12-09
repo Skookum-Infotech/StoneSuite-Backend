@@ -5,6 +5,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"strings"
+
+	"stonesuite-backend/syncrule"
 )
 
 // StoneSuite CRM record types (lkp_record_type.record_type_code) that sync.
@@ -231,4 +233,14 @@ func (r localRecord) contentHash(custom bool) string {
 	}{r.leadProps(custom), r.accountProps(custom), r.contactProps(custom)})
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
+}
+
+// ruleEntity is the sync rule that governs a record of this type, and how a log
+// line names its records: customers have their own rule, leads and prospects
+// (one chain of records) share the lead rule.
+func ruleEntity(typeCode string) (entity, noun string) {
+	if typeCode == typeCustomer {
+		return syncrule.EntityCustomer, "customers"
+	}
+	return syncrule.EntityLead, "leads and prospects"
 }

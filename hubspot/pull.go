@@ -93,17 +93,16 @@ func (s *Service) pullRecord(ctx context.Context, pool *pgxpool.Pool, uuid, hsID
 		return false, false, nil
 	}
 	entry := LogEntry{ObjectType: ObjectContact, Direction: DirectionPull, LocalID: uuid, HSID: hsID}
-	if rec.TypeCode == typeCustomer {
-		may, err := syncrule.MayChange(ctx, pool, syncrule.EntityCustomer, syncrule.SourceHubSpot)
-		if err != nil {
-			return false, false, err
-		}
-		if !may {
-			entry.Status = StatusSkipped
-			entry.Message = rec.label() + ": the sync rule does not let HubSpot change customers"
-			s.logQuiet(ctx, pool, entry)
-			return false, true, nil
-		}
+	entity, noun := ruleEntity(rec.TypeCode)
+	may, err := syncrule.MayChange(ctx, pool, entity, syncrule.SourceHubSpot)
+	if err != nil {
+		return false, false, err
+	}
+	if !may {
+		entry.Status = StatusSkipped
+		entry.Message = rec.label() + ": the sync rule does not let HubSpot change " + noun
+		s.logQuiet(ctx, pool, entry)
+		return false, true, nil
 	}
 	took, refused, err := applyIncoming(ctx, pool, rec, incoming)
 	if err != nil {

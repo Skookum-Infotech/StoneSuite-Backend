@@ -11291,3 +11291,27 @@ CREATE TABLE IF NOT EXISTS square_payment_link (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_square_payment_link_active ON square_payment_link(invoice_uuid) WHERE active;
 CREATE INDEX IF NOT EXISTS idx_square_payment_link_order ON square_payment_link(order_id);
+
+-- ============================================================
+-- INTEGRATIONS: connection health. A tenant can remove StoneSuite from inside QuickBooks, HubSpot,
+-- Salesforce or Ramp; the connection row stays, so lost_at records when the provider first refused it
+-- (cleared by a working check or a reconnect) and checked_at limits how often opening the
+-- Integrations page asks the provider (see connhealth).
+-- ============================================================
+ALTER TABLE qbo_connection  ADD COLUMN IF NOT EXISTS lost_at    TIMESTAMPTZ NULL;
+ALTER TABLE qbo_connection  ADD COLUMN IF NOT EXISTS checked_at TIMESTAMPTZ NULL;
+ALTER TABLE hs_connection   ADD COLUMN IF NOT EXISTS lost_at    TIMESTAMPTZ NULL;
+ALTER TABLE hs_connection   ADD COLUMN IF NOT EXISTS checked_at TIMESTAMPTZ NULL;
+ALTER TABLE sf_connection   ADD COLUMN IF NOT EXISTS lost_at    TIMESTAMPTZ NULL;
+ALTER TABLE sf_connection   ADD COLUMN IF NOT EXISTS checked_at TIMESTAMPTZ NULL;
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS lost_at    TIMESTAMPTZ NULL;
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS checked_at TIMESTAMPTZ NULL;
+
+-- INTEGRATIONS: sync rules also cover leads & prospects (HubSpot and Salesforce both change them).
+-- No row for 'lead' = Automatic: whichever connected CRM changed the record last.
+ALTER TABLE integration_sync_rule DROP CONSTRAINT IF EXISTS integration_sync_rule_entity_check;
+ALTER TABLE integration_sync_rule ADD CONSTRAINT integration_sync_rule_entity_check
+    CHECK (entity IN ('customer', 'lead'));
+ALTER TABLE integration_sync_rule DROP CONSTRAINT IF EXISTS integration_sync_rule_source_check;
+ALTER TABLE integration_sync_rule ADD CONSTRAINT integration_sync_rule_source_check
+    CHECK (source IN ('quickbooks', 'hubspot', 'salesforce', 'none'));

@@ -114,6 +114,8 @@ func (h *HubSpotOps) GetStatus(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// Opening the page is when a disconnect made on the provider's side is noticed.
+	h.svc.Verify(r.Context(), pool)
 	st, err := h.svc.Status(r.Context(), pool)
 	if err != nil {
 		hubspotFail(w, r, err, "Failed to load HubSpot status.")
@@ -185,6 +187,7 @@ func (h *HubSpotOps) Check(w http.ResponseWriter, r *http.Request) {
 	if st, err := h.svc.Status(r.Context(), pool); err == nil && st.Connected {
 		h.indexHub(r, st.HubID)
 	}
+	h.svc.MarkWorking(r.Context(), pool)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true})
 }
 

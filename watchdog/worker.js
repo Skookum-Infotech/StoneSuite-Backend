@@ -6,7 +6,8 @@
 // Each run saves a snapshot to KV (WATCHDOG_KV, key SNAPSHOT_KEY), which the
 // backend serves to Platform Admin > System Health (GET /api/platform/system-health).
 // New problems are emailed via Resend at most once a day each; a daily report
-// goes out at REPORT_HOUR_UTC.
+// goes out at REPORT_HOUR_UTC only when there is at least one problem, so a
+// healthy day sends no email at all.
 
 import {
   buildSnapshot, newProblems, numberOr, splitList, summarizeApp, summarizeNeonProject,
@@ -162,7 +163,8 @@ async function run(env, scheduledTimeMs) {
   if (fresh.length > 0 && (await sendEmail(env, alertEmail(fresh, snapshot, env.DASHBOARD_URL)))) {
     await Promise.all(fresh.map((p) => env.WATCHDOG_KV.put(ALERTED_PREFIX + p.key, snapshot.checkedAt, { expirationTtl: ALERT_TTL_SECONDS })));
   }
-  if (new Date(scheduledTimeMs).getUTCHours() === numberOr(env.REPORT_HOUR_UTC, DEFAULT_REPORT_HOUR_UTC)) {
+  const isReportHour = new Date(scheduledTimeMs).getUTCHours() === numberOr(env.REPORT_HOUR_UTC, DEFAULT_REPORT_HOUR_UTC);
+  if (isReportHour && snapshot.problems.length > 0) {
     await sendEmail(env, dailyReportEmail(snapshot, env.DASHBOARD_URL));
   }
   console.log(`watchdog: ${snapshot.problems.length} problem(s), ${fresh.length} new`);

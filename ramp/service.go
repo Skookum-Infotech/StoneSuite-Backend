@@ -53,6 +53,11 @@ type Status struct {
 	VendorOwnerName string `json:"vendorOwnerName,omitempty"`
 	// Webhook says whether Ramp tells StoneSuite about changes as they happen.
 	Webhook WebhookStatus `json:"webhook"`
+
+	// LostAt is when the provider first refused this connection — the tenant
+	// removed StoneSuite on the provider's side, or the grant expired. Connected
+	// stays true (the row is still here) but nothing syncs until a reconnect.
+	LostAt *time.Time `json:"lostAt,omitempty"`
 }
 
 // Service owns connection state for tenant databases.
@@ -84,11 +89,11 @@ func (s *Service) Status(ctx context.Context, pool *pgxpool.Pool) (Status, error
 		by     *string
 	)
 	err := pool.QueryRow(ctx, `
-		SELECT c.business_id, c.business_name, c.entity_name, c.scopes, c.connected_at, u.email, c.auto_sync,
+		SELECT c.business_id, c.business_name, c.entity_name, c.scopes, c.connected_at, u.email, c.auto_sync, c.lost_at,
 			COALESCE(b.vendor_owner_id, ''), COALESCE(b.vendor_owner_name, '')
 		FROM ramp_connection c LEFT JOIN users u ON u.id = c.connected_by
 		LEFT JOIN ramp_business b ON b.id = 1
-		WHERE c.id = 1`).Scan(&st.BusinessID, &st.BusinessName, &st.EntityName, &scopes, &connAt, &by, &st.AutoSync,
+		WHERE c.id = 1`).Scan(&st.BusinessID, &st.BusinessName, &st.EntityName, &scopes, &connAt, &by, &st.AutoSync, &st.LostAt,
 		&st.VendorOwnerID, &st.VendorOwnerName)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return st, nil
@@ -239,7 +244,8 @@ func (s *Service) save(ctx context.Context, pool *pgxpool.Pool, userID string, t
 			entity_id = EXCLUDED.entity_id, entity_name = EXCLUDED.entity_name, currency = EXCLUDED.currency,
 			scopes = EXCLUDED.scopes, access_token_enc = EXCLUDED.access_token_enc,
 			refresh_token_enc = EXCLUDED.refresh_token_enc, access_expires_at = EXCLUDED.access_expires_at,
-			connected_by = EXCLUDED.connected_by, connected_at = EXCLUDED.connected_at, updated_at = EXCLUDED.updated_at`,
+			connected_by = EXCLUDED.connected_by, connected_at = EXCLUDED.connected_at, updated_at = EXCLUDED.updated_at,
+			lost_at = NULL, checked_at = EXCLUDED.updated_at`,
 		f.business.ID, f.business.Name, f.entity.ID, f.entity.Name, f.entity.Currency, strings.Join(tok.Scopes, " "),
 		accessEnc, refreshEnc, tok.AccessExpiresAt, userID, s.now()); err != nil {
 		return fmt.Errorf("ramp: save connection: %w", err)
@@ -285,9 +291,9 @@ func (s *Service) Check(ctx context.Context, pool *pgxpool.Pool) error {
 	return a.call(ctx, http.MethodGet, "/business", nil, nil, nil)
 }
 
-// accessToken returns a usable access token, refreshing under a row lock so two
+// lockedAccessToken returns a usable access token, refreshing under a row lock so two
 // concurrent callers cannot both refresh at once. force always refreshes.
-func (s *Service) accessToken(ctx context.Context, pool *pgxpool.Pool, force bool) (string, error) {
+func (s *Service) lockedAccessToken(ctx context.Context, pool *pgxpool.Pool, force bool) (string, error) {
 	if s.cipher == nil {
 		return "", ErrCipherUnavailable
 	}

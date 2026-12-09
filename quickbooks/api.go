@@ -208,6 +208,8 @@ func (s *Service) Call(ctx context.Context, pool *pgxpool.Pool, method, path str
 	}
 	err = s.client.Request(ctx, token, realm, method, path, query, body, out)
 	if IsUnauthorized(err) {
+		// A token QuickBooks has just issued is refused too: the connection is dead.
+		s.markLost(ctx, pool)
 		return ErrReauthRequired
 	}
 	return err

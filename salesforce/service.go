@@ -49,6 +49,11 @@ type Status struct {
 
 	// AutoSync pushes leads, prospects and customers shortly after they change.
 	AutoSync bool `json:"autoSync"`
+
+	// LostAt is when the provider first refused this connection — the tenant
+	// removed StoneSuite on the provider's side, or the grant expired. Connected
+	// stays true (the row is still here) but nothing syncs until a reconnect.
+	LostAt *time.Time `json:"lostAt,omitempty"`
 }
 
 // Service owns connection state for tenant databases.
@@ -79,9 +84,9 @@ func (s *Service) Status(ctx context.Context, pool *pgxpool.Pool) (Status, error
 		by     *string
 	)
 	err := pool.QueryRow(ctx, `
-		SELECT c.org_id, c.instance_url, c.scopes, c.connected_at, u.email, c.auto_sync
+		SELECT c.org_id, c.instance_url, c.scopes, c.connected_at, u.email, c.auto_sync, c.lost_at
 		FROM sf_connection c LEFT JOIN users u ON u.id = c.connected_by
-		WHERE c.id = 1`).Scan(&st.OrgID, &st.InstanceURL, &scopes, &connAt, &by, &st.AutoSync)
+		WHERE c.id = 1`).Scan(&st.OrgID, &st.InstanceURL, &scopes, &connAt, &by, &st.AutoSync, &st.LostAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return st, nil
 	}
@@ -169,6 +174,7 @@ func (s *Service) Complete(ctx context.Context, pool *pgxpool.Pool, userID, code
 			access_token_enc = EXCLUDED.access_token_enc, refresh_token_enc = EXCLUDED.refresh_token_enc,
 			access_expires_at = EXCLUDED.access_expires_at, connected_by = EXCLUDED.connected_by,
 			connected_at = EXCLUDED.connected_at, updated_at = EXCLUDED.updated_at,
+			lost_at = NULL, checked_at = EXCLUDED.updated_at,
 			-- Signing in again to the same org carries on where the last pull stopped.
 			import_since = CASE WHEN sf_connection.org_id = EXCLUDED.org_id THEN sf_connection.import_since ELSE EXCLUDED.connected_at END,
 			pull_cursor = CASE WHEN sf_connection.org_id = EXCLUDED.org_id THEN sf_connection.pull_cursor END`,
@@ -241,9 +247,10 @@ func (s *Service) AccessToken(ctx context.Context, pool *pgxpool.Pool) (token, i
 	return s.accessToken(ctx, pool, false)
 }
 
-// accessToken is AccessToken; force skips the still-fresh shortcut and always
+// lockedAccessToken is AccessToken without the lost-connection mark (see
+// health.go); force skips the still-fresh shortcut and always
 // refreshes (used after Salesforce answers 401 for a token we thought was valid).
-func (s *Service) accessToken(ctx context.Context, pool *pgxpool.Pool, force bool) (token, instanceURL string, err error) {
+func (s *Service) lockedAccessToken(ctx context.Context, pool *pgxpool.Pool, force bool) (token, instanceURL string, err error) {
 	if s.cipher == nil {
 		return "", "", ErrCipherUnavailable
 	}

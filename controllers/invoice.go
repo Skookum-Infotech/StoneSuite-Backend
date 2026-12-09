@@ -15,6 +15,7 @@ import (
 	"stonesuite-backend/middleware"
 	"stonesuite-backend/models"
 	"stonesuite-backend/query"
+	"stonesuite-backend/square"
 	"stonesuite-backend/stripe"
 	"stonesuite-backend/tenancy"
 )
@@ -27,6 +28,8 @@ type InvoiceOps struct {
 	invoiceChanged func(pool *pgxpool.Pool)
 	// payLinks makes pay-online links in the tenant's own Stripe; see WithPayLinker.
 	payLinks *stripe.Service
+	// squareLinks does the same in the tenant's own Square.
+	squareLinks *square.Service
 }
 
 func NewInvoiceOps(cp *tenancy.ControlPlane) *InvoiceOps { return &InvoiceOps{cp: cp} }

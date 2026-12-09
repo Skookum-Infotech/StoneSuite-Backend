@@ -11243,3 +11243,51 @@ CREATE TABLE IF NOT EXISTS stripe_payment_link (
     deactivated_at TIMESTAMPTZ   NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_stripe_payment_link_active ON stripe_payment_link(invoice_uuid) WHERE active;
+
+-- ============================================================
+-- SQUARE (Configuration -> Integrations): pay-online links on invoices.
+-- Each tenant brings their own Square account; the access token and webhook
+-- signature key are stored encrypted. Square scopes everything to one location.
+-- ============================================================
+
+-- SQUARE: the one connection of this tenant.
+CREATE TABLE IF NOT EXISTS square_connection (
+    id                 SMALLINT    PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    -- Control-plane tenant id, for the webhook address and admin alerts.
+    tenant_id          TEXT        NOT NULL,
+    access_token_enc   TEXT        NOT NULL,
+    token_hint         TEXT        NOT NULL DEFAULT '',
+    environment        TEXT        NOT NULL CHECK (environment IN ('sandbox', 'production')),
+    -- auth_error: Square refused the token; no links until it is entered again.
+    state              TEXT        NOT NULL DEFAULT 'active' CHECK (state IN ('active', 'auth_error')),
+    state_message      TEXT        NOT NULL DEFAULT '',
+    -- '' until the tenant picks one when the account has several locations.
+    location_id        TEXT        NOT NULL DEFAULT '',
+    location_name      TEXT        NOT NULL DEFAULT '',
+    location_currency  TEXT        NOT NULL DEFAULT '',
+    -- webhook_id is '' when the signature key was pasted by hand.
+    webhook_id         TEXT        NOT NULL DEFAULT '',
+    webhook_key_enc    TEXT        NOT NULL DEFAULT '',
+    webhook_error      TEXT        NOT NULL DEFAULT '',
+    webhook_event_at   TIMESTAMPTZ NULL,
+    connected_by       UUID        REFERENCES users(id) ON DELETE SET NULL,
+    connected_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- SQUARE: the payment links made for invoices. At most one per invoice is active;
+-- older ones are kept so a late payment still finds its invoice through order_id.
+CREATE TABLE IF NOT EXISTS square_payment_link (
+    link_id        TEXT          PRIMARY KEY,
+    order_id       TEXT          NOT NULL,
+    invoice_uuid   UUID          NOT NULL,
+    url            TEXT          NOT NULL,
+    amount         NUMERIC(15,2) NOT NULL,
+    currency       TEXT          NOT NULL,
+    environment    TEXT          NOT NULL,
+    active         BOOLEAN       NOT NULL DEFAULT TRUE,
+    created_at     TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    deactivated_at TIMESTAMPTZ   NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_square_payment_link_active ON square_payment_link(invoice_uuid) WHERE active;
+CREATE INDEX IF NOT EXISTS idx_square_payment_link_order ON square_payment_link(order_id);

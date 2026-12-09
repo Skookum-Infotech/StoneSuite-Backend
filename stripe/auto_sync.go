@@ -106,3 +106,9 @@ func (a *AutoSyncTrigger) Stop() {
 	a.cancel()
 	a.wg.Wait()
 }
+
+// NewAutoSyncTriggerFor builds a trigger that runs run instead of this package's own
+// sync, so one trigger can bring every pay-online provider's links up to date.
+func NewAutoSyncTriggerFor(run func(context.Context, *pgxpool.Pool) error) *AutoSyncTrigger {
+	return newAutoSyncTrigger(run, triggerDelay)
+}

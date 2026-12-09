@@ -17,6 +17,7 @@ import (
 	"stonesuite-backend/globalsearch"
 	"stonesuite-backend/services"
 	"stonesuite-backend/storage"
+	"stonesuite-backend/square"
 	"stonesuite-backend/stripe"
 	"stonesuite-backend/tenancy"
 	"stonesuite-backend/userstore"
@@ -75,7 +76,8 @@ type DocumentOps struct {
 	doNotContact doNotContactLookup
 	// payLinks puts a pay-online link on an invoice as it is emailed; nil leaves sends
 	// unchanged (see WithPayLinker).
-	payLinks *stripe.Service
+	payLinks    *stripe.Service
+	squareLinks *square.Service
 	// r2 is nil when R2 is not configured; the tenant-logo lookup is then
 	// skipped (not fatal) and the tenant's plate is left out of the masthead.
 	r2 *storage.Client

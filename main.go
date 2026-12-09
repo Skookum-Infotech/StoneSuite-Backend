@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -57,6 +58,7 @@ import (
 	"stonesuite-backend/secret"
 	"stonesuite-backend/services"
 	"stonesuite-backend/storage"
+	"stonesuite-backend/square"
 	"stonesuite-backend/stripe"
 	"stonesuite-backend/tenancy"
 	"stonesuite-backend/usage"
@@ -465,7 +467,16 @@ func main() {
 		WebhookBaseURL: config.AppConfig.APIBaseURL,
 		AppBaseURL:     config.AppConfig.FrontendURL,
 	}), cipher)
-	stripeAutoSync = stripe.NewAutoSyncTrigger(stripeService)
+	// Square: the same, in the tenant's own Square account. A tenant may have both.
+	squareService := square.NewService(square.NewClient(square.Config{
+		WebhookBaseURL: config.AppConfig.APIBaseURL,
+		AppBaseURL:     config.AppConfig.FrontendURL,
+	}), cipher)
+	// One trigger keeps every provider's links matching what is owed, so a payment through
+	// one retires the invoice's link at the other.
+	stripeAutoSync = stripe.NewAutoSyncTriggerFor(func(ctx context.Context, pool *pgxpool.Pool) error {
+		return errors.Join(stripeService.SyncPending(ctx, pool), squareService.SyncPending(ctx, pool))
+	})
 	// What changes an invoice's balance: QuickBooks pushes it, Stripe re-prices its link.
 	moneyChanged := func(pool *pgxpool.Pool) {
 		qboAutoSync.Trigger(pool)
@@ -1078,7 +1089,7 @@ func main() {
 		{
 			// Unauthenticated but signed: each tenant posts to its own address and has its
 			// own signing secret, checked against the signature over the raw body.
-			stripeWebhookOps := controllers.NewStripeWebhookOps(stripeService, cp, cp, tenantRouter.PoolFor, qboAutoSync.Trigger)
+			stripeWebhookOps := controllers.NewStripeWebhookOps(stripeService, cp, cp, tenantRouter.PoolFor, moneyChanged)
 			stripeWebhookRateLimiter := middleware.NewRateLimiter(shutdownCtx, 10, 100)
 			mux.Handle("POST /api/webhooks/stripe/{tenant}", stripeWebhookRateLimiter.PerIPFunc(stripeWebhookOps.Receive))
 		}
@@ -1086,6 +1097,21 @@ func main() {
 		mux.Handle("POST /api/tenant/integrations/stripe", tenantChain(stripeOps.Connect))
 		mux.Handle("POST /api/tenant/integrations/stripe/check", tenantChain(stripeOps.Check))
 		mux.Handle("POST /api/tenant/integrations/stripe/disconnect", tenantChain(stripeOps.Disconnect))
+		squareOps := controllers.NewSquareOps(squareService)
+		{
+			// Unauthenticated but signed: each tenant posts to its own address and has its
+			// own signature key, checked against the signature over URL + raw body.
+			squareWebhookOps := controllers.NewSquareWebhookOps(squareService, cp, cp, tenantRouter.PoolFor, moneyChanged)
+			squareWebhookRateLimiter := middleware.NewRateLimiter(shutdownCtx, 10, 100)
+			mux.Handle("POST /api/webhooks/square/{tenant}", squareWebhookRateLimiter.PerIPFunc(squareWebhookOps.Receive))
+		}
+		mux.Handle("GET /api/tenant/integrations/square", tenantChain(squareOps.GetStatus))
+		mux.Handle("POST /api/tenant/integrations/square", tenantChain(squareOps.Connect))
+		mux.Handle("POST /api/tenant/integrations/square/check", tenantChain(squareOps.Check))
+		mux.Handle("GET /api/tenant/integrations/square/locations", tenantChain(squareOps.Locations))
+		mux.Handle("PUT /api/tenant/integrations/square/location", tenantChain(squareOps.SetLocation))
+		mux.Handle("POST /api/tenant/integrations/square/disconnect", tenantChain(squareOps.Disconnect))
+
 
 		rampOps := controllers.NewRampOps(rampService)
 		if cp != nil && tenantRouter != nil {
@@ -1308,6 +1334,9 @@ func main() {
 				if printable.PayURL, err = stripe.PayURL(ctx, pool, uuid); err != nil {
 					slog.WarnContext(ctx, "invoice printed without its pay link", "invoice", uuid, "error", err)
 				}
+				if printable.SquareURL, err = square.PayURL(ctx, pool, uuid); err != nil {
+					slog.WarnContext(ctx, "invoice printed without its Square pay link", "invoice", uuid, "error", err)
+				}
 				return printable,
 					controllers.DocMeta{WorkflowKey: "invoice", Number: inv.Number, CustomerID: inv.Customer.ID, CurrencyID: inv.CurrencyID, DefaultRecipientEmail: email, DefaultRecipientName: name, DefaultSubject: "Your Invoice " + inv.Number}, nil
 			},
@@ -1393,7 +1422,7 @@ func main() {
 		// credit) and the vendor profile itself, not on the internal purchase
 		// order -- Export PDF stays available for it via docLoaders above.
 		docSendDisabled := map[string]bool{"purchase_order": true}
-		docOps := controllers.NewDocumentOps(docLoaders, docSendDisabled, r2Client).WithPayLinker(stripeService)
+		docOps := controllers.NewDocumentOps(docLoaders, docSendDisabled, r2Client).WithPayLinker(stripeService).WithSquarePayLinker(squareService)
 		if cp != nil && tenantRouter != nil {
 			docOps.WithPublicDownload(cp, tenantRouter.PoolFor)
 			// Customer PDF link from the email card: no login, signed + expiring.
@@ -2044,7 +2073,7 @@ func main() {
 		mux.Handle("GET /api/tenant/expenses/{uuid}/audit", tenantChain(expOps.Audit))
 
 		// Invoice: dedicated v2 relational module, sibling of sales order.
-		invOps := controllers.NewInvoiceOps(cp).WithInvoiceChangeHook(moneyChanged).WithPayLinker(stripeService)
+		invOps := controllers.NewInvoiceOps(cp).WithInvoiceChangeHook(moneyChanged).WithPayLinker(stripeService).WithSquarePayLinker(squareService)
 		mux.Handle("GET /api/tenant/invoices/{uuid}/pay-link", tenantChain(invOps.PayLink))
 		mux.Handle("POST /api/tenant/invoices/{uuid}/pay-link", tenantChain(invOps.CreatePayLink))
 		mux.Handle("GET /api/tenant/invoices", tenantChain(invOps.List))

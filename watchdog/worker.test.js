@@ -13,13 +13,16 @@ const HOUR = 60 * 60 * 1000;
 const NOW = Date.parse("2026-11-25T13:00:00Z");
 let realFetch;
 let emails;
+let healthy;
 
 function flyMachine() {
+  if (healthy) return [{ id: "m1", state: "started", region: "iad", events: [] }];
   return [{ id: "m1", state: "stopped", region: "iad", events: [{ type: "exit", timestamp: NOW - 60_000, request: { exit_event: { exit_code: 1 }, restart_count: 10 } }] }];
 }
 
 beforeEach(() => {
   emails = [];
+  healthy = false;
   realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
@@ -28,10 +31,10 @@ beforeEach(() => {
     const json = (body) => new Response(JSON.stringify(body), { status: 200 });
     if (hostname === "site.example") return new Response("<html>", { status: 200 });
     if (hostname === "console.neon.tech" && pathname === "/api/v2/projects") return json({ projects: [{ id: "dev" }] });
-    if (hostname === "console.neon.tech" && pathname === "/api/v2/projects/dev") return json({ project: { id: "dev", name: "dev-db", compute_time_seconds: 110 * 3600, synthetic_storage_size: 1e8, data_transfer_bytes: 1e8 } });
+    if (hostname === "console.neon.tech" && pathname === "/api/v2/projects/dev") return json({ project: { id: "dev", name: "dev-db", compute_time_seconds: (healthy ? 1 : 110) * 3600, synthetic_storage_size: 1e8, data_transfer_bytes: 1e8 } });
     if (hostname === "api.machines.dev" && pathname === "/v1/apps") return json({ apps: [{ name: "dev-api" }] });
     if (hostname === "api.machines.dev" && pathname === "/v1/apps/dev-api/machines") return json(flyMachine());
-    if (hostname === "api.fly.io" && pathname.startsWith("/prometheus/")) return json({ data: { result: [{ metric: { app: "dev-api" }, value: [0, "11"] }] } });
+    if (hostname === "api.fly.io" && pathname.startsWith("/prometheus/")) return json({ data: { result: [{ metric: { app: "dev-api" }, value: [0, healthy ? "0" : "11"] }] } });
     if (u === "https://api.resend.com/emails") {
       assert.equal(init.headers.Authorization, "Bearer re_test");
       emails.push(JSON.parse(init.body));
@@ -86,4 +89,14 @@ test("a failing source is reported, not fatal", async () => {
   const snap = JSON.parse(env.WATCHDOG_KV.store.get(SNAPSHOT_KEY));
   assert.ok(snap.sourceErrors.some((e) => e.source === "Neon"));
   assert.equal(snap.apps.length, 1);
+});
+
+test("a healthy day sends no daily report", async () => {
+  healthy = true;
+  const env = { ...ENV, WATCHDOG_KV: fakeKV() };
+  // 14:00 UTC is the report hour.
+  await runAt(env, NOW + HOUR);
+  const snap = JSON.parse(env.WATCHDOG_KV.store.get(SNAPSHOT_KEY));
+  assert.deepEqual(snap.problems, []);
+  assert.equal(emails.length, 0);
 });

@@ -1,13 +1,18 @@
 // Package syncrule decides which connected integration may change a kind of
 // StoneSuite record. Every integration still receives the records it syncs; the
-// rule only says whose edits come back. Today the one shared record is the
-// customer (QuickBooks, HubSpot and Salesforce all have it); leads and prospects
-// exist only in HubSpot and Salesforce, whose latest edit wins, so they need no rule.
+// rule only says whose edits come back. Two kinds of record are shared:
 //
-// The tenant admin picks a source per entity, or leaves it on Automatic, which
-// follows what is connected: QuickBooks when it is connected (its behaviour
-// before this rule existed), else HubSpot, else Salesforce,
-// else nobody.
+//   - customer: QuickBooks, HubSpot and Salesforce all have it. Automatic follows
+//     what is connected: QuickBooks (its behaviour before this rule existed), else
+//     HubSpot, else Salesforce, else nobody.
+//   - lead (leads and prospects, one chain of records): HubSpot and Salesforce
+//     both have it. Automatic lets whichever connected CRM changed it last win, as
+//     before this rule existed; the admin can pin it to one CRM instead.
+//
+// Every other synced record comes back from one integration only (QuickBooks
+// items, invoices, payments, credit memos and refunds; Ramp bills), so it needs
+// no rule. A connection whose provider refused it (lost_at, see connhealth)
+// counts as not connected.
 package syncrule
 
 import (
@@ -21,7 +26,10 @@ import (
 )
 
 // Entities a rule can be set for.
-const EntityCustomer = "customer"
+const (
+	EntityCustomer = "customer"
+	EntityLead     = "lead" // leads and prospects
+)
 
 // Sources a rule can name. SourceAuto is stored as "no row".
 const (
@@ -30,6 +38,9 @@ const (
 	SourceHubSpot    = "hubspot"
 	SourceSalesforce = "salesforce"
 	SourceNone       = "none" // only StoneSuite changes it; integrations receive it
+	// SourceLatest is never stored: it is what Automatic resolves to for a
+	// latest-wins entity while more than one of its integrations is connected.
+	SourceLatest = "latest"
 )
 
 // ErrUnknownEntity and ErrUnknownSource reject a rule nobody can apply.
@@ -39,16 +50,34 @@ var (
 )
 
 // entities lists the rules the UI shows, in order.
-var entities = []string{EntityCustomer}
+var entities = []string{EntityCustomer, EntityLead}
+
+// spec is what one entity's rule may name.
+type spec struct {
+	// sources are the integrations that can change the entity, in Automatic's
+	// order of preference.
+	sources []string
+	// latestWins makes Automatic let every connected source change it, the last
+	// edit winning, instead of preferring the first connected one.
+	latestWins bool
+}
+
+var specs = map[string]spec{
+	EntityCustomer: {sources: []string{SourceQuickBooks, SourceHubSpot, SourceSalesforce}},
+	EntityLead:     {sources: []string{SourceHubSpot, SourceSalesforce}, latestWins: true},
+}
 
 // Rule is one entity's setting and what it resolves to right now.
 type Rule struct {
 	Entity string `json:"entity"`
-	// Choice is what the admin picked: auto, quickbooks, hubspot, salesforce or none.
+	// Choice is what the admin picked: auto, none or one of Sources.
 	Choice string `json:"choice"`
-	// Effective is the source actually used: quickbooks, hubspot, salesforce or none. It differs
-	// from Choice on Automatic, or when the chosen integration is not connected.
-	Effective string     `json:"effective"`
+	// Effective is the source actually used: one of Sources, none, or latest (every
+	// connected one, last edit wins). It differs from Choice on Automatic, or when
+	// the chosen integration is not connected.
+	Effective string `json:"effective"`
+	// Sources are the integrations that can change this entity, in Automatic's order.
+	Sources   []string   `json:"sources"`
 	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
 	UpdatedBy string     `json:"updatedBy,omitempty"`
 }
@@ -63,31 +92,58 @@ type Rules struct {
 func connections(ctx context.Context, pool *pgxpool.Pool) (map[string]bool, error) {
 	var qbo, hs, sf bool
 	err := pool.QueryRow(ctx, `
-		SELECT EXISTS (SELECT 1 FROM qbo_connection WHERE id = 1),
-		       EXISTS (SELECT 1 FROM hs_connection WHERE id = 1),
-		       EXISTS (SELECT 1 FROM sf_connection WHERE id = 1)`).Scan(&qbo, &hs, &sf)
+		SELECT EXISTS (SELECT 1 FROM qbo_connection WHERE id = 1 AND lost_at IS NULL),
+		       EXISTS (SELECT 1 FROM hs_connection WHERE id = 1 AND lost_at IS NULL),
+		       EXISTS (SELECT 1 FROM sf_connection WHERE id = 1 AND lost_at IS NULL)`).Scan(&qbo, &hs, &sf)
 	if err != nil {
 		return nil, fmt.Errorf("syncrule: read connections: %w", err)
 	}
 	return map[string]bool{SourceQuickBooks: qbo, SourceHubSpot: hs, SourceSalesforce: sf}, nil
 }
 
-// effective resolves a choice against what is connected.
-func effective(choice string, connected map[string]bool) string {
-	switch {
-	case choice == SourceNone:
-		return SourceNone
-	case choice != SourceAuto && connected[choice]:
-		return choice
-	case connected[SourceQuickBooks]:
-		return SourceQuickBooks
-	case connected[SourceHubSpot]:
-		return SourceHubSpot
-	case connected[SourceSalesforce]:
-		return SourceSalesforce
-	default:
+// has reports whether list contains v.
+func has(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+// resolve turns an entity's choice into the source in force, given what is connected.
+func resolve(entity, choice string, connected map[string]bool) string {
+	sp := specs[entity]
+	if choice == SourceNone {
 		return SourceNone
 	}
+	if choice != SourceAuto && has(sp.sources, choice) && connected[choice] {
+		return choice
+	}
+	var on []string
+	for _, src := range sp.sources {
+		if connected[src] {
+			on = append(on, src)
+		}
+	}
+	switch {
+	case len(on) == 0:
+		return SourceNone
+	case len(on) > 1 && sp.latestWins:
+		return SourceLatest
+	default:
+		return on[0]
+	}
+}
+
+// effective resolves a customer choice against what is connected.
+func effective(choice string, connected map[string]bool) string {
+	return resolve(EntityCustomer, choice, connected)
+}
+
+// allows reports whether source may change an entity whose rule resolved to eff.
+func allows(eff, source string, connected map[string]bool) bool {
+	return eff == source || (eff == SourceLatest && connected[source])
 }
 
 // load reads one entity's stored choice (auto when none is stored).
@@ -131,7 +187,8 @@ func List(ctx context.Context, pool *pgxpool.Pool) (Rules, error) {
 		if err != nil {
 			return Rules{}, err
 		}
-		r.Effective = effective(r.Choice, conn)
+		r.Effective = resolve(e, r.Choice, conn)
+		r.Sources = specs[e].sources
 		out.Rules = append(out.Rules, r)
 	}
 	return out, nil
@@ -148,25 +205,14 @@ func MayChange(ctx context.Context, pool *pgxpool.Pool, entity, source string) (
 	if err != nil {
 		return false, err
 	}
-	return effective(r.Choice, conn) == source, nil
+	return allows(resolve(entity, r.Choice, conn), source, conn), nil
 }
 
 // validEntity and validSource guard Set.
-func validEntity(e string) bool {
-	for _, k := range entities {
-		if k == e {
-			return true
-		}
-	}
-	return false
-}
+func validEntity(e string) bool { return has(entities, e) }
 
-func validSource(s string) bool {
-	switch s {
-	case SourceAuto, SourceQuickBooks, SourceHubSpot, SourceSalesforce, SourceNone:
-		return true
-	}
-	return false
+func validSource(entity, s string) bool {
+	return s == SourceAuto || s == SourceNone || has(specs[entity].sources, s)
 }
 
 // Set stores the admin's choice for entity; auto removes it. userID may be "".
@@ -174,7 +220,7 @@ func Set(ctx context.Context, pool *pgxpool.Pool, entity, source, userID string)
 	if !validEntity(entity) {
 		return ErrUnknownEntity
 	}
-	if !validSource(source) {
+	if !validSource(entity, source) {
 		return ErrUnknownSource
 	}
 	if source == SourceAuto {

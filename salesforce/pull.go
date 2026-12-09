@@ -197,14 +197,13 @@ func (s *Service) pullRecord(ctx context.Context, pool *pgxpool.Pool, r localRec
 	var took, refused []string
 	after := r
 	if len(values) > 0 {
-		may := true
-		if r.TypeCode == typeCustomer {
-			if may, err = syncrule.MayChange(ctx, pool, syncrule.EntityCustomer, syncrule.SourceSalesforce); err != nil {
-				return false, err
-			}
+		entity, noun := ruleEntity(r.TypeCode)
+		var may bool
+		if may, err = syncrule.MayChange(ctx, pool, entity, syncrule.SourceSalesforce); err != nil {
+			return false, err
 		}
 		if !may {
-			refused = []string{"the sync rule does not let Salesforce change customers"}
+			refused = []string{"the sync rule does not let Salesforce change " + noun}
 		} else if took, refused, err = applyIncoming(ctx, pool, r, values); err != nil {
 			return false, fmt.Errorf("%s: %w", r.label(), err)
 		}

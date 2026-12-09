@@ -1,8 +1,8 @@
 # stonesuite-watchdog
 
 A Cloudflare Worker that checks every environment **hourly without waking the
-backend or the databases**. It emails the team when something breaks and once
-a day with a summary.
+backend or the databases**. It emails the team when something breaks, plus a daily
+summary on days that have problems. A healthy day sends nothing.
 
 It only talks to:
 - the **Neon API**, for usage per project (compute CU-hours, storage, data transfer) against the plan limits;
@@ -19,7 +19,7 @@ System Health shows it.
 | Email | When |
 |---|---|
 | Alert | A new problem appears. Each problem is sent at most once every 24 h while it lasts. |
-| Daily report | Every day at `REPORT_HOUR_UTC` (14:00 UTC), even when everything is OK. |
+| Daily report | At `REPORT_HOUR_UTC` (14:00 UTC), only on days with at least one problem. A healthy day sends no email. |
 
 Problems it raises:
 - website down (critical)

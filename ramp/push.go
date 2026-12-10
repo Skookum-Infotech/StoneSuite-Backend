@@ -110,8 +110,32 @@ func (a *api) pushLogged(ctx context.Context, conn connection, uuid string) (Rec
 	default:
 		entry.Message = "Updated the Ramp draft of " + label
 	}
+	if err == nil {
+		a.flagVendorState(ctx, uuid, &entry)
+	}
 	logQuiet(ctx, a.pool, entry)
 	return out, err
+}
+
+// flagVendorState puts noVendorStateProblem on a bill just sent when its Ramp vendor
+// has no state, so its badge and the log say so instead of "synced". Checking is
+// best effort: a failure to check leaves the bill as sent.
+func (a *api) flagVendorState(ctx context.Context, uuid string, entry *LogEntry) {
+	b, err := loadLocalBill(ctx, a.pool, uuid)
+	if err != nil {
+		return
+	}
+	vendorID, err := vendorLink(ctx, a.pool, "local_id", "ramp_id", b.VendorUUID)
+	if err != nil {
+		return
+	}
+	problem, err := a.vendorStateProblem(ctx, b.VendorUUID, vendorID)
+	if err != nil || problem == "" {
+		return
+	}
+	if setProblem(ctx, a.pool, uuid, problem) == nil {
+		entry.Status, entry.Message = StatusError, entry.Message+". "+problem
+	}
 }
 
 func (a *api) billLabel(ctx context.Context, uuid string) string {

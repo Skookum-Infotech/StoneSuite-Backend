@@ -58,9 +58,12 @@ func (c *customerSync) pull(l localCustomer, q *qboCustomer, qf CustomerFields) 
 }
 
 // importOne creates a StoneSuite customer for a QuickBooks one that has no
-// counterpart. It starts as a Draft, so nobody is invited to the customer portal
-// until a person approves it. QuickBooks customers that cannot be created
-// (inactive, no email, parent unknown, name taken) are skipped with the reason logged.
+// counterpart and makes it Active, so its invoices, payments, credit memos and
+// later QuickBooks edits come in too: it is a real customer of the company's
+// books. Active grants no portal access (that stays a separate staff action). When
+// customer approvers are configured the customer stays Draft until approved, and
+// the log says so. QuickBooks customers that cannot be created (inactive, no
+// email, parent unknown, name taken) are skipped with the reason logged.
 func (c *customerSync) importOne(q *qboCustomer) {
 	if c.noPull {
 		return // the customer sync rule says QuickBooks does not add customers here
@@ -95,6 +98,17 @@ func (c *customerSync) importOne(q *qboCustomer) {
 		return
 	}
 	c.done[uuid] = true
+	// Linked first, so a customer that cannot be made Active is still the
+	// QuickBooks one's counterpart, not a stray duplicate on the next run.
+	draftWhy, err := activateImported(c.ctx, c.pool, uuid, c.actor)
+	if err != nil {
+		c.fail(DirectionPull, uuid, q.ID, qf.Name, err)
+		return
+	}
 	c.res.Imported++
-	c.record(DirectionPull, uuid, q.ID, StatusOK, "Imported "+l.Fields.Name+" as a Draft customer")
+	if draftWhy != "" {
+		c.record(DirectionPull, uuid, q.ID, StatusOK, "Imported "+l.Fields.Name+" as a Draft customer: "+draftWhy)
+		return
+	}
+	c.record(DirectionPull, uuid, q.ID, StatusOK, "Imported "+l.Fields.Name)
 }

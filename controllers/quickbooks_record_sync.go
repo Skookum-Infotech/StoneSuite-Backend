@@ -70,6 +70,14 @@ func (h *QuickBooksOps) SyncRecord(w http.ResponseWriter, r *http.Request) {
 	var record *quickbooks.RecordStatus
 	if len(statuses) > 0 {
 		record = &statuses[0]
+		if record.State == quickbooks.RecordNotSynced && record.Message == "" {
+			why, err := quickbooks.WaitingReason(r.Context(), pool, req.EntityType, req.ID)
+			if err != nil {
+				qboFail(w, r, err, "Failed to load QuickBooks sync status.")
+				return
+			}
+			record.Message = why
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "result": res, "record": record})
 }

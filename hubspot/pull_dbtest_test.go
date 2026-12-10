@@ -268,7 +268,7 @@ func TestLatestEditWinsPerField(t *testing.T) {
 func TestCustomerPullObeysTheSyncRule(t *testing.T) {
 	e := newPullEnv(t)
 	told := 0
-	e.svc.WithCustomerPulledHook(func(*pgxpool.Pool) { told++ })
+	e.svc.WithPulledHooks(func(*pgxpool.Pool) { told++ }, nil)
 	cust := e.record(typeCustomer, "HSPull Cust", "cust@hspull.test")
 	e.sync()
 	id := e.contactOf(cust)

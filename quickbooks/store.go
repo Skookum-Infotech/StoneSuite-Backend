@@ -109,17 +109,32 @@ func DeleteMapping(ctx context.Context, pool *pgxpool.Pool, entityType, localID 
 	return nil
 }
 
-// LogSync appends one row to the sync log. Logging failures are returned so
-// callers can decide; they must never mask the sync's own outcome.
+// LogSync appends one row to the sync log. A failure that repeats the record's
+// latest row word for word (the same skip on every sync) refreshes that row's
+// time instead of adding another, so the same problems do not push real events
+// out of the log. Logging failures are returned so callers can decide; they must
+// never mask the sync's own outcome.
 func LogSync(ctx context.Context, pool *pgxpool.Pool, e LogEntry) error {
 	msg := e.Message
 	if len(msg) > maxLogMessage {
 		msg = msg[:maxLogMessage]
 	}
 	if _, err := pool.Exec(ctx, `
+		WITH last AS (
+			SELECT id, direction, status, message FROM qbo_sync_log
+			WHERE entity_type = $1 AND local_id = $3 AND qbo_id = $4
+			ORDER BY id DESC LIMIT 1
+		), repeat AS (
+			UPDATE qbo_sync_log l SET created_at = NOW()
+			FROM last
+			WHERE l.id = last.id AND $5 = $7
+			  AND last.direction = $2 AND last.status = $5 AND last.message = $6
+			RETURNING l.id
+		)
 		INSERT INTO qbo_sync_log (entity_type, direction, local_id, qbo_id, status, message)
-		VALUES ($1, $2, $3, $4, $5, $6)`,
-		e.EntityType, e.Direction, e.LocalID, e.QBOID, e.Status, msg); err != nil {
+		SELECT $1, $2, $3, $4, $5, $6
+		WHERE NOT EXISTS (SELECT 1 FROM repeat)`,
+		e.EntityType, e.Direction, e.LocalID, e.QBOID, e.Status, msg, StatusError); err != nil {
 		return fmt.Errorf("quickbooks: write sync log: %w", err)
 	}
 	return nil
@@ -154,8 +169,9 @@ func RecentLog(ctx context.Context, pool *pgxpool.Pool, limit int) ([]LogEntry, 
 }
 
 // ClearAttention hides every failure logged so far from the Needs attention list. It
-// moves a watermark rather than deleting or flagging rows: the log stays complete, and
-// a problem that happens again is a newer row, so it shows up again on its own.
+// moves a watermark rather than deleting or flagging rows: the log stays complete. The
+// same problem repeating word for word stays cleared (LogSync refreshes the old row);
+// a different problem, or one coming back after a success, is a newer row and shows up.
 // ErrNotConnected when there is no connection to hold the watermark.
 func ClearAttention(ctx context.Context, pool *pgxpool.Pool) error {
 	tag, err := pool.Exec(ctx, `

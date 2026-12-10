@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -87,11 +88,19 @@ func (s *Service) sync(ctx context.Context, pool *pgxpool.Pool, invoiceUUID stri
 			"invoice", invoiceUUID, "invoice_currency", o.Currency, "location_currency", conn.LocationCurrency)
 		return nil, nil
 	}
-	made, err := s.client.createLink(ctx, conn.Environment, token, linkRequest{
+	req := linkRequest{
 		InvoiceID: invoiceUUID, Number: o.Number, Currency: o.Currency, LocationID: conn.LocationID,
 		BuyerEmail: o.CustomerEmail, AmountMinor: payonline.ToMinor(o.Balance, o.Currency),
 		ReturnURL: s.returnURL(invoiceUUID, conn.Environment),
-	})
+	}
+	made, err := s.client.createLink(ctx, conn.Environment, token, req)
+	if refusedRequest(err) && req.BuyerEmail != "" {
+		// The email only pre-fills checkout. Square refuses the whole link over one it
+		// will not take (e.g. an @example.com address), so the link is made without it.
+		slog.WarnContext(ctx, "square: link made without the customer's email", "invoice", invoiceUUID, "err", err)
+		req.BuyerEmail = ""
+		made, err = s.client.createLink(ctx, conn.Environment, token, req)
+	}
 	if err != nil {
 		return nil, s.noteFailure(ctx, pool, err)
 	}
@@ -188,4 +197,11 @@ func (s *Service) SyncPending(ctx context.Context, pool *pgxpool.Pool) error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// refusedRequest reports whether Square turned the request down as invalid (a 400),
+// as opposed to a refused token, a missing object or an outage.
+func refusedRequest(err error) bool {
+	var ae *APIError
+	return errors.As(err, &ae) && ae.Status == http.StatusBadRequest
 }

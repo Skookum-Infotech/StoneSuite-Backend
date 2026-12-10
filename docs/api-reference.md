@@ -4,13 +4,13 @@
 > Regenerate with `go run ./cmd/gen-apidocs`.
 > Narrative and architecture live in [architecture-overview.md](architecture-overview.md).
 
-794 endpoints across 7 surfaces, read from `main.go`.
+796 endpoints across 7 surfaces, read from `main.go`.
 
 ## Auth posture at a glance
 
 | Requires | Endpoints |
 |---|---:|
-| staff token + tenant | 678 |
+| staff token + tenant | 680 |
 | none (rate-limited) | 33 |
 | portal token + tenant | 33 |
 | staff token | 28 |
@@ -441,7 +441,7 @@ Platform-admin operations across tenants.
 | `GET` | `/api/platform/usage/tenants/{tenantId}` | staff token | `platformUsageOps.TenantDetail` |
 | `GET` | `/api/platform/usage/watchlist` | staff token | `platformUsageOps.Watchlist` |
 
-## `tenant` — 677 endpoints
+## `tenant` — 679 endpoints
 
 The staff application. Every route requires a JWT and resolves a tenant database.
 
@@ -820,6 +820,8 @@ The staff application. Every route requires a JWT and resolves a tenant database
 | `GET` | `/api/tenant/integrations/hubspot/record-status` | staff token + tenant | `hubspotOps.RecordStatus` |
 | `POST` | `/api/tenant/integrations/hubspot/sync` | staff token + tenant | `hubspotOps.Sync` |
 | `POST` | `/api/tenant/integrations/hubspot/sync/record` | staff token + tenant | `hubspotOps.SyncRecord` |
+| `GET` | `/api/tenant/integrations/payment-links` | staff token + tenant | `payLinkSettingOps.Get` |
+| `PUT` | `/api/tenant/integrations/payment-links` | staff token + tenant | `payLinkSettingOps.Set` |
 | `GET` | `/api/tenant/integrations/quickbooks` | staff token + tenant | `qboOps.GetStatus` |
 | `GET` | `/api/tenant/integrations/quickbooks/accounts` | staff token + tenant | `qboOps.MatchedAccounts` |
 | `PUT` | `/api/tenant/integrations/quickbooks/auto-sync` | staff token + tenant | `qboOps.SetAutoSync` |

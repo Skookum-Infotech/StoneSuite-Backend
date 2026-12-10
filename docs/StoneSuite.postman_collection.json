@@ -97,7 +97,7 @@
                 "inbound"
               ]
             },
-            "description": "Requires: none (rate-limited)\nRegistered at main.go:1468"
+            "description": "Requires: none (rate-limited)\nRegistered at main.go:1472"
           }
         },
         {
@@ -129,7 +129,7 @@
                 "{attachmentId}"
               ]
             },
-            "description": "Requires: none (rate-limited)\nRegistered at main.go:1472"
+            "description": "Requires: none (rate-limited)\nRegistered at main.go:1476"
           }
         },
         {
@@ -158,7 +158,7 @@
                 "rollup"
               ]
             },
-            "description": "Requires: none (rate-limited)\nRegistered at main.go:1166"
+            "description": "Requires: none (rate-limited)\nRegistered at main.go:1170"
           }
         },
         {
@@ -1640,7 +1640,7 @@
                 "feedback"
               ]
             },
-            "description": "Requires: portal token + tenant\nRegistered at main.go:1301"
+            "description": "Requires: portal token + tenant\nRegistered at main.go:1305"
           }
         },
         {
@@ -1672,7 +1672,7 @@
                 "feedback"
               ]
             },
-            "description": "Requires: portal token + tenant\nRegistered at main.go:1300"
+            "description": "Requires: portal token + tenant\nRegistered at main.go:1304"
           }
         },
         {
@@ -1705,7 +1705,7 @@
                 "mark-seen"
               ]
             },
-            "description": "Requires: portal token + tenant\nRegistered at main.go:1303"
+            "description": "Requires: portal token + tenant\nRegistered at main.go:1307"
           }
         },
         {
@@ -1730,7 +1730,7 @@
                 "unread-count"
               ]
             },
-            "description": "Requires: portal token + tenant\nRegistered at main.go:1302"
+            "description": "Requires: portal token + tenant\nRegistered at main.go:1306"
           }
         },
         {
@@ -1755,7 +1755,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: portal token + tenant\nRegistered at main.go:1304"
+            "description": "Requires: portal token + tenant\nRegistered at main.go:1308"
           }
         },
         {
@@ -1789,7 +1789,7 @@
                 "attachments"
               ]
             },
-            "description": "Requires: portal token + tenant\nRegistered at main.go:1307"
+            "description": "Requires: portal token + tenant\nRegistered at main.go:1311"
           }
         },
         {
@@ -1824,7 +1824,7 @@
                 "presign"
               ]
             },
-            "description": "Requires: portal token + tenant\nRegistered at main.go:1306"
+            "description": "Requires: portal token + tenant\nRegistered at main.go:1310"
           }
         },
         {
@@ -1852,7 +1852,7 @@
                 "download"
               ]
             },
-            "description": "Requires: portal token + tenant\nRegistered at main.go:1308"
+            "description": "Requires: portal token + tenant\nRegistered at main.go:1312"
           }
         },
         {
@@ -1886,7 +1886,7 @@
                 "comments"
               ]
             },
-            "description": "Requires: portal token + tenant\nRegistered at main.go:1305"
+            "description": "Requires: portal token + tenant\nRegistered at main.go:1309"
           }
         },
         {
@@ -2579,7 +2579,7 @@
                 "reindex-help"
               ]
             },
-            "description": "Requires: staff token\nRegistered at main.go:2208"
+            "description": "Requires: staff token\nRegistered at main.go:2212"
           }
         },
         {
@@ -2604,7 +2604,7 @@
                 "settings"
               ]
             },
-            "description": "Requires: staff token\nRegistered at main.go:2219"
+            "description": "Requires: staff token\nRegistered at main.go:2223"
           }
         },
         {
@@ -2637,7 +2637,7 @@
                 "settings"
               ]
             },
-            "description": "Requires: staff token\nRegistered at main.go:2220"
+            "description": "Requires: staff token\nRegistered at main.go:2224"
           }
         },
         {
@@ -2717,7 +2717,7 @@
                 "feedback"
               ]
             },
-            "description": "Requires: staff token\nRegistered at main.go:1314"
+            "description": "Requires: staff token\nRegistered at main.go:1318"
           }
         },
         {
@@ -2742,7 +2742,7 @@
                 "stats"
               ]
             },
-            "description": "Requires: staff token\nRegistered at main.go:1315"
+            "description": "Requires: staff token\nRegistered at main.go:1319"
           }
         },
         {
@@ -2767,7 +2767,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token\nRegistered at main.go:1316"
+            "description": "Requires: staff token\nRegistered at main.go:1320"
           }
         },
         {
@@ -2800,7 +2800,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token\nRegistered at main.go:1317"
+            "description": "Requires: staff token\nRegistered at main.go:1321"
           }
         },
         {
@@ -2828,7 +2828,7 @@
                 "download"
               ]
             },
-            "description": "Requires: staff token\nRegistered at main.go:1319"
+            "description": "Requires: staff token\nRegistered at main.go:1323"
           }
         },
         {
@@ -2862,7 +2862,7 @@
                 "comments"
               ]
             },
-            "description": "Requires: staff token\nRegistered at main.go:1318"
+            "description": "Requires: staff token\nRegistered at main.go:1322"
           }
         },
         {
@@ -3339,7 +3339,7 @@
                 "design-version"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1546"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1550"
           }
         },
         {
@@ -3372,7 +3372,7 @@
                 "design-version"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1547"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1551"
           }
         },
         {
@@ -3405,7 +3405,7 @@
                 "ask"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2201"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2205"
           }
         },
         {
@@ -3439,7 +3439,7 @@
                 "stream"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2202"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2206"
           }
         },
         {
@@ -3464,7 +3464,7 @@
                 "conversations"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2227"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2231"
           }
         },
         {
@@ -3497,7 +3497,7 @@
                 "conversations"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2226"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2230"
           }
         },
         {
@@ -3523,7 +3523,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2229"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2233"
           }
         },
         {
@@ -3549,7 +3549,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2228"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2232"
           }
         },
         {
@@ -3582,7 +3582,7 @@
                 "reindex"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2206"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2210"
           }
         },
         {
@@ -3615,7 +3615,7 @@
                 "settings"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2218"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2222"
           }
         },
         {
@@ -3640,7 +3640,7 @@
                 "status"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2217"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2221"
           }
         },
         {
@@ -3673,7 +3673,7 @@
                 "warm"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2207"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2211"
           }
         },
         {
@@ -4106,7 +4106,7 @@
                 "company-locations"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1171"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1175"
           }
         },
         {
@@ -4138,7 +4138,7 @@
                 "company-locations"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1172"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1176"
           }
         },
         {
@@ -4163,7 +4163,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1174"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1178"
           }
         },
         {
@@ -4196,7 +4196,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1173"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1177"
           }
         },
         {
@@ -4230,7 +4230,7 @@
                 "default"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1175"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1179"
           }
         },
         {
@@ -4369,7 +4369,7 @@
                 "approvers"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1548"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1552"
           }
         },
         {
@@ -4402,7 +4402,7 @@
                 "approvers"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1549"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1553"
           }
         },
         {
@@ -4428,7 +4428,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1550"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1554"
           }
         },
         {
@@ -4461,7 +4461,7 @@
                 "fabrication-approval-policy"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1179"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1183"
           }
         },
         {
@@ -4485,7 +4485,7 @@
                 "credit-memos"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2115"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2119"
           }
         },
         {
@@ -4517,7 +4517,7 @@
                 "credit-memos"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2117"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2121"
           }
         },
         {
@@ -4550,7 +4550,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2116"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2120"
           }
         },
         {
@@ -4575,7 +4575,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2120"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2124"
           }
         },
         {
@@ -4600,7 +4600,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2118"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2122"
           }
         },
         {
@@ -4633,7 +4633,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2119"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2123"
           }
         },
         {
@@ -4667,7 +4667,7 @@
                 "apply"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2124"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2128"
           }
         },
         {
@@ -4701,7 +4701,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2122"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2126"
           }
         },
         {
@@ -4727,7 +4727,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2126"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2130"
           }
         },
         {
@@ -4753,7 +4753,7 @@
                 "refunds"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2128"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2132"
           }
         },
         {
@@ -4787,7 +4787,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2123"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2127"
           }
         },
         {
@@ -4821,7 +4821,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2121"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2125"
           }
         },
         {
@@ -4855,7 +4855,7 @@
                 "unapply"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2125"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2129"
           }
         },
         {
@@ -4883,7 +4883,7 @@
                 "notes"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1541"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1545"
           }
         },
         {
@@ -4912,7 +4912,7 @@
                 "{noteId}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1543"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1547"
           }
         },
         {
@@ -4949,7 +4949,7 @@
                 "{noteId}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1542"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1546"
           }
         },
         {
@@ -4985,7 +4985,7 @@
                 "portal-invite"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1532"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1536"
           }
         },
         {
@@ -5013,7 +5013,7 @@
                 "transactions"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1538"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1542"
           }
         },
         {
@@ -5042,7 +5042,7 @@
                 "summary"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1539"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1543"
           }
         },
         {
@@ -5067,7 +5067,7 @@
                 "lookups"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1496"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1500"
           }
         },
         {
@@ -5092,7 +5092,7 @@
                 "statuses"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1498"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1502"
           }
         },
         {
@@ -5119,7 +5119,7 @@
                 "pending"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1516"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1520"
           }
         },
         {
@@ -5145,7 +5145,7 @@
                 "records"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1501"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1505"
           }
         },
         {
@@ -5179,7 +5179,7 @@
                 "records"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1503"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1507"
           }
         },
         {
@@ -5214,7 +5214,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1502"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1506"
           }
         },
         {
@@ -5241,7 +5241,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1509"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1513"
           }
         },
         {
@@ -5268,7 +5268,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1507"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1511"
           }
         },
         {
@@ -5303,7 +5303,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1508"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1512"
           }
         },
         {
@@ -5331,7 +5331,7 @@
                 "activities"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1522"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1526"
           }
         },
         {
@@ -5367,7 +5367,7 @@
                 "activities"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1523"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1527"
           }
         },
         {
@@ -5396,7 +5396,7 @@
                 "{activityId}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1525"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1529"
           }
         },
         {
@@ -5433,7 +5433,7 @@
                 "{activityId}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1524"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1528"
           }
         },
         {
@@ -5469,7 +5469,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1514"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1518"
           }
         },
         {
@@ -5497,7 +5497,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1518"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1522"
           }
         },
         {
@@ -5533,7 +5533,7 @@
                 "convert"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1512"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1516"
           }
         },
         {
@@ -5569,7 +5569,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1515"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1519"
           }
         },
         {
@@ -5605,7 +5605,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1511"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1515"
           }
         },
         {
@@ -5633,7 +5633,7 @@
                 "transitions"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1510"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1514"
           }
         },
         {
@@ -5659,7 +5659,7 @@
                 "statuses"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1499"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1503"
           }
         },
         {
@@ -6200,7 +6200,7 @@
                 "document-extractions"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1254"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1258"
           }
         },
         {
@@ -6232,7 +6232,7 @@
                 "document-extractions"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1253"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1257"
           }
         },
         {
@@ -6257,7 +6257,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1255"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1259"
           }
         },
         {
@@ -6291,7 +6291,7 @@
                 "complete"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1260"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1264"
           }
         },
         {
@@ -6325,7 +6325,7 @@
                 "discard"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1259"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1263"
           }
         },
         {
@@ -6359,7 +6359,7 @@
                 "notify"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1258"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1262"
           }
         },
         {
@@ -6393,7 +6393,7 @@
                 "presign"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1256"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1260"
           }
         },
         {
@@ -6429,7 +6429,7 @@
                 "propose"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1261"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1265"
           }
         },
         {
@@ -6463,7 +6463,7 @@
                 "start"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1257"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1261"
           }
         },
         {
@@ -6487,7 +6487,7 @@
                 "employees"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1664"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1668"
           }
         },
         {
@@ -6519,7 +6519,7 @@
                 "employees"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1666"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1670"
           }
         },
         {
@@ -6552,7 +6552,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1665"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1669"
           }
         },
         {
@@ -6577,7 +6577,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1667"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1671"
           }
         },
         {
@@ -6610,7 +6610,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1668"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1672"
           }
         },
         {
@@ -6644,7 +6644,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1670"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1674"
           }
         },
         {
@@ -6670,7 +6670,7 @@
                 "history"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1672"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1676"
           }
         },
         {
@@ -6704,7 +6704,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1671"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1675"
           }
         },
         {
@@ -6738,7 +6738,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1669"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1673"
           }
         },
         {
@@ -6762,7 +6762,7 @@
                 "estimates"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1882"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1886"
           }
         },
         {
@@ -6794,7 +6794,7 @@
                 "estimates"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1884"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1888"
           }
         },
         {
@@ -6827,7 +6827,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1883"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1887"
           }
         },
         {
@@ -6852,7 +6852,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1887"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1891"
           }
         },
         {
@@ -6877,7 +6877,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1885"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1889"
           }
         },
         {
@@ -6910,7 +6910,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1886"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1890"
           }
         },
         {
@@ -6944,7 +6944,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1889"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1893"
           }
         },
         {
@@ -6970,7 +6970,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1892"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1896"
           }
         },
         {
@@ -7004,7 +7004,7 @@
                 "convert"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1891"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1895"
           }
         },
         {
@@ -7038,7 +7038,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1890"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1894"
           }
         },
         {
@@ -7072,7 +7072,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1888"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1892"
           }
         },
         {
@@ -7096,7 +7096,7 @@
                 "expenses"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2059"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2063"
           }
         },
         {
@@ -7128,7 +7128,7 @@
                 "expenses"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2061"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2065"
           }
         },
         {
@@ -7153,7 +7153,7 @@
                 "billable"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2064"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2068"
           }
         },
         {
@@ -7178,7 +7178,7 @@
                 "categories"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2062"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2066"
           }
         },
         {
@@ -7203,7 +7203,7 @@
                 "claimants"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2063"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2067"
           }
         },
         {
@@ -7236,7 +7236,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2060"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2064"
           }
         },
         {
@@ -7261,7 +7261,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2067"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2071"
           }
         },
         {
@@ -7286,7 +7286,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2065"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2069"
           }
         },
         {
@@ -7319,7 +7319,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2066"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2070"
           }
         },
         {
@@ -7353,7 +7353,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2069"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2073"
           }
         },
         {
@@ -7379,7 +7379,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2072"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2076"
           }
         },
         {
@@ -7413,7 +7413,7 @@
                 "create-bill"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2071"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2075"
           }
         },
         {
@@ -7447,7 +7447,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2070"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2074"
           }
         },
         {
@@ -7481,7 +7481,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2068"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2072"
           }
         },
         {
@@ -7505,7 +7505,7 @@
                 "fabrication-jobs"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1803"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1807"
           }
         },
         {
@@ -7537,7 +7537,7 @@
                 "fabrication-jobs"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1805"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1809"
           }
         },
         {
@@ -7570,7 +7570,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1804"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1808"
           }
         },
         {
@@ -7595,7 +7595,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1820"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1824"
           }
         },
         {
@@ -7620,7 +7620,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1807"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1811"
           }
         },
         {
@@ -7653,7 +7653,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1819"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1823"
           }
         },
         {
@@ -7687,7 +7687,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1824"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1828"
           }
         },
         {
@@ -7722,7 +7722,7 @@
                 "status"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1821"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1825"
           }
         },
         {
@@ -7756,7 +7756,7 @@
                 "hold"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1822"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1826"
           }
         },
         {
@@ -7782,7 +7782,7 @@
                 "install-appointments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1848"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1852"
           }
         },
         {
@@ -7816,7 +7816,7 @@
                 "material-allocations"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1811"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1815"
           }
         },
         {
@@ -7850,7 +7850,7 @@
                 "material-releases"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1815"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1819"
           }
         },
         {
@@ -7876,7 +7876,7 @@
                 "materials"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1828"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1832"
           }
         },
         {
@@ -7910,7 +7910,7 @@
                 "pieces"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1832"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1836"
           }
         },
         {
@@ -7937,7 +7937,7 @@
                 "{pieceUuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1834"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1838"
           }
         },
         {
@@ -7972,7 +7972,7 @@
                 "{pieceUuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1833"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1837"
           }
         },
         {
@@ -7998,7 +7998,7 @@
                 "procurement-action"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1814"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1818"
           }
         },
         {
@@ -8032,7 +8032,7 @@
                 "resume"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1823"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1827"
           }
         },
         {
@@ -8058,7 +8058,7 @@
                 "shortage-purchase-orders"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1813"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1817"
           }
         },
         {
@@ -8092,7 +8092,7 @@
                 "shortage-purchase-orders"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1812"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1816"
           }
         },
         {
@@ -8118,7 +8118,7 @@
                 "slabs"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1827"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1831"
           }
         },
         {
@@ -8152,7 +8152,7 @@
                 "slabs"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1829"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1833"
           }
         },
         {
@@ -8179,7 +8179,7 @@
                 "{slabUuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1830"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1834"
           }
         },
         {
@@ -8215,7 +8215,7 @@
                 "disposition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1831"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1835"
           }
         },
         {
@@ -8241,7 +8241,7 @@
                 "steps"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1825"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1829"
           }
         },
         {
@@ -8276,7 +8276,7 @@
                 "{stepCode}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1826"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1830"
           }
         },
         {
@@ -8302,7 +8302,7 @@
                 "templates"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1808"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1812"
           }
         },
         {
@@ -8336,7 +8336,7 @@
                 "templates"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1809"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1813"
           }
         },
         {
@@ -8372,7 +8372,7 @@
                 "customer-approval"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1818"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1822"
           }
         },
         {
@@ -8408,7 +8408,7 @@
                 "decision"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1817"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1821"
           }
         },
         {
@@ -8434,7 +8434,7 @@
                 "wip-options"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1816"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1820"
           }
         },
         {
@@ -8468,7 +8468,7 @@
                 "wip-transfers"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1810"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1814"
           }
         },
         {
@@ -8492,7 +8492,7 @@
                 "feedback"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1291"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1295"
           }
         },
         {
@@ -8524,7 +8524,7 @@
                 "feedback"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1290"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1294"
           }
         },
         {
@@ -8557,7 +8557,7 @@
                 "mark-seen"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1293"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1297"
           }
         },
         {
@@ -8582,7 +8582,7 @@
                 "unread-count"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1292"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1296"
           }
         },
         {
@@ -8607,7 +8607,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1294"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1298"
           }
         },
         {
@@ -8641,7 +8641,7 @@
                 "attachments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1297"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1301"
           }
         },
         {
@@ -8676,7 +8676,7 @@
                 "presign"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1296"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1300"
           }
         },
         {
@@ -8704,7 +8704,7 @@
                 "download"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1298"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1302"
           }
         },
         {
@@ -8738,7 +8738,7 @@
                 "comments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1295"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1299"
           }
         },
         {
@@ -8763,7 +8763,7 @@
                 "account-defaults"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1705"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1709"
           }
         },
         {
@@ -8797,7 +8797,7 @@
                 "{slotKey}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1706"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1710"
           }
         },
         {
@@ -8822,7 +8822,7 @@
                 "accounting-calendar"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1732"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1736"
           }
         },
         {
@@ -8856,7 +8856,7 @@
                 "setup"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1733"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1737"
           }
         },
         {
@@ -8881,7 +8881,7 @@
                 "accounting-periods"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1736"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1740"
           }
         },
         {
@@ -8915,7 +8915,7 @@
                 "close"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1738"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1742"
           }
         },
         {
@@ -8941,7 +8941,7 @@
                 "current"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1737"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1741"
           }
         },
         {
@@ -8975,7 +8975,7 @@
                 "lock-ap"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1740"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1744"
           }
         },
         {
@@ -9009,7 +9009,7 @@
                 "lock-ar"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1742"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1746"
           }
         },
         {
@@ -9043,7 +9043,7 @@
                 "lock-gl"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1744"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1748"
           }
         },
         {
@@ -9077,7 +9077,7 @@
                 "reopen"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1739"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1743"
           }
         },
         {
@@ -9111,7 +9111,7 @@
                 "unlock-ap"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1741"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1745"
           }
         },
         {
@@ -9145,7 +9145,7 @@
                 "unlock-ar"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1743"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1747"
           }
         },
         {
@@ -9179,7 +9179,7 @@
                 "unlock-gl"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1745"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1749"
           }
         },
         {
@@ -9205,7 +9205,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1746"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1750"
           }
         },
         {
@@ -9232,7 +9232,7 @@
                 "history"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1747"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1751"
           }
         },
         {
@@ -9257,7 +9257,7 @@
                 "accounts"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1691"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1695"
           }
         },
         {
@@ -9290,7 +9290,7 @@
                 "accounts"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1700"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1704"
           }
         },
         {
@@ -9324,7 +9324,7 @@
                 "bulk"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1699"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1703"
           }
         },
         {
@@ -9350,7 +9350,7 @@
                 "categories"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1694"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1698"
           }
         },
         {
@@ -9384,7 +9384,7 @@
                 "categories"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1695"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1699"
           }
         },
         {
@@ -9419,7 +9419,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1696"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1700"
           }
         },
         {
@@ -9453,7 +9453,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1692"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1696"
           }
         },
         {
@@ -9487,7 +9487,7 @@
                 "subcategories"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1697"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1701"
           }
         },
         {
@@ -9522,7 +9522,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1698"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1702"
           }
         },
         {
@@ -9548,7 +9548,7 @@
                 "tree"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1693"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1697"
           }
         },
         {
@@ -9574,7 +9574,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1703"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1707"
           }
         },
         {
@@ -9600,7 +9600,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1701"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1705"
           }
         },
         {
@@ -9634,7 +9634,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1702"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1706"
           }
         },
         {
@@ -9661,7 +9661,7 @@
                 "history"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1704"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1708"
           }
         },
         {
@@ -9686,7 +9686,7 @@
                 "cash-transfers"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1715"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1719"
           }
         },
         {
@@ -9719,7 +9719,7 @@
                 "cash-transfers"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1717"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1721"
           }
         },
         {
@@ -9753,7 +9753,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1716"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1720"
           }
         },
         {
@@ -9779,7 +9779,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1720"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1724"
           }
         },
         {
@@ -9805,7 +9805,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1718"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1722"
           }
         },
         {
@@ -9839,7 +9839,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1719"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1723"
           }
         },
         {
@@ -9866,7 +9866,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1724"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1728"
           }
         },
         {
@@ -9901,7 +9901,7 @@
                 "post"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1722"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1726"
           }
         },
         {
@@ -9936,7 +9936,7 @@
                 "reverse"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1723"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1727"
           }
         },
         {
@@ -9971,7 +9971,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1721"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1725"
           }
         },
         {
@@ -9996,7 +9996,7 @@
                 "fiscal-years"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1734"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1738"
           }
         },
         {
@@ -10029,7 +10029,7 @@
                 "fiscal-years"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1735"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1739"
           }
         },
         {
@@ -10054,7 +10054,7 @@
                 "jobs"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1239"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1243"
           }
         },
         {
@@ -10087,7 +10087,7 @@
                 "jobs"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1238"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1242"
           }
         },
         {
@@ -10113,7 +10113,7 @@
                 "{jobId}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1240"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1244"
           }
         },
         {
@@ -10148,7 +10148,7 @@
                 "commit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1243"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1247"
           }
         },
         {
@@ -10175,7 +10175,7 @@
                 "rows"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1241"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1245"
           }
         },
         {
@@ -10211,7 +10211,7 @@
                 "{rowId}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1242"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1246"
           }
         },
         {
@@ -10244,7 +10244,7 @@
                 "presign"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1237"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1241"
           }
         },
         {
@@ -10268,7 +10268,7 @@
                 "install-appointments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1840"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1844"
           }
         },
         {
@@ -10300,7 +10300,7 @@
                 "install-appointments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1842"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1846"
           }
         },
         {
@@ -10325,7 +10325,7 @@
                 "crew-options"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1841"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1845"
           }
         },
         {
@@ -10350,7 +10350,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1843"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1847"
           }
         },
         {
@@ -10383,7 +10383,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1844"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1848"
           }
         },
         {
@@ -10417,7 +10417,7 @@
                 "cancel"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1845"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1849"
           }
         },
         {
@@ -10451,7 +10451,7 @@
                 "complete"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1846"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1850"
           }
         },
         {
@@ -10477,7 +10477,7 @@
                 "history"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1847"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1851"
           }
         },
         {
@@ -10794,6 +10794,64 @@
               ]
             },
             "description": "Requires: staff token + tenant\nRegistered at main.go:1071"
+          }
+        },
+        {
+          "name": "GET /api/tenant/integrations/payment-links",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staffToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tenant/integrations/payment-links",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tenant",
+                "integrations",
+                "payment-links"
+              ]
+            },
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1144"
+          }
+        },
+        {
+          "name": "PUT /api/tenant/integrations/payment-links",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staffToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tenant/integrations/payment-links",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tenant",
+                "integrations",
+                "payment-links"
+              ]
+            },
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1145"
           }
         },
         {
@@ -12535,7 +12593,7 @@
                 "adjustments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1621"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1625"
           }
         },
         {
@@ -12568,7 +12626,7 @@
                 "adjustments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1623"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1627"
           }
         },
         {
@@ -12602,7 +12660,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1622"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1626"
           }
         },
         {
@@ -12628,7 +12686,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1626"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1630"
           }
         },
         {
@@ -12654,7 +12712,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1624"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1628"
           }
         },
         {
@@ -12688,7 +12746,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1625"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1629"
           }
         },
         {
@@ -12715,7 +12773,7 @@
                 "history"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1629"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1633"
           }
         },
         {
@@ -12750,7 +12808,7 @@
                 "post"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1628"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1632"
           }
         },
         {
@@ -12785,7 +12843,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1627"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1631"
           }
         },
         {
@@ -12810,7 +12868,7 @@
                 "bin-transfers"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1648"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1652"
           }
         },
         {
@@ -12843,7 +12901,7 @@
                 "bin-transfers"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1650"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1654"
           }
         },
         {
@@ -12877,7 +12935,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1649"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1653"
           }
         },
         {
@@ -12903,7 +12961,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1653"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1657"
           }
         },
         {
@@ -12929,7 +12987,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1651"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1655"
           }
         },
         {
@@ -12963,7 +13021,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1652"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1656"
           }
         },
         {
@@ -12998,7 +13056,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1655"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1659"
           }
         },
         {
@@ -13033,7 +13091,7 @@
                 "complete"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1657"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1661"
           }
         },
         {
@@ -13060,7 +13118,7 @@
                 "history"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1658"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1662"
           }
         },
         {
@@ -13095,7 +13153,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1656"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1660"
           }
         },
         {
@@ -13130,7 +13188,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1654"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1658"
           }
         },
         {
@@ -13155,7 +13213,7 @@
                 "bins"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1594"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1598"
           }
         },
         {
@@ -13188,7 +13246,7 @@
                 "bins"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1596"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1600"
           }
         },
         {
@@ -13214,7 +13272,7 @@
                 "tree"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1595"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1599"
           }
         },
         {
@@ -13240,7 +13298,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1600"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1604"
           }
         },
         {
@@ -13266,7 +13324,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1597"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1601"
           }
         },
         {
@@ -13300,7 +13358,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1599"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1603"
           }
         },
         {
@@ -13327,7 +13385,7 @@
                 "history"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1598"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1602"
           }
         },
         {
@@ -13352,7 +13410,7 @@
                 "bundles"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1606"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1610"
           }
         },
         {
@@ -13385,7 +13443,7 @@
                 "bundles"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1607"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1611"
           }
         },
         {
@@ -13411,7 +13469,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1610"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1614"
           }
         },
         {
@@ -13437,7 +13495,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1608"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1612"
           }
         },
         {
@@ -13471,7 +13529,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1609"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1613"
           }
         },
         {
@@ -13506,7 +13564,7 @@
                 "bin"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1616"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1620"
           }
         },
         {
@@ -13541,7 +13599,7 @@
                 "break"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1615"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1619"
           }
         },
         {
@@ -13568,7 +13626,7 @@
                 "members"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1613"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1617"
           }
         },
         {
@@ -13595,7 +13653,7 @@
                 "members"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1611"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1615"
           }
         },
         {
@@ -13630,7 +13688,7 @@
                 "members"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1612"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1616"
           }
         },
         {
@@ -13665,7 +13723,7 @@
                 "seal"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1614"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1618"
           }
         },
         {
@@ -13690,7 +13748,7 @@
                 "counts"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1675"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1679"
           }
         },
         {
@@ -13723,7 +13781,7 @@
                 "counts"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1677"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1681"
           }
         },
         {
@@ -13757,7 +13815,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1676"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1680"
           }
         },
         {
@@ -13783,7 +13841,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1680"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1684"
           }
         },
         {
@@ -13809,7 +13867,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1678"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1682"
           }
         },
         {
@@ -13843,7 +13901,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1679"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1683"
           }
         },
         {
@@ -13878,7 +13936,7 @@
                 "counts"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1682"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1686"
           }
         },
         {
@@ -13913,7 +13971,7 @@
                 "freeze"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1681"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1685"
           }
         },
         {
@@ -13940,7 +13998,7 @@
                 "history"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1686"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1690"
           }
         },
         {
@@ -13975,7 +14033,7 @@
                 "post"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1685"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1689"
           }
         },
         {
@@ -14010,7 +14068,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1684"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1688"
           }
         },
         {
@@ -14045,7 +14103,7 @@
                 "unexpected"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1683"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1687"
           }
         },
         {
@@ -14070,7 +14128,7 @@
                 "items"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1554"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1558"
           }
         },
         {
@@ -14103,7 +14161,7 @@
                 "items"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1556"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1560"
           }
         },
         {
@@ -14137,7 +14195,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1555"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1559"
           }
         },
         {
@@ -14163,7 +14221,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1559"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1563"
           }
         },
         {
@@ -14189,7 +14247,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1557"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1561"
           }
         },
         {
@@ -14223,7 +14281,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1558"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1562"
           }
         },
         {
@@ -14250,7 +14308,7 @@
                 "history"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1560"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1564"
           }
         },
         {
@@ -14277,7 +14335,7 @@
                 "stock"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1561"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1565"
           }
         },
         {
@@ -14302,7 +14360,7 @@
                 "kits"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1567"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1571"
           }
         },
         {
@@ -14335,7 +14393,7 @@
                 "kits"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1569"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1573"
           }
         },
         {
@@ -14369,7 +14427,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1568"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1572"
           }
         },
         {
@@ -14395,7 +14453,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1572"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1576"
           }
         },
         {
@@ -14421,7 +14479,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1570"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1574"
           }
         },
         {
@@ -14455,7 +14513,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1571"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1575"
           }
         },
         {
@@ -14480,7 +14538,7 @@
                 "lookups"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1580"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1584"
           }
         },
         {
@@ -14506,7 +14564,7 @@
                 "{kind}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1581"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1585"
           }
         },
         {
@@ -14540,7 +14598,7 @@
                 "{kind}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1582"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1586"
           }
         },
         {
@@ -14567,7 +14625,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1584"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1588"
           }
         },
         {
@@ -14602,7 +14660,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1583"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1587"
           }
         },
         {
@@ -14628,7 +14686,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1875"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1879"
           }
         },
         {
@@ -14663,7 +14721,7 @@
                 "scrap"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1876"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1880"
           }
         },
         {
@@ -14697,7 +14755,7 @@
                 "reorder-point"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1563"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1567"
           }
         },
         {
@@ -14731,7 +14789,7 @@
                 "totals"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1562"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1566"
           }
         },
         {
@@ -14756,7 +14814,7 @@
                 "transfers"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1632"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1636"
           }
         },
         {
@@ -14789,7 +14847,7 @@
                 "transfers"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1635"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1639"
           }
         },
         {
@@ -14815,7 +14873,7 @@
                 "in-transit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1634"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1638"
           }
         },
         {
@@ -14849,7 +14907,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1633"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1637"
           }
         },
         {
@@ -14875,7 +14933,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1638"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1642"
           }
         },
         {
@@ -14901,7 +14959,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1636"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1640"
           }
         },
         {
@@ -14935,7 +14993,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1637"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1641"
           }
         },
         {
@@ -14962,7 +15020,7 @@
                 "history"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1642"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1646"
           }
         },
         {
@@ -14997,7 +15055,7 @@
                 "receive"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1641"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1645"
           }
         },
         {
@@ -15032,7 +15090,7 @@
                 "ship"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1640"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1644"
           }
         },
         {
@@ -15067,7 +15125,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1639"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1643"
           }
         },
         {
@@ -15092,7 +15150,7 @@
                 "units"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1854"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1858"
           }
         },
         {
@@ -15118,7 +15176,7 @@
                 "remnants"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1857"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1861"
           }
         },
         {
@@ -15152,7 +15210,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1855"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1859"
           }
         },
         {
@@ -15186,7 +15244,7 @@
                 "summary"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1856"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1860"
           }
         },
         {
@@ -15212,7 +15270,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1858"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1862"
           }
         },
         {
@@ -15247,7 +15305,7 @@
                 "bin"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1859"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1863"
           }
         },
         {
@@ -15282,7 +15340,7 @@
                 "cut"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1861"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1865"
           }
         },
         {
@@ -15309,7 +15367,7 @@
                 "history"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1865"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1869"
           }
         },
         {
@@ -15344,7 +15402,7 @@
                 "inspection"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1864"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1868"
           }
         },
         {
@@ -15371,7 +15429,7 @@
                 "photo"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1870"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1874"
           }
         },
         {
@@ -15398,7 +15456,7 @@
                 "photo"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1868"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1872"
           }
         },
         {
@@ -15433,7 +15491,7 @@
                 "photo"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1869"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1873"
           }
         },
         {
@@ -15468,7 +15526,7 @@
                 "release"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1863"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1867"
           }
         },
         {
@@ -15503,7 +15561,7 @@
                 "reserve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1862"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1866"
           }
         },
         {
@@ -15538,7 +15596,7 @@
                 "scrap"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1860"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1864"
           }
         },
         {
@@ -15563,7 +15621,7 @@
                 "warehouses"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1589"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1593"
           }
         },
         {
@@ -15589,7 +15647,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1590"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1594"
           }
         },
         {
@@ -15696,7 +15754,7 @@
                 "invoices"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2078"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2082"
           }
         },
         {
@@ -15728,7 +15786,7 @@
                 "invoices"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2080"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2084"
           }
         },
         {
@@ -15761,7 +15819,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2079"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2083"
           }
         },
         {
@@ -15786,7 +15844,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2083"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2087"
           }
         },
         {
@@ -15811,7 +15869,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2081"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2085"
           }
         },
         {
@@ -15844,7 +15902,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2082"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2086"
           }
         },
         {
@@ -15878,7 +15936,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2085"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2089"
           }
         },
         {
@@ -15904,7 +15962,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2088"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2092"
           }
         },
         {
@@ -15930,7 +15988,7 @@
                 "credit-memos"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2127"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2131"
           }
         },
         {
@@ -15956,7 +16014,7 @@
                 "pay-link"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2076"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2080"
           }
         },
         {
@@ -15990,7 +16048,7 @@
                 "pay-link"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2077"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2081"
           }
         },
         {
@@ -16024,7 +16082,7 @@
                 "payment"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2087"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2091"
           }
         },
         {
@@ -16050,7 +16108,7 @@
                 "payments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2106"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2110"
           }
         },
         {
@@ -16110,7 +16168,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2086"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2090"
           }
         },
         {
@@ -16144,7 +16202,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2084"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2088"
           }
         },
         {
@@ -16168,7 +16226,7 @@
                 "item-receipts"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1976"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1980"
           }
         },
         {
@@ -16200,7 +16258,7 @@
                 "item-receipts"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1978"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1982"
           }
         },
         {
@@ -16233,7 +16291,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1977"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1981"
           }
         },
         {
@@ -16258,7 +16316,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1981"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1985"
           }
         },
         {
@@ -16283,7 +16341,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1979"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1983"
           }
         },
         {
@@ -16316,7 +16374,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1980"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1984"
           }
         },
         {
@@ -16342,7 +16400,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1985"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1989"
           }
         },
         {
@@ -16376,7 +16434,7 @@
                 "post"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1982"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1986"
           }
         },
         {
@@ -16410,7 +16468,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1984"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1988"
           }
         },
         {
@@ -16444,7 +16502,7 @@
                 "void"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1983"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1987"
           }
         },
         {
@@ -16541,7 +16599,7 @@
                 "payments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2094"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2098"
           }
         },
         {
@@ -16573,7 +16631,7 @@
                 "payments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2096"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2100"
           }
         },
         {
@@ -16606,7 +16664,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2095"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2099"
           }
         },
         {
@@ -16631,7 +16689,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2099"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2103"
           }
         },
         {
@@ -16656,7 +16714,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2097"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2101"
           }
         },
         {
@@ -16689,7 +16747,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2098"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2102"
           }
         },
         {
@@ -16723,7 +16781,7 @@
                 "apply"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2103"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2107"
           }
         },
         {
@@ -16757,7 +16815,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2101"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2105"
           }
         },
         {
@@ -16783,7 +16841,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2105"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2109"
           }
         },
         {
@@ -16835,7 +16893,7 @@
                 "refunds"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2107"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2111"
           }
         },
         {
@@ -16869,7 +16927,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2102"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2106"
           }
         },
         {
@@ -16903,7 +16961,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2100"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2104"
           }
         },
         {
@@ -16937,7 +16995,7 @@
                 "unapply"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2104"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2108"
           }
         },
         {
@@ -17010,7 +17068,7 @@
                 "purchase-orders"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1957"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1961"
           }
         },
         {
@@ -17042,7 +17100,7 @@
                 "purchase-orders"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1959"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1963"
           }
         },
         {
@@ -17075,7 +17133,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1958"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1962"
           }
         },
         {
@@ -17100,7 +17158,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1962"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1966"
           }
         },
         {
@@ -17125,7 +17183,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1960"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1964"
           }
         },
         {
@@ -17158,7 +17216,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1961"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1965"
           }
         },
         {
@@ -17192,7 +17250,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1965"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1969"
           }
         },
         {
@@ -17218,7 +17276,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1968"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1972"
           }
         },
         {
@@ -17252,7 +17310,7 @@
                 "convert-to-bill"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1967"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1971"
           }
         },
         {
@@ -17278,7 +17336,7 @@
                 "next-slab-serial"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1989"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1993"
           }
         },
         {
@@ -17304,7 +17362,7 @@
                 "on-order-slabs"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1991"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1995"
           }
         },
         {
@@ -17330,7 +17388,7 @@
                 "receipts"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1987"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1991"
           }
         },
         {
@@ -17364,7 +17422,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1966"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1970"
           }
         },
         {
@@ -17398,7 +17456,7 @@
                 "resend"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1964"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1968"
           }
         },
         {
@@ -17432,7 +17490,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1963"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1967"
           }
         },
         {
@@ -17456,7 +17514,7 @@
                 "quotes"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1897"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1901"
           }
         },
         {
@@ -17488,7 +17546,7 @@
                 "quotes"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1899"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1903"
           }
         },
         {
@@ -17521,7 +17579,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1898"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1902"
           }
         },
         {
@@ -17546,7 +17604,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1902"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1906"
           }
         },
         {
@@ -17571,7 +17629,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1900"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1904"
           }
         },
         {
@@ -17604,7 +17662,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1901"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1905"
           }
         },
         {
@@ -17638,7 +17696,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1904"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1908"
           }
         },
         {
@@ -17664,7 +17722,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1907"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1911"
           }
         },
         {
@@ -17698,7 +17756,7 @@
                 "convert"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1906"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1910"
           }
         },
         {
@@ -17732,7 +17790,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1905"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1909"
           }
         },
         {
@@ -17766,7 +17824,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1903"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1907"
           }
         },
         {
@@ -17792,7 +17850,7 @@
                 "pending"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1196"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1200"
           }
         },
         {
@@ -17817,7 +17875,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1197"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1201"
           }
         },
         {
@@ -17850,7 +17908,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1198"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1202"
           }
         },
         {
@@ -17884,7 +17942,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1200"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1204"
           }
         },
         {
@@ -17910,7 +17968,7 @@
                 "attachments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1216"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1220"
           }
         },
         {
@@ -17944,7 +18002,7 @@
                 "attachments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1215"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1219"
           }
         },
         {
@@ -17979,7 +18037,7 @@
                 "presign-batch"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1214"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1218"
           }
         },
         {
@@ -18006,7 +18064,7 @@
                 "{attachmentId}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1218"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1222"
           }
         },
         {
@@ -18034,7 +18092,7 @@
                 "download"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1217"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1221"
           }
         },
         {
@@ -18061,7 +18119,7 @@
                 "pdf"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1438"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1442"
           }
         },
         {
@@ -18096,7 +18154,7 @@
                 "send"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1439"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1443"
           }
         },
         {
@@ -18123,7 +18181,7 @@
                 "sends"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1440"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1444"
           }
         },
         {
@@ -18149,7 +18207,7 @@
                 "emails"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1459"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1463"
           }
         },
         {
@@ -18183,7 +18241,7 @@
                 "emails"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1460"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1464"
           }
         },
         {
@@ -18212,7 +18270,7 @@
                 "download"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1461"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1465"
           }
         },
         {
@@ -18246,7 +18304,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1199"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1203"
           }
         },
         {
@@ -18270,7 +18328,7 @@
                 "refunds"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2137"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2141"
           }
         },
         {
@@ -18302,7 +18360,7 @@
                 "refunds"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2139"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2143"
           }
         },
         {
@@ -18335,7 +18393,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2138"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2142"
           }
         },
         {
@@ -18360,7 +18418,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2142"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2146"
           }
         },
         {
@@ -18385,7 +18443,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2140"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2144"
           }
         },
         {
@@ -18418,7 +18476,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2141"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2145"
           }
         },
         {
@@ -18452,7 +18510,7 @@
                 "apply"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2146"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2150"
           }
         },
         {
@@ -18486,7 +18544,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2144"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2148"
           }
         },
         {
@@ -18512,7 +18570,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2148"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2152"
           }
         },
         {
@@ -18572,7 +18630,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2145"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2149"
           }
         },
         {
@@ -18606,7 +18664,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2143"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2147"
           }
         },
         {
@@ -18640,7 +18698,7 @@
                 "unapply"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2147"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2151"
           }
         },
         {
@@ -18997,7 +19055,7 @@
                 "interpret"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2205"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2209"
           }
         },
         {
@@ -19540,7 +19598,7 @@
                 "requisitions"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1940"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1944"
           }
         },
         {
@@ -19572,7 +19630,7 @@
                 "requisitions"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1942"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1946"
           }
         },
         {
@@ -19605,7 +19663,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1941"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1945"
           }
         },
         {
@@ -19630,7 +19688,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1945"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1949"
           }
         },
         {
@@ -19655,7 +19713,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1943"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1947"
           }
         },
         {
@@ -19688,7 +19746,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1944"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1948"
           }
         },
         {
@@ -19722,7 +19780,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1947"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1951"
           }
         },
         {
@@ -19748,7 +19806,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1950"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1954"
           }
         },
         {
@@ -19782,7 +19840,7 @@
                 "convert"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1949"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1953"
           }
         },
         {
@@ -19816,7 +19874,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1948"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1952"
           }
         },
         {
@@ -19850,7 +19908,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1946"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1950"
           }
         },
         {
@@ -19923,7 +19981,7 @@
                 "sales-orders"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1753"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1757"
           }
         },
         {
@@ -19955,7 +20013,7 @@
                 "sales-orders"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1755"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1759"
           }
         },
         {
@@ -19980,7 +20038,7 @@
                 "schedule"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1767"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1771"
           }
         },
         {
@@ -20013,7 +20071,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1754"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1758"
           }
         },
         {
@@ -20038,7 +20096,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1758"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1762"
           }
         },
         {
@@ -20063,7 +20121,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1756"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1760"
           }
         },
         {
@@ -20096,7 +20154,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1757"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1761"
           }
         },
         {
@@ -20130,7 +20188,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1760"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1764"
           }
         },
         {
@@ -20156,7 +20214,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1764"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1768"
           }
         },
         {
@@ -20190,7 +20248,7 @@
                 "convert"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1762"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1766"
           }
         },
         {
@@ -20216,7 +20274,7 @@
                 "customer-order-form"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1765"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1769"
           }
         },
         {
@@ -20250,7 +20308,7 @@
                 "customer-order-form"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1766"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1770"
           }
         },
         {
@@ -20276,7 +20334,7 @@
                 "drawing"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1774"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1778"
           }
         },
         {
@@ -20310,7 +20368,7 @@
                 "drawing"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1775"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1779"
           }
         },
         {
@@ -20337,7 +20395,7 @@
                 "slab-options"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1781"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1785"
           }
         },
         {
@@ -20372,7 +20430,7 @@
                 "slabs"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1782"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1786"
           }
         },
         {
@@ -20400,7 +20458,7 @@
                 "{slabId}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1783"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1787"
           }
         },
         {
@@ -20427,7 +20485,7 @@
                 "versions"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1776"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1780"
           }
         },
         {
@@ -20455,7 +20513,7 @@
                 "{version}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1777"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1781"
           }
         },
         {
@@ -20492,7 +20550,7 @@
                 "restore"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1778"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1782"
           }
         },
         {
@@ -20526,7 +20584,7 @@
                 "fabricate"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1806"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1810"
           }
         },
         {
@@ -20552,7 +20610,7 @@
                 "inventory"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1763"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1767"
           }
         },
         {
@@ -20612,7 +20670,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1761"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1765"
           }
         },
         {
@@ -20638,7 +20696,7 @@
                 "schedule"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1768"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1772"
           }
         },
         {
@@ -20673,7 +20731,7 @@
                 "{code}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1769"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1773"
           }
         },
         {
@@ -20707,7 +20765,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1759"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1763"
           }
         },
         {
@@ -20731,7 +20789,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1480"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1484"
           }
         },
         {
@@ -20756,7 +20814,7 @@
                 "attached-profile-types"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1793"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1797"
           }
         },
         {
@@ -20789,7 +20847,7 @@
                 "attached-profile-types"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1794"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1798"
           }
         },
         {
@@ -20823,7 +20881,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1795"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1799"
           }
         },
         {
@@ -20848,7 +20906,7 @@
                 "cutout-types"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1796"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1800"
           }
         },
         {
@@ -20873,7 +20931,7 @@
                 "edge-codes"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1784"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1788"
           }
         },
         {
@@ -20898,7 +20956,7 @@
                 "edge-types"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1787"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1791"
           }
         },
         {
@@ -20931,7 +20989,7 @@
                 "edge-types"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1788"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1792"
           }
         },
         {
@@ -20965,7 +21023,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1789"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1793"
           }
         },
         {
@@ -21250,7 +21308,7 @@
                 "usage"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1149"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1153"
           }
         },
         {
@@ -21556,7 +21614,7 @@
                 "vendor-bills"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2001"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2005"
           }
         },
         {
@@ -21588,7 +21646,7 @@
                 "vendor-bills"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2003"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2007"
           }
         },
         {
@@ -21621,7 +21679,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2002"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2006"
           }
         },
         {
@@ -21646,7 +21704,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2006"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2010"
           }
         },
         {
@@ -21671,7 +21729,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2004"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2008"
           }
         },
         {
@@ -21704,7 +21762,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2005"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2009"
           }
         },
         {
@@ -21738,7 +21796,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2008"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2012"
           }
         },
         {
@@ -21764,7 +21822,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2013"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2017"
           }
         },
         {
@@ -21798,7 +21856,7 @@
                 "payment"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2010"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2014"
           }
         },
         {
@@ -21824,7 +21882,7 @@
                 "payments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2011"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2015"
           }
         },
         {
@@ -21851,7 +21909,7 @@
                 "{paymentId}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2012"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2016"
           }
         },
         {
@@ -21885,7 +21943,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2009"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2013"
           }
         },
         {
@@ -21919,7 +21977,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2007"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2011"
           }
         },
         {
@@ -21943,7 +22001,7 @@
                 "vendor-credits"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2040"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2044"
           }
         },
         {
@@ -21975,7 +22033,7 @@
                 "vendor-credits"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2042"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2046"
           }
         },
         {
@@ -22008,7 +22066,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2041"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2045"
           }
         },
         {
@@ -22033,7 +22091,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2045"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2049"
           }
         },
         {
@@ -22058,7 +22116,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2043"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2047"
           }
         },
         {
@@ -22091,7 +22149,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2044"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2048"
           }
         },
         {
@@ -22125,7 +22183,7 @@
                 "apply"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2049"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2053"
           }
         },
         {
@@ -22159,7 +22217,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2047"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2051"
           }
         },
         {
@@ -22185,7 +22243,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2051"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2055"
           }
         },
         {
@@ -22219,7 +22277,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2048"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2052"
           }
         },
         {
@@ -22253,7 +22311,7 @@
                 "reverse"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2050"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2054"
           }
         },
         {
@@ -22287,7 +22345,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2046"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2050"
           }
         },
         {
@@ -22311,7 +22369,7 @@
                 "vendor-payments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2021"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2025"
           }
         },
         {
@@ -22343,7 +22401,7 @@
                 "vendor-payments"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2023"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2027"
           }
         },
         {
@@ -22376,7 +22434,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2022"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2026"
           }
         },
         {
@@ -22401,7 +22459,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2026"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2030"
           }
         },
         {
@@ -22426,7 +22484,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2024"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2028"
           }
         },
         {
@@ -22459,7 +22517,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2025"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2029"
           }
         },
         {
@@ -22493,7 +22551,7 @@
                 "apply"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2030"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2034"
           }
         },
         {
@@ -22527,7 +22585,7 @@
                 "approve"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2028"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2032"
           }
         },
         {
@@ -22553,7 +22611,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2032"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2036"
           }
         },
         {
@@ -22587,7 +22645,7 @@
                 "reject"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2029"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2033"
           }
         },
         {
@@ -22621,7 +22679,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2027"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2031"
           }
         },
         {
@@ -22655,7 +22713,7 @@
                 "unapply"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:2031"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:2035"
           }
         },
         {
@@ -22679,7 +22737,7 @@
                 "vendors"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1914"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1918"
           }
         },
         {
@@ -22711,7 +22769,7 @@
                 "vendors"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1916"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1920"
           }
         },
         {
@@ -22744,7 +22802,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1915"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1919"
           }
         },
         {
@@ -22769,7 +22827,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1919"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1923"
           }
         },
         {
@@ -22794,7 +22852,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1917"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1921"
           }
         },
         {
@@ -22827,7 +22885,7 @@
                 "{uuid}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1918"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1922"
           }
         },
         {
@@ -22853,7 +22911,7 @@
                 "audit"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1921"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1925"
           }
         },
         {
@@ -22879,7 +22937,7 @@
                 "transactions"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1928"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1932"
           }
         },
         {
@@ -22906,7 +22964,7 @@
                 "aging"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1930"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1934"
           }
         },
         {
@@ -22933,7 +22991,7 @@
                 "chain"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1932"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1936"
           }
         },
         {
@@ -22960,7 +23018,7 @@
                 "export.csv"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1933"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1937"
           }
         },
         {
@@ -22987,7 +23045,7 @@
                 "scheduled"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1931"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1935"
           }
         },
         {
@@ -23014,7 +23072,7 @@
                 "summary"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1929"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1933"
           }
         },
         {
@@ -23048,7 +23106,7 @@
                 "transition"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1920"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1924"
           }
         },
         {
@@ -23072,7 +23130,7 @@
                 "workflows"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1180"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1184"
           }
         },
         {
@@ -23097,7 +23155,7 @@
                 "enabled"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1181"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1185"
           }
         },
         {
@@ -23122,7 +23180,7 @@
                 "{id}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1182"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1186"
           }
         },
         {
@@ -23148,7 +23206,7 @@
                 "approval-chain"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1190"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1194"
           }
         },
         {
@@ -23182,7 +23240,7 @@
                 "approval-chain"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1191"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1195"
           }
         },
         {
@@ -23208,7 +23266,7 @@
                 "approvers"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1188"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1192"
           }
         },
         {
@@ -23242,7 +23300,7 @@
                 "approvers"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1189"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1193"
           }
         },
         {
@@ -23277,7 +23335,7 @@
                 "enabled"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1184"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1188"
           }
         },
         {
@@ -23311,7 +23369,7 @@
                 "enabled"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1183"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1187"
           }
         },
         {
@@ -23345,7 +23403,7 @@
                 "fields"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1185"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1189"
           }
         },
         {
@@ -23372,7 +23430,7 @@
                 "{fieldId}"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1186"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1190"
           }
         },
         {
@@ -23398,7 +23456,7 @@
                 "numbering"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1187"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1191"
           }
         },
         {
@@ -23432,7 +23490,7 @@
                 "numbering"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1192"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1196"
           }
         },
         {
@@ -23458,7 +23516,7 @@
                 "records"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1193"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1197"
           }
         },
         {
@@ -23492,7 +23550,7 @@
                 "records"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1195"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1199"
           }
         },
         {
@@ -23527,7 +23585,7 @@
                 "search"
               ]
             },
-            "description": "Requires: staff token + tenant\nRegistered at main.go:1194"
+            "description": "Requires: staff token + tenant\nRegistered at main.go:1198"
           }
         }
       ]

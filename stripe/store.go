@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"stonesuite-backend/payonline"
 )
 
 // Connection states.
@@ -121,7 +123,8 @@ func activeLinks(ctx context.Context, pool *pgxpool.Pool) ([]Link, error) {
 }
 
 // PayURL is the invoice's pay-online address, or "" when there is none to offer: no
-// link, a link for an amount no longer owed, or an invoice that takes no money. It is
+// link, a link for an amount no longer owed, an invoice that takes no money, or Stripe
+// left out on Sync options. It is
 // safe to show wherever the invoice is shown.
 func PayURL(ctx context.Context, pool *pgxpool.Pool, invoiceUUID string) (string, error) {
 	var out string
@@ -131,8 +134,9 @@ func PayURL(ctx context.Context, pool *pgxpool.Pool, invoiceUUID string) (string
 		JOIN lkp_record_status rs ON rs.record_status_id = i.invoice_status
 		JOIN stripe_connection c ON c.id = 1 AND c.mode = l.mode AND c.state = $2
 		WHERE l.invoice_uuid = $1 AND l.active AND i.invoice_deleted_at IS NULL
-		  AND rs.record_status_code = ANY($3) AND i.invoice_balance_due = l.amount`,
-		invoiceUUID, StateActive, linkCodes()).Scan(&out)
+		  AND rs.record_status_code = ANY($3) AND i.invoice_balance_due = l.amount
+		  AND NOT EXISTS (SELECT 1 FROM pay_link_setting s WHERE s.choice NOT IN ($4, $5))`,
+		invoiceUUID, StateActive, linkCodes(), payonline.ChoiceBoth, payonline.ProviderStripe).Scan(&out)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
 	}

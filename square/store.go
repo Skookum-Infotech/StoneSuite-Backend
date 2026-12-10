@@ -139,8 +139,9 @@ func PayURL(ctx context.Context, pool *pgxpool.Pool, invoiceUUID string) (string
 		JOIN lkp_record_status rs ON rs.record_status_id = i.invoice_status
 		JOIN square_connection c ON c.id = 1 AND c.environment = l.environment AND c.state = $2
 		WHERE l.invoice_uuid = $1 AND l.active AND i.invoice_deleted_at IS NULL
-		  AND rs.record_status_code = ANY($3) AND i.invoice_balance_due = l.amount`,
-		invoiceUUID, StateActive, payonline.LinkCodes()).Scan(&out)
+		  AND rs.record_status_code = ANY($3) AND i.invoice_balance_due = l.amount
+		  AND NOT EXISTS (SELECT 1 FROM pay_link_setting s WHERE s.choice NOT IN ($4, $5))`,
+		invoiceUUID, StateActive, payonline.LinkCodes(), payonline.ChoiceBoth, payonline.ProviderSquare).Scan(&out)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
 	}

@@ -13503,6 +13503,66 @@
         ]
       }
     },
+    "/api/tenant/integrations/payment-links": {
+      "get": {
+        "operationId": "get_tenant_integrations_payment_links",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "payLinkSettingOps.Get",
+        "tags": [
+          "tenant"
+        ]
+      },
+      "put": {
+        "operationId": "put_tenant_integrations_payment_links",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Not permitted for this session"
+          },
+          "404": {
+            "description": "Not found, or outside the caller's scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "payLinkSettingOps.Set",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
     "/api/tenant/integrations/quickbooks": {
       "get": {
         "operationId": "get_tenant_integrations_quickbooks",

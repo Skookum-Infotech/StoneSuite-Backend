@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"stonesuite-backend/invoice"
+	"stonesuite-backend/payonline"
 )
 
 const (
@@ -103,7 +104,8 @@ func lockInvoiceLink(ctx context.Context, pool *pgxpool.Pool, invoiceUUID string
 // SyncInvoice makes the invoice's pay link match what is owed: makes one for an unpaid
 // issued invoice, replaces one for a different amount, and retires one for an invoice
 // that no longer takes money. It returns the link now in force, or nil. Without a ready
-// connection it does nothing.
+// connection it does nothing. When the tenant's pay link setting leaves Stripe out, it
+// only retires.
 func (s *Service) SyncInvoice(ctx context.Context, pool *pgxpool.Pool, invoiceUUID string) (*Link, error) {
 	return s.sync(ctx, pool, invoiceUUID, false)
 }
@@ -134,6 +136,10 @@ func (s *Service) sync(ctx context.Context, pool *pgxpool.Pool, invoiceUUID stri
 	}
 	defer release()
 
+	allowed, err := payonline.Allowed(ctx, pool, payonline.ProviderStripe)
+	if err != nil {
+		return nil, err
+	}
 	o, err := loadOwed(ctx, pool, invoiceUUID)
 	if err != nil {
 		return nil, err
@@ -143,7 +149,7 @@ func (s *Service) sync(ctx context.Context, pool *pgxpool.Pool, invoiceUUID stri
 		return nil, err
 	}
 	if current != nil {
-		if o.chargeable() && current.Mode == conn.Mode && current.Currency == o.Currency &&
+		if allowed && o.chargeable() && current.Mode == conn.Mode && current.Currency == o.Currency &&
 			ToMinor(current.Amount, o.Currency) == ToMinor(o.Balance, o.Currency) {
 			return current, nil
 		}
@@ -151,7 +157,7 @@ func (s *Service) sync(ctx context.Context, pool *pgxpool.Pool, invoiceUUID stri
 			return nil, err
 		}
 	}
-	if !o.chargeable() || (o.StatusCode == statusApproved && !sending) {
+	if !allowed || !o.chargeable() || (o.StatusCode == statusApproved && !sending) {
 		return nil, nil
 	}
 	made, err := s.client.createLink(ctx, key, linkRequest{
@@ -186,8 +192,9 @@ func (s *Service) retire(ctx context.Context, pool *pgxpool.Pool, key string, co
 }
 
 // staleInvoicesSQL finds invoices whose link no longer matches, and unpaid invoices
-// issued or changed since Stripe was connected that have none. Older invoices get a
-// link when somebody asks for one on the invoice.
+// with none that were issued or changed since Stripe was connected, or have had a pay
+// link from either provider before (so switching providers on Sync options moves them
+// across). Other older invoices get a link when somebody asks for one on the invoice.
 const staleInvoicesSQL = `
 	SELECT id FROM (
 		SELECT l.invoice_uuid::text AS id, l.created_at AS at
@@ -201,7 +208,9 @@ const staleInvoicesSQL = `
 		FROM invoice i
 		JOIN lkp_record_status rs ON rs.record_status_id = i.invoice_status
 		WHERE i.invoice_deleted_at IS NULL AND rs.record_status_code = ANY($4) AND i.invoice_balance_due > 0
-		  AND i.invoice_updated_at >= (SELECT connected_at::timestamp FROM stripe_connection WHERE id = 1)
+		  AND (i.invoice_updated_at >= (SELECT connected_at::timestamp FROM stripe_connection WHERE id = 1)
+		       OR EXISTS (SELECT 1 FROM stripe_payment_link p WHERE p.invoice_uuid = i.invoice_uuid)
+		       OR EXISTS (SELECT 1 FROM square_payment_link p WHERE p.invoice_uuid = i.invoice_uuid))
 		  AND NOT EXISTS (SELECT 1 FROM stripe_payment_link l WHERE l.invoice_uuid = i.invoice_uuid AND l.active)
 	) stale
 	ORDER BY at DESC
@@ -214,13 +223,28 @@ func (s *Service) SyncPending(ctx context.Context, pool *pgxpool.Pool) error {
 	if err != nil || !ok || !conn.ready() {
 		return err
 	}
-	rows, err := pool.Query(ctx, staleInvoicesSQL, linkCodes(), conn.Mode, maxLinksPerRun, payableCodes())
+	allowed, err := payonline.Allowed(ctx, pool, payonline.ProviderStripe)
 	if err != nil {
-		return fmt.Errorf("stripe: find invoices to update: %w", err)
+		return err
 	}
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return fmt.Errorf("stripe: read invoices to update: %w", err)
+	var ids []string
+	if allowed {
+		rows, err := pool.Query(ctx, staleInvoicesSQL, linkCodes(), conn.Mode, maxLinksPerRun, payableCodes())
+		if err != nil {
+			return fmt.Errorf("stripe: find invoices to update: %w", err)
+		}
+		if ids, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+			return fmt.Errorf("stripe: read invoices to update: %w", err)
+		}
+	} else {
+		// Left out on Sync options: take down every link still standing, all at once.
+		links, err := activeLinks(ctx, pool)
+		if err != nil {
+			return err
+		}
+		for _, l := range links {
+			ids = append(ids, l.InvoiceID)
+		}
 	}
 	var errs []error
 	for _, id := range ids {

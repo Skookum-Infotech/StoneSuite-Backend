@@ -23,7 +23,8 @@ const (
 // SyncInvoice makes the invoice's pay link match what is owed: makes one for an unpaid
 // issued invoice, replaces one for a different amount, and takes down one for an invoice
 // that no longer takes money. It returns the link now in force, or nil. Without a ready
-// connection it does nothing.
+// connection it does nothing. When the tenant's pay link setting leaves Square out, it
+// only retires.
 func (s *Service) SyncInvoice(ctx context.Context, pool *pgxpool.Pool, invoiceUUID string) (*Link, error) {
 	return s.sync(ctx, pool, invoiceUUID, false)
 }
@@ -54,6 +55,10 @@ func (s *Service) sync(ctx context.Context, pool *pgxpool.Pool, invoiceUUID stri
 	}
 	defer release()
 
+	allowed, err := payonline.Allowed(ctx, pool, payonline.ProviderSquare)
+	if err != nil {
+		return nil, err
+	}
 	o, err := payonline.LoadOwed(ctx, pool, invoiceUUID)
 	if err != nil {
 		return nil, err
@@ -65,7 +70,7 @@ func (s *Service) sync(ctx context.Context, pool *pgxpool.Pool, invoiceUUID stri
 		return nil, err
 	}
 	if current != nil {
-		if currencyOK && o.Chargeable() && current.Environment == conn.Environment &&
+		if allowed && currencyOK && o.Chargeable() && current.Environment == conn.Environment &&
 			strings.EqualFold(current.Currency, o.Currency) &&
 			payonline.ToMinor(current.Amount, o.Currency) == payonline.ToMinor(o.Balance, o.Currency) {
 			return current, nil
@@ -74,7 +79,7 @@ func (s *Service) sync(ctx context.Context, pool *pgxpool.Pool, invoiceUUID stri
 			return nil, err
 		}
 	}
-	if !o.Chargeable() || (o.StatusCode == payonline.StatusApproved && !sending) {
+	if !allowed || !o.Chargeable() || (o.StatusCode == payonline.StatusApproved && !sending) {
 		return nil, nil
 	}
 	if !currencyOK {
@@ -115,8 +120,9 @@ func (s *Service) retire(ctx context.Context, pool *pgxpool.Pool, token string, 
 }
 
 // staleInvoicesSQL finds invoices whose link no longer matches, and unpaid invoices
-// issued or changed since Square was connected that have none. Older invoices get a
-// link when somebody asks for one on the invoice.
+// with none that were issued or changed since Square was connected, or have had a pay
+// link from either provider before (so switching providers on Sync options moves them
+// across). Other older invoices get a link when somebody asks for one on the invoice.
 const staleInvoicesSQL = `
 	SELECT id FROM (
 		SELECT l.invoice_uuid::text AS id, l.created_at AS at
@@ -130,7 +136,9 @@ const staleInvoicesSQL = `
 		FROM invoice i
 		JOIN lkp_record_status rs ON rs.record_status_id = i.invoice_status
 		WHERE i.invoice_deleted_at IS NULL AND rs.record_status_code = ANY($4) AND i.invoice_balance_due > 0
-		  AND i.invoice_updated_at >= (SELECT connected_at::timestamp FROM square_connection WHERE id = 1)
+		  AND (i.invoice_updated_at >= (SELECT connected_at::timestamp FROM square_connection WHERE id = 1)
+		       OR EXISTS (SELECT 1 FROM square_payment_link p WHERE p.invoice_uuid = i.invoice_uuid)
+		       OR EXISTS (SELECT 1 FROM stripe_payment_link p WHERE p.invoice_uuid = i.invoice_uuid))
 		  AND NOT EXISTS (SELECT 1 FROM square_payment_link l WHERE l.invoice_uuid = i.invoice_uuid AND l.active)
 	) stale
 	ORDER BY at DESC
@@ -143,14 +151,29 @@ func (s *Service) SyncPending(ctx context.Context, pool *pgxpool.Pool) error {
 	if err != nil || !ok || !conn.ready() {
 		return err
 	}
-	rows, err := pool.Query(ctx, staleInvoicesSQL, payonline.LinkCodes(), conn.Environment, maxLinksPerRun,
-		payonline.PayableCodes())
+	allowed, err := payonline.Allowed(ctx, pool, payonline.ProviderSquare)
 	if err != nil {
-		return fmt.Errorf("square: find invoices to update: %w", err)
+		return err
 	}
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return fmt.Errorf("square: read invoices to update: %w", err)
+	var ids []string
+	if allowed {
+		rows, err := pool.Query(ctx, staleInvoicesSQL, payonline.LinkCodes(), conn.Environment, maxLinksPerRun,
+			payonline.PayableCodes())
+		if err != nil {
+			return fmt.Errorf("square: find invoices to update: %w", err)
+		}
+		if ids, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+			return fmt.Errorf("square: read invoices to update: %w", err)
+		}
+	} else {
+		// Left out on Sync options: take down every link still standing, all at once.
+		links, err := activeLinks(ctx, pool)
+		if err != nil {
+			return err
+		}
+		for _, l := range links {
+			ids = append(ids, l.InvoiceID)
+		}
 	}
 	var errs []error
 	for _, id := range ids {

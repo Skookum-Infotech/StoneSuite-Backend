@@ -90,8 +90,8 @@ type Service struct {
 	// fields exist there, so each run does not re-create them.
 	customReady sync.Map
 
-	// customerPulled runs after a HubSpot edit changed a customer; may be nil.
-	customerPulled func(pool *pgxpool.Pool)
+	// customerPulled / recordPulled: see WithPulledHooks; may be nil.
+	customerPulled, recordPulled func(pool *pgxpool.Pool)
 }
 
 // NewService builds a Service. cipher may be nil in local dev.

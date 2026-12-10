@@ -48,6 +48,11 @@ func (a *api) follow(ctx context.Context, conn connection, link billLink, rb ram
 		a.warn(ctx, &link, bill.Number+" is void in StoneSuite but still open in Ramp. Archive it there so it is not paid.")
 		link.Done = true
 	}
+	if (state == statePending || state == stateApproved || state == statePayError) && link.Problem == "" {
+		if problem, perr := a.vendorStateProblem(ctx, bill.Vendor.ID, rb.Vendor.ID); perr == nil && problem != "" {
+			link.Problem = problem // still missing: keep it on the bill, not logged again
+		}
+	}
 	if bill.StatusCode == "PAID" && state != statePaid && state != stateVoid && link.PaymentID == "" {
 		a.warn(ctx, &link, bill.Number+" was paid in StoneSuite but is still open in Ramp. Archive it there so it is not paid twice.")
 	}

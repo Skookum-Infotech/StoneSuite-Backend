@@ -440,13 +440,13 @@ func main() {
 		LoginURL:     config.AppConfig.SalesforceLoginURL,
 	}), cipher)
 	sfAutoSync = salesforce.NewAutoSyncTrigger(salesforceService)
-	// An edit made in Salesforce goes on to QuickBooks and HubSpot like one made here,
-	// and a customer edited in HubSpot goes on to Salesforce too.
+	// An edit pulled from any of them goes on to the others like one made here:
+	// Salesforce and HubSpot tell QuickBooks about customers and each other about
+	// every lead, prospect and customer; QuickBooks tells both about customers.
 	salesforceService.WithPulledHooks(qboAutoSync.Trigger, hsAutoSync.Trigger)
-	hubspotService.WithCustomerPulledHook(func(pool *pgxpool.Pool) {
-		qboAutoSync.Trigger(pool)
-		sfAutoSync.Trigger(pool)
-	})
+	hubspotService.WithPulledHooks(qboAutoSync.Trigger, sfAutoSync.Trigger)
+	qboService.WithCustomerPulledHook(triggerBoth(hsAutoSync.Trigger, sfAutoSync.Trigger))
+	// (hooks are set once at boot, before any request or scheduled sync runs)
 
 	// Ramp (Configuration -> Integrations): accounts payable. Same token handling as
 	// the others. The app is created by hand in Ramp's Developer Console.

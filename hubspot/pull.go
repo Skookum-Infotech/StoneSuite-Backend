@@ -20,10 +20,11 @@ type PullResult struct {
 	Failed   int
 }
 
-// WithCustomerPulledHook sets fn to run after a HubSpot edit changed a customer, so
-// the other integrations can be told. Set once at boot.
-func (s *Service) WithCustomerPulledHook(fn func(pool *pgxpool.Pool)) *Service {
-	s.customerPulled = fn
+// WithPulledHooks sets what runs after a HubSpot edit changed StoneSuite, so the
+// other integrations can be told: customer after a customer changed, record after any
+// lead, prospect or customer did. Set once at boot; either may be nil.
+func (s *Service) WithPulledHooks(customer, record func(pool *pgxpool.Pool)) *Service {
+	s.customerPulled, s.recordPulled = customer, record
 	return s
 }
 
@@ -130,6 +131,9 @@ func (s *Service) pullRecord(ctx context.Context, pool *pgxpool.Pool, uuid, hsID
 	s.logQuiet(ctx, pool, entry)
 	if rec.TypeCode == typeCustomer && s.customerPulled != nil {
 		s.customerPulled(pool)
+	}
+	if s.recordPulled != nil {
+		s.recordPulled(pool)
 	}
 	return true, len(refused) > 0, nil
 }

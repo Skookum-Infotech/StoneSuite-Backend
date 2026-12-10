@@ -49,7 +49,7 @@ func (a *api) follow(ctx context.Context, conn connection, link billLink, rb ram
 		link.Done = true
 	}
 	if (state == statePending || state == stateApproved || state == statePayError) && link.Problem == "" {
-		if problem, perr := a.vendorStateProblem(ctx, bill.VendorUUID, rb.Vendor.ID); perr == nil && problem != "" {
+		if problem, perr := a.vendorStateProblem(ctx, bill.Vendor.ID, rb.Vendor.ID); perr == nil && problem != "" {
 			link.Problem = problem // still missing: keep it on the bill, not logged again
 		}
 	}

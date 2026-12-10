@@ -62,6 +62,7 @@ func (h *BinTransferOps) Approve(w http.ResponseWriter, r *http.Request) {
 		binTransferFail(w, err, "Failed to approve bin transfer.")
 		return
 	}
+	before, _ := bintransfer.Get(r.Context(), pool, uuid)
 	bt, err := bintransfer.Approve(r.Context(), pool, uuid, resolveEmployeeID(r, identityID), isSuperAdmin)
 	if err != nil {
 		if errors.Is(err, bintransfer.ErrNotApprover) {
@@ -70,7 +71,7 @@ func (h *BinTransferOps) Approve(w http.ResponseWriter, r *http.Request) {
 		binTransferFail(w, err, "Failed to approve bin transfer.")
 		return
 	}
-	auditBT(r, pool, identityID, "approve", uuid, nil, bt)
+	auditBT(r, pool, identityID, "approve", uuid, before, bt)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "binTransfer": bt})
 }
 
@@ -97,6 +98,7 @@ func (h *BinTransferOps) Reject(w http.ResponseWriter, r *http.Request) {
 		binTransferFail(w, err, "Failed to reject bin transfer.")
 		return
 	}
+	before, _ := bintransfer.Get(r.Context(), pool, uuid)
 	bt, err := bintransfer.Reject(r.Context(), pool, uuid, resolveEmployeeID(r, identityID), isSuperAdmin, req.Reason)
 	if err != nil {
 		if errors.Is(err, bintransfer.ErrNotApprover) {
@@ -105,7 +107,7 @@ func (h *BinTransferOps) Reject(w http.ResponseWriter, r *http.Request) {
 		binTransferFail(w, err, "Failed to reject bin transfer.")
 		return
 	}
-	auditBT(r, pool, identityID, "reject", uuid, nil, bt)
+	auditBT(r, pool, identityID, "reject", uuid, before, bt)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "binTransfer": bt})
 }
 

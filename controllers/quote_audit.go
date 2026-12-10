@@ -18,13 +18,13 @@ func quoteSnapshot(e *quote.Quote) map[string]any {
 	if e == nil {
 		return nil
 	}
-	return map[string]any{
+	return workflow.DocumentSnapshot(e, map[string]any{
 		"id":          e.ID,
 		"quoteNumber": e.Number,
 		"status":      e.Status,
 		"customerId":  e.Customer.ID,
 		"grandTotal":  e.GrandTotal,
-	}
+	})
 }
 
 // auditQuote records an Quote mutation in the unified audit_logs table.

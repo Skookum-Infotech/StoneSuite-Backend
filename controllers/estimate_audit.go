@@ -18,13 +18,13 @@ func estimateSnapshot(e *estimate.Estimate) map[string]any {
 	if e == nil {
 		return nil
 	}
-	return map[string]any{
+	return workflow.DocumentSnapshot(e, map[string]any{
 		"id":             e.ID,
 		"estimateNumber": e.Number,
 		"status":         e.Status,
 		"customerId":     e.Customer.ID,
 		"grandTotal":     e.GrandTotal,
-	}
+	})
 }
 
 // auditEstimate records an Estimate mutation in the unified audit_logs table.

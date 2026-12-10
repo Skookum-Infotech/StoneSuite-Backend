@@ -238,7 +238,7 @@ func (h *RequisitionOps) Delete(w http.ResponseWriter, r *http.Request) {
 // Transition POST /api/tenant/requisitions/{uuid}/transition  body {"toStatusCode":"..."}
 func (h *RequisitionOps) Transition(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authReqnByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authReqnByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -254,14 +254,14 @@ func (h *RequisitionOps) Transition(w http.ResponseWriter, r *http.Request) {
 		reqnFail(w, err, "Failed to apply transition.")
 		return
 	}
-	auditReqn(r, pool, identityID, "transition", uuid, nil, reqn)
+	auditReqn(r, pool, identityID, "transition", uuid, before, reqn)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "requisition": reqn})
 }
 
 // Approve POST /api/tenant/requisitions/{uuid}/approve
 func (h *RequisitionOps) Approve(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authReqnByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authReqnByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -278,7 +278,7 @@ func (h *RequisitionOps) Approve(w http.ResponseWriter, r *http.Request) {
 		reqnFail(w, err, "Failed to approve requisition.")
 		return
 	}
-	auditReqn(r, pool, identityID, "approve", uuid, nil, reqn)
+	auditReqn(r, pool, identityID, "approve", uuid, before, reqn)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "requisition": reqn})
 }
 
@@ -288,7 +288,7 @@ func (h *RequisitionOps) Approve(w http.ResponseWriter, r *http.Request) {
 // must be a configured approver of the current status, or a super admin.
 func (h *RequisitionOps) Reject(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authReqnByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authReqnByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -313,6 +313,6 @@ func (h *RequisitionOps) Reject(w http.ResponseWriter, r *http.Request) {
 		reqnFail(w, err, "Failed to reject requisition.")
 		return
 	}
-	auditReqn(r, pool, identityID, "reject", uuid, nil, rec)
+	auditReqn(r, pool, identityID, "reject", uuid, before, rec)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "requisition": rec})
 }

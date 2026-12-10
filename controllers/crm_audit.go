@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -62,13 +63,29 @@ func recordSnapshot(rec *workflow.Record) map[string]any {
 	}
 }
 
+// withStatusName is recordSnapshot plus the state's name, so a status change
+// reads as words rather than state ids.
+func withStatusName(ctx context.Context, pool *pgxpool.Pool, rec *workflow.Record) map[string]any {
+	snap := recordSnapshot(rec)
+	if snap == nil || rec.CurrentStateID == "" {
+		return snap
+	}
+	var name string
+	if err := pool.QueryRow(ctx, `SELECT name FROM workflow_states WHERE id = $1`, rec.CurrentStateID).Scan(&name); err != nil {
+		slog.WarnContext(ctx, "crm: audit status name", "state", rec.CurrentStateID, "error", err)
+		return snap
+	}
+	snap["status"] = name
+	return snap
+}
+
 // auditCRM records a CRM mutation in the unified audit_logs table. Best-effort:
 // failures are logged, never returned, so auditing cannot break the request.
 func auditCRM(r *http.Request, pool *pgxpool.Pool, identityID, action, resource, recordID string, oldRec, newRec *workflow.Record) {
 	ctx := r.Context()
 	actorUserID, _ := workflow.UserIDByIdentity(ctx, pool, identityID)
 	if err := workflow.LogAuditFull(ctx, pool, actorUserID, action, resource, recordID, "customer",
-		recordSnapshot(oldRec), recordSnapshot(newRec), nil,
+		withStatusName(ctx, pool, oldRec), withStatusName(ctx, pool, newRec), nil,
 		clientIP(r), r.Header.Get("X-Session-Id"), appVersion); err != nil {
 		log.Printf("crm: audit %s %s/%s: %v", action, resource, recordID, err)
 	}

@@ -66,6 +66,17 @@ type Service struct {
 	client *Client
 	cipher *secret.Cipher // nil when SECRET_ENCRYPTION_KEY is unset; connecting fails closed
 	now    func() time.Time
+
+	// customerPulled runs after a sync brought QuickBooks customer changes into
+	// StoneSuite (see WithCustomerPulledHook); may be nil.
+	customerPulled func(pool *pgxpool.Pool)
+}
+
+// WithCustomerPulledHook sets fn to run after a sync changed or imported StoneSuite
+// customers from QuickBooks, so the other integrations can be told. Set once at boot.
+func (s *Service) WithCustomerPulledHook(fn func(pool *pgxpool.Pool)) *Service {
+	s.customerPulled = fn
+	return s
 }
 
 // NewService builds a Service. cipher may be nil in local dev.

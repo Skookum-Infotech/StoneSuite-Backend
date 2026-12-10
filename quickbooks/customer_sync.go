@@ -69,6 +69,14 @@ func (s *Service) SyncCustomers(ctx context.Context, pool *pgxpool.Pool, actorId
 // syncCustomers is SyncCustomers; a non-empty only narrows it to those QuickBooks
 // customers, pushing nothing and leaving the cursor alone (see pullTarget).
 func (s *Service) syncCustomers(ctx context.Context, pool *pgxpool.Pool, actorIdentityID string, only pullTarget) (SyncResult, error) {
+	res, err := s.syncCustomersOnce(ctx, pool, actorIdentityID, only)
+	if res.Received+res.Imported > 0 && s.customerPulled != nil {
+		s.customerPulled(pool) // QuickBooks edits go on to HubSpot and Salesforce
+	}
+	return res, err
+}
+
+func (s *Service) syncCustomersOnce(ctx context.Context, pool *pgxpool.Pool, actorIdentityID string, only pullTarget) (SyncResult, error) {
 	st, err := s.Status(ctx, pool)
 	if err != nil {
 		return SyncResult{}, err
@@ -293,6 +301,14 @@ func (c *customerSync) pushOne(l localCustomer) {
 		return
 	}
 	m, linked := c.maps.byLocal[l.UUID]
+	if linked && m.SyncToken == syncTokenStale {
+		// QuickBooks changed it while it was Draft or the rule refused it. While the
+		// rule still refuses, only a StoneSuite edit (which overwrites QuickBooks) needs a fetch.
+		if !c.noPull || lf.Hash() != m.ContentHash {
+			c.catchUp(l, m)
+		}
+		return
+	}
 	if linked {
 		if lf.Hash() != m.ContentHash { // changed here; QuickBooks has not changed since the cursor
 			c.push(l, lf, &qboCustomer{ID: m.QBOID, SyncToken: m.SyncToken}, false)
@@ -314,6 +330,7 @@ func (c *customerSync) pushOne(l localCustomer) {
 // reconcile decides and carries out what one linked (or about to be linked) pair needs.
 func (c *customerSync) reconcile(l localCustomer, q *qboCustomer, m Mapping, fresh bool) {
 	if !l.syncable() {
+		c.waitForActive(l, q, m)
 		return
 	}
 	lf, err := c.localFields(l)
@@ -325,8 +342,12 @@ func (c *customerSync) reconcile(l localCustomer, q *qboCustomer, m Mapping, fre
 	var done bool
 	in := decideInput{LocalHash: lf.Hash(), QBOHash: qf.Hash(), Stored: m.ContentHash, LocalAt: l.UpdatedAt, QBOAt: q.MetaData.LastUpdatedTime}
 	act := decide(in)
-	if c.noPull {
+	if c.noPull && act == actPull {
 		act = withoutPull(act, in)
+		if act == actNone && m.QBOID != "" {
+			c.markStale(l, q, m, ruleRefusedReason) // kept for when the rule lets QuickBooks in
+			return
+		}
 	}
 	switch act {
 	case actNone:

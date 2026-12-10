@@ -283,3 +283,25 @@ func createImported(ctx context.Context, pool *pgxpool.Pool, g *geo, actorIdenti
 	}
 	return rec.ID, nil
 }
+
+// draftNeedsApproval is why an imported customer stays Draft when the customer
+// stage has approvers: they decide, the import does not get round them.
+const draftNeedsApproval = "a customer approver must approve it before its invoices, payments and QuickBooks edits come in"
+
+// activateImported makes a just-imported customer Active. When StoneSuite refuses
+// (approvers configured, or another rule), the customer stays Draft and draftWhy
+// says why; err is only for a failure to ask.
+func activateImported(ctx context.Context, pool *pgxpool.Pool, uuid, actorIdentityID string) (draftWhy string, err error) {
+	_, err = crmstore.ActivateCustomer(ctx, pool, uuid, actorIdentityID)
+	var ce crmstore.ClientError
+	switch {
+	case err == nil:
+		return "", nil
+	case errors.Is(err, crmstore.ErrApprovalRequired):
+		return draftNeedsApproval, nil
+	case errors.As(err, &ce):
+		return ce.Msg, nil
+	default:
+		return "", fmt.Errorf("make the imported customer Active: %w", err)
+	}
+}

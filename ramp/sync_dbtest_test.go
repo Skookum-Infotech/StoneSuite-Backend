@@ -402,7 +402,7 @@ func (e *env) assertProblem(uuid, message string) {
 
 func TestABillRemovedInRampStaysFlagged(t *testing.T) {
 	e := newEnv(t)
-	uuid := e.approvedBill("ap@ramptest.test")
+	uuid := e.usBill("ap@ramptest.test")
 	e.sync()
 	rb := e.rampBillOf(e.bill(uuid).Vendor.Name, e.link(uuid).DraftID, "APPROVED")
 	e.sync()
@@ -417,7 +417,7 @@ func TestABillRemovedInRampStaysFlagged(t *testing.T) {
 
 func TestAFailedCheckShowsEveryTimeAndClears(t *testing.T) {
 	e := newEnv(t)
-	uuid := e.approvedBill("ap@ramptest.test")
+	uuid := e.usBill("ap@ramptest.test")
 	e.sync()
 	e.rampBillOf(e.bill(uuid).Vendor.Name, e.link(uuid).DraftID, "APPROVED")
 	e.sync()
@@ -445,6 +445,27 @@ func (e *env) vendorOf(billUUID string) (uuid string, theirs *rampVendor) {
 	e.ramp.mu.Lock()
 	defer e.ramp.mu.Unlock()
 	return uuid, e.ramp.vendors[id]
+}
+
+// usBill is approvedBill for a vendor with a US state, so Ramp can pay it and the
+// bill is not flagged for a missing state.
+func (e *env) usBill(email string) (billUUID string) {
+	e.t.Helper()
+	billUUID = e.approvedBill(email)
+	e.setState(e.bill(billUUID).Vendor.ID, "TX")
+	return billUUID
+}
+
+func TestABillWhoseVendorHasNoStateIsFlaggedUntilItHasOne(t *testing.T) {
+	e := newEnv(t)
+	uuid := e.approvedBill("ap@ramptest.test")
+	e.sync()
+	e.assertProblem(uuid, "US state")
+
+	e.setState(e.bill(uuid).Vendor.ID, "TX")
+	e.rampBillOf(e.bill(uuid).Vendor.Name, e.link(uuid).DraftID, "APPROVED")
+	e.sync()
+	assert.Equal(t, RecordSynced, e.state(uuid).State)
 }
 
 func (e *env) setState(vendorUUID, code string) {

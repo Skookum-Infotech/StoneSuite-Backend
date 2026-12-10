@@ -15,6 +15,8 @@ import (
 	"stonesuite-backend/query"
 	"stonesuite-backend/refund"
 	"stonesuite-backend/salesorder"
+	"stonesuite-backend/square"
+	"stonesuite-backend/stripe"
 	"stonesuite-backend/tenancy"
 )
 
@@ -26,7 +28,12 @@ import (
 // is entirely the session's customer id, resolved server-side and passed to the
 // store as a parameter. See portal.ResolveSession and each module's
 // portal_search.go for why that is a boundary rather than a filter.
-type PortalDocumentOps struct{}
+type PortalDocumentOps struct {
+	// payLinks and squareLinks make an invoice's missing pay links when its customer
+	// opens it; nil leaves the customer only the links that already exist.
+	payLinks    *stripe.Service
+	squareLinks *square.Service
+}
 
 // NewPortalDocumentOps constructs the handler group.
 func NewPortalDocumentOps() *PortalDocumentOps { return &PortalDocumentOps{} }

@@ -11315,3 +11315,14 @@ ALTER TABLE integration_sync_rule ADD CONSTRAINT integration_sync_rule_entity_ch
 ALTER TABLE integration_sync_rule DROP CONSTRAINT IF EXISTS integration_sync_rule_source_check;
 ALTER TABLE integration_sync_rule ADD CONSTRAINT integration_sync_rule_source_check
     CHECK (source IN ('quickbooks', 'hubspot', 'salesforce', 'none'));
+
+-- ============================================================
+-- INTEGRATIONS: which providers invoices get pay-online links from (Sync options).
+-- No row = 'both': every connected provider.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS pay_link_setting (
+    id         SMALLINT    PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    choice     TEXT        NOT NULL CHECK (choice IN ('both', 'stripe', 'square', 'none')),
+    updated_by UUID        REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

@@ -673,7 +673,7 @@ func main() {
 		// even if a token reached an internal handler it would resolve zero
 		// grants — the chain below is the first of several independent layers,
 		// not the only one.
-		portalDocOps := controllers.NewPortalDocumentOps()
+		portalDocOps := controllers.NewPortalDocumentOps().WithPayLinkers(stripeService, squareService)
 		portalMessageOps := controllers.NewPortalMessageOps()
 		portalCreatedOrderOps := controllers.NewPortalCreatedOrderOps()
 
@@ -1139,6 +1139,10 @@ func main() {
 		integrationRuleOps := controllers.NewIntegrationRuleOps()
 		mux.Handle("GET /api/tenant/integrations/sync-rules", tenantChain(integrationRuleOps.List))
 		mux.Handle("PUT /api/tenant/integrations/sync-rules", tenantChain(integrationRuleOps.Set))
+		// Which providers invoices get pay-online links from (Configuration -> Integrations, Sync options).
+		payLinkSettingOps := controllers.NewPayLinkSettingOps(stripeService, squareService, stripeAutoSync.Trigger)
+		mux.Handle("GET /api/tenant/integrations/payment-links", tenantChain(payLinkSettingOps.Get))
+		mux.Handle("PUT /api/tenant/integrations/payment-links", tenantChain(payLinkSettingOps.Set))
 
 		// Subscription page usage: the caller's own tenant's R2 bucket size
 		// (measured on demand, see usage.StorageRefresher) and LLM tokens for the

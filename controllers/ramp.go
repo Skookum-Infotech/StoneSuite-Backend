@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"stonesuite-backend/authz"
+	"stonesuite-backend/connhealth"
 	"stonesuite-backend/middleware"
 	"stonesuite-backend/ramp"
 )
@@ -47,6 +48,8 @@ func rampFail(w http.ResponseWriter, r *http.Request, err error, serverMsg strin
 		fail(w, http.StatusBadRequest, "This Ramp authorization has expired or was already used. Start the connection again.")
 	case errors.Is(err, ramp.ErrNotConnected):
 		fail(w, http.StatusNotFound, "Ramp is not connected.")
+	case errors.Is(err, connhealth.ErrAppRefused):
+		fail(w, http.StatusServiceUnavailable, "Ramp is not accepting StoneSuite right now. Our team has been alerted and syncing resumes once it is fixed; there is nothing to reconnect.")
 	case errors.Is(err, ramp.ErrReauthRequired):
 		fail(w, http.StatusConflict, "The Ramp connection has expired. Disconnect and connect again.")
 	case errors.Is(err, ramp.ErrSyncInProgress):

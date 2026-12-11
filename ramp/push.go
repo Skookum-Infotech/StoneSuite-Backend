@@ -53,6 +53,10 @@ func (a *api) pushBill(ctx context.Context, conn connection, uuid string) (Recor
 	if linked {
 		link.Problem = ""
 		if link.Hash == hash {
+			// Unchanged, but the vendor may still lack the state Ramp needs: keep that on the bill.
+			if problem, ok := a.draftProblem(ctx, b.VendorUUID); ok {
+				link.Problem = problem
+			}
 			return RecordResult{Action: ActionUnchanged, RampID: link.DraftID}, saveBillLink(ctx, a.pool, link)
 		}
 		if err := a.updateDraft(ctx, link.DraftID, draft); err != nil {

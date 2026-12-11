@@ -11306,6 +11306,12 @@ ALTER TABLE sf_connection   ADD COLUMN IF NOT EXISTS lost_at    TIMESTAMPTZ NULL
 ALTER TABLE sf_connection   ADD COLUMN IF NOT EXISTS checked_at TIMESTAMPTZ NULL;
 ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS lost_at    TIMESTAMPTZ NULL;
 ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS checked_at TIMESTAMPTZ NULL;
+-- app_refused_at: the provider refused StoneSuite's own app (deleted, or its client secret rotated),
+-- not the tenant's grant. Reconnecting cannot fix it; it clears when a check works again.
+ALTER TABLE qbo_connection  ADD COLUMN IF NOT EXISTS app_refused_at TIMESTAMPTZ NULL;
+ALTER TABLE hs_connection   ADD COLUMN IF NOT EXISTS app_refused_at TIMESTAMPTZ NULL;
+ALTER TABLE sf_connection   ADD COLUMN IF NOT EXISTS app_refused_at TIMESTAMPTZ NULL;
+ALTER TABLE ramp_connection ADD COLUMN IF NOT EXISTS app_refused_at TIMESTAMPTZ NULL;
 
 -- INTEGRATIONS: sync rules also cover leads & prospects (HubSpot and Salesforce both change them).
 -- No row for 'lead' = Automatic: whichever connected CRM changed the record last.

@@ -20,6 +20,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"stonesuite-backend/connhealth"
 )
 
 const (
@@ -156,7 +158,11 @@ func (c *Client) token(ctx context.Context, form url.Values, fallbackRefresh str
 	if err != nil {
 		return Tokens{}, err
 	}
-	// A refused grant means the user must reconnect; anything else is transient.
+	// A refused app is ours to fix; a refused grant means the user must reconnect;
+	// anything else is transient.
+	if form.Get("grant_type") == "refresh_token" && connhealth.RefusesApp(status, body) {
+		return Tokens{}, fmt.Errorf("hubspot: %w: %w (status %d)", connhealth.ErrAppRefused, ErrReauthRequired, status)
+	}
 	if status == http.StatusBadRequest || status == http.StatusUnauthorized || status == http.StatusForbidden {
 		if form.Get("grant_type") == "refresh_token" {
 			return Tokens{}, ErrReauthRequired

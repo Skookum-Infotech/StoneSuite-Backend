@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"stonesuite-backend/connhealth"
 )
 
 func testClient(t *testing.T, h http.HandlerFunc) *Client {
@@ -68,6 +70,7 @@ func TestExchangeAndRefresh(t *testing.T) {
 	}{
 		{"ok", 200, `{"access_token":"A","refresh_token":"R","expires_in":3600,"x_refresh_token_expires_in":8640000}`, nil, false},
 		{"invalid grant", 400, `{"error":"invalid_grant"}`, ErrReauthRequired, false},
+		{"app deleted or secret rotated", 401, `{"error":"invalid_client"}`, connhealth.ErrAppRefused, false},
 		{"server error", 500, `oops`, nil, true},
 		{"missing tokens", 200, `{}`, nil, true},
 	}

@@ -25,6 +25,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"stonesuite-backend/connhealth"
 )
 
 const (
@@ -185,6 +187,10 @@ func (c *Client) token(ctx context.Context, form url.Values, fallbackRefresh str
 	body, status, err := c.postForm(ctx, c.loginBase()+tokenPath, form)
 	if err != nil {
 		return Tokens{}, err
+	}
+	// A refused app is ours to fix; a refused grant means the user must reconnect.
+	if form.Get("grant_type") == "refresh_token" && connhealth.RefusesApp(status, body) {
+		return Tokens{}, fmt.Errorf("salesforce: %w: %w (status %d)", connhealth.ErrAppRefused, ErrReauthRequired, status)
 	}
 	if status == http.StatusBadRequest || status == http.StatusUnauthorized || status == http.StatusForbidden {
 		if form.Get("grant_type") == "refresh_token" {

@@ -176,6 +176,13 @@ func newEnv(t *testing.T) *env {
 		"ramp_webhook_event"} {
 		e.exec(`DELETE FROM ` + table)
 	}
+	// Every test makes its own vendors and bills (approvedBill, rampBillOf); none is
+	// meant to outlive its test. Without this, a bill a test leaves deliberately
+	// unsynced (a missing email or vendor state) stays "approved" forever, and the
+	// next test's own sync sweeps it in too, inflating that test's Failed/Created
+	// counts depending on table scan order. CASCADE also clears whatever
+	// vendor_bill_item, vendor_bill_approval and similar rows point at them.
+	e.exec(`TRUNCATE vendor, vendor_bill CASCADE`)
 	e.exec(`INSERT INTO ramp_business (id, business_id, first_connected_at) VALUES (1, 'biz', NOW())`)
 	e.exec(`INSERT INTO ramp_connection (id, business_id, entity_id, currency, access_token_enc, refresh_token_enc, access_expires_at)
 		VALUES (1, 'biz', 'ent', 'USD', $1, $1, NOW() + INTERVAL '1 hour')`, token)
@@ -466,6 +473,29 @@ func TestABillWhoseVendorHasNoStateIsFlaggedUntilItHasOne(t *testing.T) {
 	e.rampBillOf(e.bill(uuid).Vendor.Name, e.link(uuid).DraftID, "APPROVED")
 	e.sync()
 	assert.Equal(t, RecordSynced, e.state(uuid).State)
+}
+
+func TestADraftWhoseVendorHasNoStateStaysFlaggedWhileItWaitsInRamp(t *testing.T) {
+	e := newEnv(t)
+	uuid := e.approvedBill("ap@ramptest.test")
+	e.sync()
+	e.assertProblem(uuid, "US state")
+
+	// Later syncs leave the draft as it is in Ramp, and must not wipe the flag.
+	e.sync()
+	e.sync()
+	e.assertProblem(uuid, "US state")
+
+	// A draft sent before the check existed has no flag yet: the next sync adds it.
+	require.NoError(t, setProblem(e.ctx, e.pool, uuid, ""))
+	e.sync()
+	e.assertProblem(uuid, "US state")
+
+	// Once the vendor has a state, the flag goes while the bill is still a draft.
+	e.setState(e.bill(uuid).Vendor.ID, "TX")
+	e.sync()
+	assert.NotEqual(t, RecordFailed, e.state(uuid).State)
+	assert.Empty(t, e.state(uuid).Message)
 }
 
 func (e *env) setState(vendorUUID, code string) {

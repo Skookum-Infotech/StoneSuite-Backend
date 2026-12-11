@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"stonesuite-backend/authz"
+	"stonesuite-backend/connhealth"
 	"stonesuite-backend/middleware"
 	"stonesuite-backend/quickbooks"
 	"stonesuite-backend/tenancy"
@@ -134,6 +135,8 @@ func qboFail(w http.ResponseWriter, r *http.Request, err error, serverMsg string
 		fail(w, http.StatusNotFound, "QuickBooks is not connected.")
 	case errors.Is(err, quickbooks.ErrSyncInProgress):
 		fail(w, http.StatusConflict, "A QuickBooks sync is already running. Try again in a minute.")
+	case errors.Is(err, connhealth.ErrAppRefused):
+		fail(w, http.StatusServiceUnavailable, "QuickBooks is not accepting StoneSuite right now. Our team has been alerted and syncing resumes once it is fixed; there is nothing to reconnect.")
 	case errors.Is(err, quickbooks.ErrReauthRequired):
 		fail(w, http.StatusConflict, "The QuickBooks connection has expired. Disconnect and connect again.")
 	default:
@@ -214,6 +217,8 @@ func (h *QuickBooksOps) Check(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var apiErr *quickbooks.APIError
 		switch {
+		case errors.Is(err, connhealth.ErrAppRefused):
+			fail(w, http.StatusServiceUnavailable, "QuickBooks is not accepting StoneSuite right now. Our team has been alerted and syncing resumes once it is fixed; there is nothing to reconnect.")
 		case errors.Is(err, quickbooks.ErrReauthRequired):
 			fail(w, http.StatusConflict, "The QuickBooks connection has expired. Disconnect and connect again.")
 		case errors.As(err, &apiErr):

@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"stonesuite-backend/connhealth"
 )
 
 func testClient(t *testing.T, h http.HandlerFunc) *Client {
@@ -131,6 +133,7 @@ func TestRefresh(t *testing.T) {
 			`{"access_token":"A2","refresh_token":"R2","instance_url":"https://org.my.salesforce.com"}`, nil, false},
 		{"revoked refresh token", 400, `{"error":"invalid_grant"}`, ErrReauthRequired, false},
 		{"unauthorized", 401, `{}`, ErrReauthRequired, false},
+		{"app deleted or secret rotated", 400, `{"error":"invalid_client_id"}`, connhealth.ErrAppRefused, false},
 		{"server error", 500, `oops`, nil, true},
 	}
 	for _, tt := range tests {

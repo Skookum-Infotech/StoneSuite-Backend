@@ -37,7 +37,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v7
         with:
-          go-version: '1.26.11'
+          go-version: '1.26.12'
           cache-dependency-path: go.sum
       # Deterministic and zero-cost. Catches the formatting drift that
       # copy-cloning a module produces -- e.g. quote/types.go's struct tags
@@ -156,7 +156,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v7
         with:
-          go-version: '1.26.11'
+          go-version: '1.26.12'
           cache-dependency-path: go.sum
 
       # --single-transaction is REQUIRED, not tidiness: it matches what the Go
@@ -233,7 +233,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v7
         with:
-          go-version: '1.26.11'
+          go-version: '1.26.12'
           cache-dependency-path: go.sum
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9
@@ -248,7 +248,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v7
         with:
-          go-version: '1.26.11'
+          go-version: '1.26.12'
           cache-dependency-path: go.sum
       # Pinned, not @latest, so a new scanner release can't change what this
       # job reports underneath an unrelated PR. x/vuln v1.8.0 raised its own

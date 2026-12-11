@@ -176,6 +176,13 @@ func newEnv(t *testing.T) *env {
 		"ramp_webhook_event"} {
 		e.exec(`DELETE FROM ` + table)
 	}
+	// Every test makes its own vendors and bills (approvedBill, rampBillOf); none is
+	// meant to outlive its test. Without this, a bill a test leaves deliberately
+	// unsynced (a missing email or vendor state) stays "approved" forever, and the
+	// next test's own sync sweeps it in too, inflating that test's Failed/Created
+	// counts depending on table scan order. CASCADE also clears whatever
+	// vendor_bill_item, vendor_bill_approval and similar rows point at them.
+	e.exec(`TRUNCATE vendor, vendor_bill CASCADE`)
 	e.exec(`INSERT INTO ramp_business (id, business_id, first_connected_at) VALUES (1, 'biz', NOW())`)
 	e.exec(`INSERT INTO ramp_connection (id, business_id, entity_id, currency, access_token_enc, refresh_token_enc, access_expires_at)
 		VALUES (1, 'biz', 'ent', 'USD', $1, $1, NOW() + INTERVAL '1 hour')`, token)

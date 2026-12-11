@@ -54,6 +54,10 @@ type Status struct {
 	// removed StoneSuite on the provider's side, or the grant expired. Connected
 	// stays true (the row is still here) but nothing syncs until a reconnect.
 	LostAt *time.Time `json:"lostAt,omitempty"`
+	// AppRefusedAt is when the provider first refused StoneSuite's own app (it was
+	// deleted, or its client secret rotated without the new one reaching our
+	// config). Reconnecting cannot fix that; it clears once a check works again.
+	AppRefusedAt *time.Time `json:"appRefusedAt,omitempty"`
 }
 
 // Service owns connection state for tenant databases.
@@ -84,9 +88,9 @@ func (s *Service) Status(ctx context.Context, pool *pgxpool.Pool) (Status, error
 		by     *string
 	)
 	err := pool.QueryRow(ctx, `
-		SELECT c.org_id, c.instance_url, c.scopes, c.connected_at, u.email, c.auto_sync, c.lost_at
+		SELECT c.org_id, c.instance_url, c.scopes, c.connected_at, u.email, c.auto_sync, c.lost_at, c.app_refused_at
 		FROM sf_connection c LEFT JOIN users u ON u.id = c.connected_by
-		WHERE c.id = 1`).Scan(&st.OrgID, &st.InstanceURL, &scopes, &connAt, &by, &st.AutoSync, &st.LostAt)
+		WHERE c.id = 1`).Scan(&st.OrgID, &st.InstanceURL, &scopes, &connAt, &by, &st.AutoSync, &st.LostAt, &st.AppRefusedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return st, nil
 	}
@@ -174,7 +178,7 @@ func (s *Service) Complete(ctx context.Context, pool *pgxpool.Pool, userID, code
 			access_token_enc = EXCLUDED.access_token_enc, refresh_token_enc = EXCLUDED.refresh_token_enc,
 			access_expires_at = EXCLUDED.access_expires_at, connected_by = EXCLUDED.connected_by,
 			connected_at = EXCLUDED.connected_at, updated_at = EXCLUDED.updated_at,
-			lost_at = NULL, checked_at = EXCLUDED.updated_at,
+			lost_at = NULL, app_refused_at = NULL, checked_at = EXCLUDED.updated_at,
 			-- Signing in again to the same org carries on where the last pull stopped.
 			import_since = CASE WHEN sf_connection.org_id = EXCLUDED.org_id THEN sf_connection.import_since ELSE EXCLUDED.connected_at END,
 			pull_cursor = CASE WHEN sf_connection.org_id = EXCLUDED.org_id THEN sf_connection.pull_cursor END`,

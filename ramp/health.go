@@ -16,7 +16,11 @@ import (
 // "Connected" (see connhealth).
 func (s *Service) accessToken(ctx context.Context, pool *pgxpool.Pool, force bool) (token string, err error) {
 	token, err = s.lockedAccessToken(ctx, pool, force)
-	if errors.Is(err, ErrReauthRequired) {
+	switch {
+	case errors.Is(err, connhealth.ErrAppRefused):
+		// StoneSuite's app was refused, not the tenant's grant: reconnecting won't help.
+		connhealth.MarkAppRefused(ctx, pool, connhealth.Ramp, err)
+	case errors.Is(err, ErrReauthRequired):
 		s.markLost(ctx, pool)
 	}
 	return token, err

@@ -15,6 +15,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"stonesuite-backend/connhealth"
 )
 
 // Environment names accepted by Config.Environment.
@@ -157,6 +159,11 @@ func (c *Client) token(ctx context.Context, form url.Values) (Tokens, error) {
 	var tr tokenResponse
 	if jerr := json.Unmarshal(body, &tr); jerr != nil && status == http.StatusOK {
 		return Tokens{}, fmt.Errorf("quickbooks: decode token response: %w", jerr)
+	}
+	// A refused app (invalid_client) is ours to fix; a refused grant means the user
+	// must reconnect.
+	if form.Get("grant_type") == "refresh_token" && connhealth.RefusesApp(status, body) {
+		return Tokens{}, fmt.Errorf("quickbooks: %w: %w (status %d)", connhealth.ErrAppRefused, ErrReauthRequired, status)
 	}
 	if status == http.StatusBadRequest && tr.Error == "invalid_grant" {
 		return Tokens{}, ErrReauthRequired

@@ -24,7 +24,7 @@ import (
 // treated as "not granted".
 func (h *ItemReceiptOps) Post(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authIRByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authIRByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -50,7 +50,7 @@ func (h *ItemReceiptOps) Post(w http.ResponseWriter, r *http.Request) {
 		irFail(w, err, "Failed to post item receipt.")
 		return
 	}
-	auditIR(r, pool, identityID, "post", uuid, nil, ir)
+	auditIR(r, pool, identityID, "post", uuid, before, ir)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "itemReceipt": ir})
 }
 
@@ -144,7 +144,7 @@ func (h *ItemReceiptOps) OnOrderSlabs(w http.ResponseWriter, r *http.Request) {
 // Void POST /api/tenant/item-receipts/{uuid}/void  body {"voidReason":"..."}
 func (h *ItemReceiptOps) Void(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authIRByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authIRByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -158,14 +158,14 @@ func (h *ItemReceiptOps) Void(w http.ResponseWriter, r *http.Request) {
 		irFail(w, err, "Failed to void item receipt.")
 		return
 	}
-	auditIR(r, pool, identityID, "void", uuid, nil, ir)
+	auditIR(r, pool, identityID, "void", uuid, before, ir)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "itemReceipt": ir})
 }
 
 // Transition POST /api/tenant/item-receipts/{uuid}/transition  body {"toStatusCode":"..."}
 func (h *ItemReceiptOps) Transition(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authIRByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authIRByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -181,7 +181,7 @@ func (h *ItemReceiptOps) Transition(w http.ResponseWriter, r *http.Request) {
 		irFail(w, err, "Failed to apply transition.")
 		return
 	}
-	auditIR(r, pool, identityID, "transition", uuid, nil, ir)
+	auditIR(r, pool, identityID, "transition", uuid, before, ir)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "itemReceipt": ir})
 }
 

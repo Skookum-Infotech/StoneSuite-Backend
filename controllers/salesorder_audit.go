@@ -17,14 +17,14 @@ func soSnapshot(o *salesorder.Order) map[string]any {
 	if o == nil {
 		return nil
 	}
-	return map[string]any{
+	return workflow.DocumentSnapshot(o, map[string]any{
 		"id":               o.ID,
 		"salesOrderNumber": o.Number,
 		"status":           o.Status,
 		"customerId":       o.Customer.ID,
 		"grandTotal":       o.GrandTotal,
 		"installDate":      o.InstallDate,
-	}
+	})
 }
 
 // auditSO records a Sales Order mutation in the unified audit_logs table.

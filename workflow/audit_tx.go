@@ -16,6 +16,9 @@ type AuditRequest struct {
 	IPAddress   string
 	SessionID   string
 	AppVersion  string
+	// Reader reads committed state outside the write transaction, for audit
+	// before values. Nil skips them.
+	Reader Querier
 }
 
 type auditRequestKey struct{}

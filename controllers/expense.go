@@ -312,7 +312,7 @@ func (h *ExpenseOps) Delete(w http.ResponseWriter, r *http.Request) {
 // Transition POST /api/tenant/expenses/{uuid}/transition  body {"toStatusCode":"..."}
 func (h *ExpenseOps) Transition(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authExpByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authExpByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -328,14 +328,14 @@ func (h *ExpenseOps) Transition(w http.ResponseWriter, r *http.Request) {
 		expFail(w, err, "Failed to apply transition.")
 		return
 	}
-	auditExp(r, pool, identityID, "transition", uuid, nil, exp)
+	auditExp(r, pool, identityID, "transition", uuid, before, exp)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "expense": exp})
 }
 
 // Approve POST /api/tenant/expenses/{uuid}/approve
 func (h *ExpenseOps) Approve(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authExpByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authExpByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -352,14 +352,14 @@ func (h *ExpenseOps) Approve(w http.ResponseWriter, r *http.Request) {
 		expFail(w, err, "Failed to approve expense claim.")
 		return
 	}
-	auditExp(r, pool, identityID, "approve", uuid, nil, exp)
+	auditExp(r, pool, identityID, "approve", uuid, before, exp)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "expense": exp})
 }
 
 // Reject POST /api/tenant/expenses/{uuid}/reject  body {"reason":"..."}
 func (h *ExpenseOps) Reject(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authExpByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authExpByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -378,6 +378,6 @@ func (h *ExpenseOps) Reject(w http.ResponseWriter, r *http.Request) {
 		expFail(w, err, "Failed to reject expense claim.")
 		return
 	}
-	auditExp(r, pool, identityID, "reject", uuid, nil, exp)
+	auditExp(r, pool, identityID, "reject", uuid, before, exp)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "expense": exp})
 }

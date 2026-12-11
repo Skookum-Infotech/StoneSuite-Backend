@@ -241,7 +241,7 @@ func (h *VendorOps) Delete(w http.ResponseWriter, r *http.Request) {
 // Transition POST /api/tenant/vendors/{uuid}/transition  body {"toStatusCode":"..."}
 func (h *VendorOps) Transition(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authVendorByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authVendorByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -257,6 +257,6 @@ func (h *VendorOps) Transition(w http.ResponseWriter, r *http.Request) {
 		vendorFail(w, err, "Failed to apply transition.")
 		return
 	}
-	auditVendor(r, pool, identityID, "transition", uuid, nil, v)
+	auditVendor(r, pool, identityID, "transition", uuid, before, v)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "vendor": v})
 }

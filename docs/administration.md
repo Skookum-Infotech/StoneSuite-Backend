@@ -110,12 +110,20 @@ URL back into StoneSuite to finish the connection.
 
 ## Audit log
 
-Configure → Audit Log lists security and record-change events across your
-workspace, with filters so you can narrow down what you're looking for —
-useful for reviewing who did what and when. This is the same audit trail
-referenced elsewhere, such as the history behind an accounting period close;
-it gives administrators one place to look up who made a change, what
-changed, and when it happened, across every module.
+Configure → Audit Log shows who did what across your workspace, newest first.
+Each line has the time, the record's ID, the module, the activity (Created,
+Updated or Deleted) and the email of the person who did it. A status change
+shows as Updated.
+
+- Select the arrow on a line to see each field that changed, with its old and
+  new value. Everything saved at once appears together on one line.
+- Select a record ID to open that record's Audit tab.
+- Use the search box to find a record ID or an email, the filters to narrow by
+  module, activity, person and date, Refresh to load the latest entries, and
+  Download to save the entries matching your filters (up to 1,000) as a spreadsheet file.
+
+Entries recorded before this view was introduced may be missing the person or
+the old values.
 
 ## Anomalies
 

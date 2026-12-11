@@ -18,14 +18,14 @@ func irSnapshot(r *itemreceipt.ItemReceipt) map[string]any {
 	if r == nil {
 		return nil
 	}
-	return map[string]any{
+	return workflow.DocumentSnapshot(r, map[string]any{
 		"id":                r.ID,
 		"itemReceiptNumber": r.Number,
 		"status":            r.Status,
 		"purchaseOrderId":   r.PurchaseOrder.ID,
 		"vendorId":          r.Vendor.ID,
 		"warehouseId":       r.WarehouseID,
-	}
+	})
 }
 
 // auditIR records an Item Receipt mutation in the unified audit_logs table.

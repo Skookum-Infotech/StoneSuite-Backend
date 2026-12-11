@@ -240,7 +240,7 @@ func (h *PurchaseOrderOps) Delete(w http.ResponseWriter, r *http.Request) {
 // Approve POST /api/tenant/purchase-orders/{uuid}/approve
 func (h *PurchaseOrderOps) Approve(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authPOByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authPOByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -257,7 +257,7 @@ func (h *PurchaseOrderOps) Approve(w http.ResponseWriter, r *http.Request) {
 		poFail(w, err, "Failed to approve purchase order.")
 		return
 	}
-	auditPO(r, pool, identityID, "approve", uuid, nil, po)
+	auditPO(r, pool, identityID, "approve", uuid, before, po)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "purchaseOrder": po})
 }
 
@@ -267,7 +267,7 @@ func (h *PurchaseOrderOps) Approve(w http.ResponseWriter, r *http.Request) {
 // must be a configured approver of the current status, or a super admin.
 func (h *PurchaseOrderOps) Reject(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authPOByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authPOByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -292,6 +292,6 @@ func (h *PurchaseOrderOps) Reject(w http.ResponseWriter, r *http.Request) {
 		poFail(w, err, "Failed to reject purchase order.")
 		return
 	}
-	auditPO(r, pool, identityID, "reject", uuid, nil, rec)
+	auditPO(r, pool, identityID, "reject", uuid, before, rec)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "purchaseOrder": rec})
 }

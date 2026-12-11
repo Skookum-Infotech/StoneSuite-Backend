@@ -135,6 +135,9 @@ func LogAuditFull(
 	extraMeta map[string]any,
 	ipAddress, sessionID, appVersion string,
 ) error {
+	if unchangedSave(action, resource, oldVal, newVal, extraMeta) {
+		return nil
+	}
 	var oldRaw, newRaw any
 	if oldVal != nil {
 		b, _ := json.Marshal(oldVal)

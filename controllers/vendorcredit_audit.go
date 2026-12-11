@@ -18,7 +18,7 @@ func vcSnapshot(c *vendorcredit.VendorCredit) map[string]any {
 	if c == nil {
 		return nil
 	}
-	return map[string]any{
+	return workflow.DocumentSnapshot(c, map[string]any{
 		"id":                 c.ID,
 		"vendorCreditNumber": c.Number,
 		"status":             c.StatusName,
@@ -26,7 +26,7 @@ func vcSnapshot(c *vendorcredit.VendorCredit) map[string]any {
 		"grandTotal":         c.GrandTotal,
 		"appliedTotal":       c.AppliedTotal,
 		"unappliedAmount":    c.UnappliedAmount,
-	}
+	})
 }
 
 // auditVC records a Vendor Credit mutation in the unified audit_logs table.

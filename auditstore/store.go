@@ -42,12 +42,19 @@ type Entry struct {
 	ResourceID  string          `json:"resource_id"`
 	Details     json.RawMessage `json:"details"`
 	CreatedAt   time.Time       `json:"created_at"`
+	// ActorEmail and RecordNumber are "" when unknown.
+	ActorEmail   string `json:"actor_email"`
+	RecordNumber string `json:"record_number"`
+	// RecordDeleted is true when the record has since been deleted.
+	RecordDeleted bool `json:"record_deleted"`
 }
 
 // Filter is the parameterized query surface for the audit browser.
 type Filter struct {
 	Resource string     // optional exact match
-	Action   string     // optional exact match
+	Actions  []string   // optional; any of these
+	Search   string     // optional; part of anything the log shows (see searchSQL)
+	TimeZone string     // IANA zone for dates typed into Search; "" means UTC
 	Actor    string     // optional actor_user_id exact match
 	From     *time.Time // optional created_at >=
 	To       *time.Time // optional created_at <=
@@ -66,8 +73,8 @@ type Filter struct {
 // could never show what an update changed — the client diffs details.old
 // against details.new. Rows with no old_value (creates, legacy rows) come back
 // unchanged.
-const detailsWithOldSQL = `CASE WHEN old_value IS NULL THEN details
-			ELSE COALESCE(details, '{}'::jsonb) || jsonb_build_object('old', old_value) END AS details`
+const detailsWithOldSQL = `CASE WHEN a.old_value IS NULL THEN a.details
+			ELSE COALESCE(a.details, '{}'::jsonb) || jsonb_build_object('old', a.old_value) END`
 
 // List returns a page of audit entries newest-first and an opaque cursor for the
 // next page ("" when the page is the last one).
@@ -80,33 +87,10 @@ func List(ctx context.Context, pool *pgxpool.Pool, f Filter) ([]Entry, string, e
 		limit = MaxLimit
 	}
 
-	var conds []string
-	var args []any
+	conds, args := conditions(f)
 	param := func(v any) string {
 		args = append(args, v)
 		return "$" + strconv.Itoa(len(args))
-	}
-
-	if f.Resource != "" {
-		conds = append(conds, "resource = "+param(f.Resource))
-	}
-	if f.Action != "" {
-		conds = append(conds, "action = "+param(f.Action))
-	}
-	if f.Actor != "" {
-		conds = append(conds, "actor_user_id = "+param(f.Actor))
-	}
-	if f.From != nil {
-		conds = append(conds, "created_at >= "+param(*f.From))
-	}
-	if f.To != nil {
-		conds = append(conds, "created_at <= "+param(*f.To))
-	}
-
-	// Scope narrows the actor set. ScopeAll adds nothing.
-	switch f.Scope {
-	case ScopeOwn:
-		conds = append(conds, "actor_user_id = "+param(f.CallerUserID))
 	}
 
 	// Keyset: created_at DESC, id DESC. "after" the cursor means strictly less.
@@ -116,17 +100,15 @@ func List(ctx context.Context, pool *pgxpool.Pool, f Filter) ([]Entry, string, e
 			return nil, "", err
 		}
 		tsP, idP := param(ts), param(id)
-		conds = append(conds, "(created_at < "+tsP+" OR (created_at = "+tsP+" AND id < "+idP+"))")
+		conds = append(conds, "(a.created_at < "+tsP+" OR (a.created_at = "+tsP+" AND a.id < "+idP+"))")
 	}
 
-	where := ""
-	if len(conds) > 0 {
-		where = "WHERE " + strings.Join(conds, " AND ")
-	}
+	where := whereSQL(conds)
 	// Fetch limit+1 to detect whether another page follows.
-	sql := `SELECT id, actor_user_id, action, resource, resource_id, ` + detailsWithOldSQL + `, created_at
-		FROM audit_logs ` + where + `
-		ORDER BY created_at DESC, id DESC
+	sql := `SELECT a.id, a.actor_user_id, a.action, a.resource, a.resource_id,
+		CASE WHEN a.action = 'delete' THEN NULL ELSE ` + detailsWithOldSQL + ` END,
+		a.created_at, ` + actorEmailSQL + `, ` + recordNumberSQL() + `, ` + recordDeletedSQL + fromSQL + where + `
+		ORDER BY a.created_at DESC, a.id DESC
 		LIMIT ` + param(limit+1)
 
 	rows, err := pool.Query(ctx, sql, args...)
@@ -138,7 +120,7 @@ func List(ctx context.Context, pool *pgxpool.Pool, f Filter) ([]Entry, string, e
 	entries := make([]Entry, 0, limit)
 	for rows.Next() {
 		var e Entry
-		if err := rows.Scan(&e.ID, &e.ActorUserID, &e.Action, &e.Resource, &e.ResourceID, &e.Details, &e.CreatedAt); err != nil {
+		if err := rows.Scan(&e.ID, &e.ActorUserID, &e.Action, &e.Resource, &e.ResourceID, &e.Details, &e.CreatedAt, &e.ActorEmail, &e.RecordNumber, &e.RecordDeleted); err != nil {
 			return nil, "", fmt.Errorf("scan audit log: %w", err)
 		}
 		entries = append(entries, e)
@@ -154,6 +136,66 @@ func List(ctx context.Context, pool *pgxpool.Pool, f Filter) ([]Entry, string, e
 		next = encodeCursor(last.CreatedAt, last.ID)
 	}
 	return entries, next, nil
+}
+
+// Count is the number of entries matching f across all pages.
+func Count(ctx context.Context, pool *pgxpool.Pool, f Filter) (int, error) {
+	conds, args := conditions(f)
+	var total int
+	if err := pool.QueryRow(ctx, "SELECT count(*)"+fromSQL+whereSQL(conds), args...).Scan(&total); err != nil {
+		return 0, fmt.Errorf("count audit logs: %w", err)
+	}
+	return total, nil
+}
+
+// conditions builds the parameterized filter and scope clauses, without the
+// pagination cursor.
+func conditions(f Filter) ([]string, []any) {
+	var conds []string
+	var args []any
+	param := func(v any) string {
+		args = append(args, v)
+		return "$" + strconv.Itoa(len(args))
+	}
+
+	if f.Resource != "" {
+		conds = append(conds, "a.resource = "+param(f.Resource))
+	}
+	if len(f.Actions) > 0 {
+		conds = append(conds, "a.action = ANY("+param(f.Actions)+")")
+	}
+	if f.Actor != "" {
+		p := param(f.Actor)
+		conds = append(conds, "(a.actor_user_id = "+p+" OR e.employee_user_id = "+p+")")
+	}
+	if f.From != nil {
+		conds = append(conds, "a.created_at >= "+param(*f.From))
+	}
+	if f.To != nil {
+		conds = append(conds, "a.created_at <= "+param(*f.To))
+	}
+
+	// Scope narrows the actor set. ScopeAll adds nothing.
+	switch f.Scope {
+	case ScopeOwn:
+		conds = append(conds, "a.actor_user_id = "+param(f.CallerUserID))
+	}
+
+	if f.Search != "" {
+		tz := f.TimeZone
+		if tz == "" {
+			tz = "UTC"
+		}
+		conds = append(conds, searchSQL(param("%"+escapeLike(f.Search)+"%"), param(tz)))
+	}
+	return conds, args
+}
+
+func whereSQL(conds []string) string {
+	if len(conds) == 0 {
+		return ""
+	}
+	return "WHERE " + strings.Join(conds, " AND ")
 }
 
 // encodeCursor builds an opaque base64 cursor from the last row's sort key.

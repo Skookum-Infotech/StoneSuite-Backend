@@ -31,7 +31,7 @@ func AuditSnapshot(cm *CreditMemo) map[string]any {
 	if cm == nil {
 		return nil
 	}
-	return map[string]any{
+	return workflow.DocumentSnapshot(cm, map[string]any{
 		"id":               cm.ID,
 		"number":           cm.Number,
 		"statusCode":       cm.StatusCode,
@@ -43,7 +43,7 @@ func AuditSnapshot(cm *CreditMemo) map[string]any {
 		"lineCount":        len(cm.Lines),
 		"applicationCount": len(cm.Applications),
 		"customFields":     cm.CustomFields,
-	}
+	})
 }
 
 // employeeExtra is the audit extra metadata naming the acting employee.
@@ -57,6 +57,9 @@ func employeeExtra(actorEmployeeID int) map[string]any {
 // delete. It is a no-op unless ctx carries a workflow.AuditRequest, and its
 // error must make the caller roll back.
 func auditTx(ctx context.Context, tx pgx.Tx, action, uuid string, before *CreditMemo, extra map[string]any) error {
+	if before == nil && action != auditCreate {
+		before, _ = workflow.ReadBeforeAudit(ctx, uuid, getQ)
+	}
 	var after *CreditMemo
 	if action != auditDelete {
 		var err error

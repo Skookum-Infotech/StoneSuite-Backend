@@ -18,13 +18,13 @@ func poSnapshot(p *purchaseorder.PurchaseOrder) map[string]any {
 	if p == nil {
 		return nil
 	}
-	return map[string]any{
+	return workflow.DocumentSnapshot(p, map[string]any{
 		"id":                  p.ID,
 		"purchaseOrderNumber": p.Number,
 		"status":              p.Status,
 		"vendorId":            p.Vendor.ID,
 		"grandTotal":          p.GrandTotal,
-	}
+	})
 }
 
 // auditPO records a Purchase Order mutation in the unified audit_logs table.

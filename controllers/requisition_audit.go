@@ -27,7 +27,7 @@ func reqnSnapshot(r *requisition.Requisition) map[string]any {
 	if r.Vendor != nil {
 		snap["vendorId"] = r.Vendor.ID
 	}
-	return snap
+	return workflow.DocumentSnapshot(r, snap)
 }
 
 // auditReqn records a Requisition mutation in the unified audit_logs table.

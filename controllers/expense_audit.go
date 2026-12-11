@@ -18,13 +18,13 @@ func expSnapshot(e *expense.Expense) map[string]any {
 	if e == nil {
 		return nil
 	}
-	return map[string]any{
+	return workflow.DocumentSnapshot(e, map[string]any{
 		"id":            e.ID,
 		"expenseNumber": e.Number,
 		"status":        e.Status,
 		"total":         e.Total,
 		"claimantId":    e.ClaimantEmployeeID,
-	}
+	})
 }
 
 // auditExp records an Expense mutation in the unified audit_logs table.

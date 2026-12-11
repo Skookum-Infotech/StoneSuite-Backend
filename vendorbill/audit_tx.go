@@ -32,14 +32,14 @@ func AuditSnapshot(b *VendorBill) map[string]any {
 	if b == nil {
 		return nil
 	}
-	return map[string]any{
+	return workflow.DocumentSnapshot(b, map[string]any{
 		"id":               b.ID,
 		"vendorBillNumber": b.Number,
 		"status":           b.StatusName,
 		"vendorId":         b.Vendor.ID,
 		"grandTotal":       b.GrandTotal,
 		"balanceDue":       b.BalanceDue,
-	}
+	})
 }
 
 // duplicateExtra is the audit extra metadata for a create/update that
@@ -57,6 +57,9 @@ func duplicateExtra(dupUUID string) map[string]any {
 // delete. It is a no-op unless ctx carries a workflow.AuditRequest, and its
 // error must make the caller roll back.
 func auditTx(ctx context.Context, tx pgx.Tx, action, uuid string, before *VendorBill, extra map[string]any) error {
+	if before == nil && action != auditCreate && action != auditConvert {
+		before, _ = workflow.ReadBeforeAudit(ctx, uuid, getQ)
+	}
 	var after *VendorBill
 	if action != auditDelete {
 		var err error

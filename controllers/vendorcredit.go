@@ -205,6 +205,7 @@ func (h *VendorCreditOps) Approve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	empID := resolveEmployeeID(r, identityID)
+	before, _ := vendorcredit.Get(r.Context(), pool, uuid)
 	vc, err := vendorcredit.Approve(r.Context(), pool, uuid, empID, isSuperAdmin)
 	if err != nil {
 		if errors.Is(err, vendorcredit.ErrNotApprover) {
@@ -213,7 +214,7 @@ func (h *VendorCreditOps) Approve(w http.ResponseWriter, r *http.Request) {
 		vendorCreditFail(w, err, "Failed to approve vendor credit.")
 		return
 	}
-	auditVC(r, pool, identityID, "approve", uuid, nil, vc)
+	auditVC(r, pool, identityID, "approve", uuid, before, vc)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "vendorCredit": vc})
 }
 
@@ -326,6 +327,7 @@ func (h *VendorCreditOps) Reject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	empID := resolveEmployeeID(r, identityID)
+	before, _ := vendorcredit.Get(r.Context(), pool, uuid)
 	rec, err := vendorcredit.Reject(r.Context(), pool, uuid, empID, isSuperAdmin, req.Reason)
 	if err != nil {
 		if errors.Is(err, vendorcredit.ErrNotApprover) {
@@ -334,6 +336,6 @@ func (h *VendorCreditOps) Reject(w http.ResponseWriter, r *http.Request) {
 		vendorCreditFail(w, err, "Failed to reject vendor credit.")
 		return
 	}
-	auditVC(r, pool, identityID, "reject", uuid, nil, rec)
+	auditVC(r, pool, identityID, "reject", uuid, before, rec)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "vendorCredit": rec})
 }

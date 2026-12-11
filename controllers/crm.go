@@ -597,12 +597,13 @@ func (h *CRMOps) TransitionRecord(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "toStateId is required.")
 		return
 	}
+	before, _ := st.GetRecord(r.Context(), pool, id)
 	updated, err := st.TransitionRecord(r.Context(), pool, id, req.ToStateID, identityID)
 	if err != nil {
 		crmFail(w, err, "Failed to apply transition.")
 		return
 	}
-	auditCRM(r, pool, identityID, "transition", key, id, nil, updated)
+	auditCRM(r, pool, identityID, "transition", key, id, before, updated)
 	h.notifyCustomerChanged(pool, key)
 	h.notifyRecordChanged(pool, key)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "record": updated})
@@ -786,6 +787,7 @@ func (h *CRMOps) ApproveRecord(w http.ResponseWriter, r *http.Request) {
 		crmFail(w, err, "Failed to approve record.")
 		return
 	}
+	before, _ := st.GetRecord(r.Context(), pool, id)
 	rec, err := st.Approve(r.Context(), pool, id, identityID, isSuperAdmin)
 	if errors.Is(err, crmstore.ErrNotSupported) {
 		fail(w, http.StatusBadRequest, "Approval is not available for this workspace's design.")
@@ -803,7 +805,7 @@ func (h *CRMOps) ApproveRecord(w http.ResponseWriter, r *http.Request) {
 	// longer auto-grants it or emails an invite. Approving is a CRM decision;
 	// deciding who gets an external login is a separate one, made per
 	// customer rather than for every approved record.
-	auditCRM(r, pool, identityID, "approve", key, id, nil, rec)
+	auditCRM(r, pool, identityID, "approve", key, id, before, rec)
 	h.notifyCustomerChanged(pool, key)
 	h.notifyRecordChanged(pool, key)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "record": rec})
@@ -831,6 +833,7 @@ func (h *CRMOps) RejectRecord(w http.ResponseWriter, r *http.Request) {
 		crmFail(w, err, "Failed to reject record.")
 		return
 	}
+	before, _ := st.GetRecord(r.Context(), pool, id)
 	rec, err := st.Reject(r.Context(), pool, id, identityID, req.Reason, isSuperAdmin)
 	if errors.Is(err, crmstore.ErrNotSupported) {
 		fail(w, http.StatusBadRequest, "Rejection is not available for this workspace's design.")
@@ -843,7 +846,7 @@ func (h *CRMOps) RejectRecord(w http.ResponseWriter, r *http.Request) {
 		crmFail(w, err, "Failed to reject record.")
 		return
 	}
-	auditCRM(r, pool, identityID, "reject", key, id, nil, rec)
+	auditCRM(r, pool, identityID, "reject", key, id, before, rec)
 	h.notifyRecordChanged(pool, key)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "record": rec})
 }

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -106,6 +107,19 @@ func (h *WorkflowOps) SetApprovalChain(w http.ResponseWriter, r *http.Request) {
 		}
 		fail(w, http.StatusInternalServerError, "Failed to save approval chain.")
 		return
+	}
+	// Shrinking the approver set can retroactively satisfy the quorum of
+	// records already waiting at this gate (an approver removed after signing
+	// off). Nothing else re-compares the two, so those records would sit
+	// pending forever with no approver left to ask -- settle them now. The
+	// approver change itself has already committed and is what the caller
+	// asked for, so a settle failure is logged, not returned.
+	if settled, err := approvalchain.SettleSatisfiedGates(r.Context(), pool, cfg, req.StatusCode); err != nil {
+		slog.ErrorContext(r.Context(), "approvalchain: settling records whose quorum the approver change satisfied failed",
+			"recordType", cfg.RecordTypeCode, "statusCode", req.StatusCode, "settled", settled, "error", err)
+	} else if settled > 0 {
+		slog.InfoContext(r.Context(), "approvalchain: approver change satisfied the quorum of records already at this gate",
+			"recordType", cfg.RecordTypeCode, "statusCode", req.StatusCode, "settled", settled)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "statusCode": req.StatusCode, "approverEmployeeIds": ids})
 }

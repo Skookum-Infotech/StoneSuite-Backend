@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"stonesuite-backend/authz"
+	"stonesuite-backend/connhealth"
 	"stonesuite-backend/hubspot"
 	"stonesuite-backend/middleware"
 	"stonesuite-backend/tenancy"
@@ -97,6 +98,8 @@ func hubspotFail(w http.ResponseWriter, r *http.Request, err error, serverMsg st
 		fail(w, http.StatusBadRequest, "This HubSpot authorization has expired or was already used. Start the connection again.")
 	case errors.Is(err, hubspot.ErrNotConnected):
 		fail(w, http.StatusNotFound, "HubSpot is not connected.")
+	case errors.Is(err, connhealth.ErrAppRefused):
+		fail(w, http.StatusServiceUnavailable, "HubSpot is not accepting StoneSuite right now. Our team has been alerted and syncing resumes once it is fixed; there is nothing to reconnect.")
 	case errors.Is(err, hubspot.ErrReauthRequired):
 		fail(w, http.StatusConflict, "The HubSpot connection has expired. Disconnect and connect again.")
 	case errors.Is(err, hubspot.ErrSyncInProgress):

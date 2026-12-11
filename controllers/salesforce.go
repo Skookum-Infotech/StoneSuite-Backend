@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"stonesuite-backend/authz"
+	"stonesuite-backend/connhealth"
 	"stonesuite-backend/middleware"
 	"stonesuite-backend/salesforce"
 )
@@ -54,6 +55,8 @@ func salesforceFail(w http.ResponseWriter, r *http.Request, err error, serverMsg
 		fail(w, http.StatusBadRequest, "This Salesforce authorization has expired or was already used. Start the connection again.")
 	case errors.Is(err, salesforce.ErrNotConnected):
 		fail(w, http.StatusNotFound, "Salesforce is not connected.")
+	case errors.Is(err, connhealth.ErrAppRefused):
+		fail(w, http.StatusServiceUnavailable, "Salesforce is not accepting StoneSuite right now. Our team has been alerted and syncing resumes once it is fixed; there is nothing to reconnect.")
 	case errors.Is(err, salesforce.ErrReauthRequired):
 		fail(w, http.StatusConflict, "The Salesforce connection has expired. Disconnect and connect again.")
 	case errors.Is(err, salesforce.ErrSyncInProgress):

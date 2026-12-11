@@ -59,6 +59,10 @@ type Status struct {
 	// removed StoneSuite on the provider's side, or the grant expired. Connected
 	// stays true (the row is still here) but nothing syncs until a reconnect.
 	LostAt *time.Time `json:"lostAt,omitempty"`
+	// AppRefusedAt is when the provider first refused StoneSuite's own app (it was
+	// deleted, or its client secret rotated without the new one reaching our
+	// config). Reconnecting cannot fix that; it clears once a check works again.
+	AppRefusedAt *time.Time `json:"appRefusedAt,omitempty"`
 }
 
 // missingScopes lists the hubScopes not in granted. An empty grant list (HubSpot
@@ -113,9 +117,9 @@ func (s *Service) Status(ctx context.Context, pool *pgxpool.Pool) (Status, error
 		by     *string
 	)
 	err := pool.QueryRow(ctx, `
-		SELECT c.hub_id, c.hub_domain, c.scopes, c.connected_at, u.email, c.auto_sync, c.lost_at
+		SELECT c.hub_id, c.hub_domain, c.scopes, c.connected_at, u.email, c.auto_sync, c.lost_at, c.app_refused_at
 		FROM hs_connection c LEFT JOIN users u ON u.id = c.connected_by
-		WHERE c.id = 1`).Scan(&st.HubID, &st.HubDomain, &scopes, &connAt, &by, &st.AutoSync, &st.LostAt)
+		WHERE c.id = 1`).Scan(&st.HubID, &st.HubDomain, &scopes, &connAt, &by, &st.AutoSync, &st.LostAt, &st.AppRefusedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return st, nil
 	}
@@ -198,7 +202,7 @@ func (s *Service) Complete(ctx context.Context, pool *pgxpool.Pool, userID, code
 			scopes = EXCLUDED.scopes, access_token_enc = EXCLUDED.access_token_enc,
 			refresh_token_enc = EXCLUDED.refresh_token_enc, access_expires_at = EXCLUDED.access_expires_at,
 			connected_by = EXCLUDED.connected_by, connected_at = EXCLUDED.connected_at,
-			updated_at = EXCLUDED.updated_at, lost_at = NULL, checked_at = EXCLUDED.updated_at`,
+			updated_at = EXCLUDED.updated_at, lost_at = NULL, app_refused_at = NULL, checked_at = EXCLUDED.updated_at`,
 		tok.HubID, tok.HubDomain, strings.Join(tok.Scopes, " "), accessEnc, refreshEnc,
 		tok.AccessExpiresAt, userID, s.now()); err != nil {
 		return Status{}, fmt.Errorf("hubspot: save connection: %w", err)
@@ -235,25 +239,18 @@ func (s *Service) Disconnect(ctx context.Context, pool *pgxpool.Pool) (revoked b
 	return revoked, nil
 }
 
-// Check makes a live read through the normal token path, proving the stored
-// connection still works end to end.
+// Check proves the stored connection still works end to end: it gets a fresh access
+// token, then makes a live read. The cached token is not trusted, because HubSpot
+// keeps honouring it for up to 30 minutes after the app is uninstalled; only the
+// refresh is refused at once, so refreshing is what notices an uninstall.
 func (s *Service) Check(ctx context.Context, pool *pgxpool.Pool) error {
-	token, _, err := s.accessToken(ctx, pool, false)
+	token, _, err := s.accessToken(ctx, pool, true)
 	if err != nil {
 		return err
 	}
 	body, status, err := s.client.Get(ctx, token, checkPath)
 	if err != nil {
 		return err
-	}
-	if status == http.StatusUnauthorized {
-		// The token may have been revoked or rotated since we cached it; one forced refresh.
-		if token, _, err = s.accessToken(ctx, pool, true); err != nil {
-			return err
-		}
-		if body, status, err = s.client.Get(ctx, token, checkPath); err != nil {
-			return err
-		}
 	}
 	if status != http.StatusOK {
 		return &APIError{Status: status, Body: truncate(string(body))}

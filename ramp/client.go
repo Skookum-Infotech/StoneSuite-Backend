@@ -18,6 +18,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"stonesuite-backend/connhealth"
 )
 
 // Environments a Ramp app belongs to. A sandbox app's keys work only in the sandbox.
@@ -162,6 +164,10 @@ func (c *Client) Exchange(ctx context.Context, code string) (Tokens, error) {
 func (c *Client) Refresh(ctx context.Context, refreshToken string) (Tokens, error) {
 	tok, err := c.token(ctx, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refreshToken}})
 	var apiErr *APIError
+	// A refused app (invalid_client) is ours to fix, not the tenant's.
+	if errors.As(err, &apiErr) && connhealth.RefusesApp(apiErr.Status, []byte(apiErr.Body)) {
+		return Tokens{}, fmt.Errorf("ramp: %w: %w (status %d)", connhealth.ErrAppRefused, ErrReauthRequired, apiErr.Status)
+	}
 	// DEVELOPER_7012 with "grant or refresh token is invalid": expired or revoked.
 	if errors.As(err, &apiErr) && apiErr.Status == http.StatusBadRequest && strings.Contains(apiErr.Body, "refresh token") {
 		return Tokens{}, ErrReauthRequired

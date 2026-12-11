@@ -26,3 +26,15 @@ func (a *api) vendorStateProblem(ctx context.Context, vendorUUID, rampVendorID s
 	}
 	return noVendorStateProblem, nil
 }
+
+// draftProblem is the problem a StoneSuite draft still waiting in Ramp should show:
+// noVendorStateProblem while its vendor has no US state, else "". ok is false when
+// that could not be checked, so a failed lookup neither flags nor clears the bill.
+func (a *api) draftProblem(ctx context.Context, vendorUUID string) (problem string, ok bool) {
+	rampVendorID, err := vendorLink(ctx, a.pool, "local_id", "ramp_id", vendorUUID)
+	if err != nil {
+		return "", false
+	}
+	problem, err = a.vendorStateProblem(ctx, vendorUUID, rampVendorID)
+	return problem, err == nil
+}

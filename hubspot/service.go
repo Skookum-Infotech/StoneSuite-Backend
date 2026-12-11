@@ -235,25 +235,18 @@ func (s *Service) Disconnect(ctx context.Context, pool *pgxpool.Pool) (revoked b
 	return revoked, nil
 }
 
-// Check makes a live read through the normal token path, proving the stored
-// connection still works end to end.
+// Check proves the stored connection still works end to end: it gets a fresh access
+// token, then makes a live read. The cached token is not trusted, because HubSpot
+// keeps honouring it for up to 30 minutes after the app is uninstalled; only the
+// refresh is refused at once, so refreshing is what notices an uninstall.
 func (s *Service) Check(ctx context.Context, pool *pgxpool.Pool) error {
-	token, _, err := s.accessToken(ctx, pool, false)
+	token, _, err := s.accessToken(ctx, pool, true)
 	if err != nil {
 		return err
 	}
 	body, status, err := s.client.Get(ctx, token, checkPath)
 	if err != nil {
 		return err
-	}
-	if status == http.StatusUnauthorized {
-		// The token may have been revoked or rotated since we cached it; one forced refresh.
-		if token, _, err = s.accessToken(ctx, pool, true); err != nil {
-			return err
-		}
-		if body, status, err = s.client.Get(ctx, token, checkPath); err != nil {
-			return err
-		}
 	}
 	if status != http.StatusOK {
 		return &APIError{Status: status, Body: truncate(string(body))}

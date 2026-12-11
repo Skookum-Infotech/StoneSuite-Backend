@@ -468,6 +468,29 @@ func TestABillWhoseVendorHasNoStateIsFlaggedUntilItHasOne(t *testing.T) {
 	assert.Equal(t, RecordSynced, e.state(uuid).State)
 }
 
+func TestADraftWhoseVendorHasNoStateStaysFlaggedWhileItWaitsInRamp(t *testing.T) {
+	e := newEnv(t)
+	uuid := e.approvedBill("ap@ramptest.test")
+	e.sync()
+	e.assertProblem(uuid, "US state")
+
+	// Later syncs leave the draft as it is in Ramp, and must not wipe the flag.
+	e.sync()
+	e.sync()
+	e.assertProblem(uuid, "US state")
+
+	// A draft sent before the check existed has no flag yet: the next sync adds it.
+	require.NoError(t, setProblem(e.ctx, e.pool, uuid, ""))
+	e.sync()
+	e.assertProblem(uuid, "US state")
+
+	// Once the vendor has a state, the flag goes while the bill is still a draft.
+	e.setState(e.bill(uuid).Vendor.ID, "TX")
+	e.sync()
+	assert.NotEqual(t, RecordFailed, e.state(uuid).State)
+	assert.Empty(t, e.state(uuid).Message)
+}
+
 func (e *env) setState(vendorUUID, code string) {
 	e.t.Helper()
 	id, err := stateID(e.ctx, e.pool, code)

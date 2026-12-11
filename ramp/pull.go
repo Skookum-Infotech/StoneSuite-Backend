@@ -186,10 +186,15 @@ func (a *api) checkDraft(ctx context.Context, link billLink) error {
 		return fmt.Errorf("ramp: load vendor bill: %w", err)
 	}
 	if !settledStatus[bill.StatusCode] {
-		if link.Problem == "" {
+		// Still open: the only thing to show is a vendor state Ramp still needs. Saved
+		// like a followed bill, so a draft that is fine again stops reading "failed"
+		// from the older log line that flagged it.
+		problem, ok := a.draftProblem(ctx, bill.Vendor.ID)
+		if !ok {
 			return nil
 		}
-		return setProblem(ctx, a.pool, link.LocalID, "")
+		link.Problem = problem
+		return saveBillLink(ctx, a.pool, link)
 	}
 	a.warn(ctx, &link, bill.Number+" is "+strings.ToLower(bill.StatusName)+
 		" in StoneSuite but its draft is still in Ramp. Delete the draft there so it is not paid.")

@@ -61,6 +61,7 @@ const fromSQL = ` FROM audit_logs a
 // recordTypeSQL is the record type as the UI labels it.
 const recordTypeSQL = `CASE a.resource
 	WHEN 'cash_transfer' THEN 'Journal Entry'
+	WHEN 'document_send' THEN 'Document Sent'
 	WHEN 'record_attachment' THEN 'Attachment'
 	WHEN 'record_email_attachment' THEN 'Email Attachment'
 	ELSE translate(a.resource, '_.', '  ') END`

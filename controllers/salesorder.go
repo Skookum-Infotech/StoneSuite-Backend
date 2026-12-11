@@ -275,7 +275,7 @@ func soVisibleToCustomer(statusCode string) bool {
 // Transition POST /api/tenant/sales-orders/{uuid}/transition  body {"toStatusCode":"..."}
 func (h *SalesOrderOps) Transition(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authSOByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authSOByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -291,7 +291,7 @@ func (h *SalesOrderOps) Transition(w http.ResponseWriter, r *http.Request) {
 		soFail(w, err, "Failed to apply transition.")
 		return
 	}
-	auditSO(r, pool, identityID, "transition", uuid, nil, order)
+	auditSO(r, pool, identityID, "transition", uuid, before, order)
 	notifyCustomerStatus(r.Context(), h.cp, identityID, order.Customer.ID, custResSalesOrder, order.StatusCode, soDisplayName, order.Number, order.GrandTotal, uuid)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "salesOrder": order})
 }
@@ -303,7 +303,7 @@ func (h *SalesOrderOps) Transition(w http.ResponseWriter, r *http.Request) {
 // (a non-approver gets 403; a status with no approvers gets 409).
 func (h *SalesOrderOps) Approve(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authSOByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authSOByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -320,7 +320,7 @@ func (h *SalesOrderOps) Approve(w http.ResponseWriter, r *http.Request) {
 		soFail(w, err, "Failed to approve sales order.")
 		return
 	}
-	auditSO(r, pool, identityID, "approve", uuid, nil, order)
+	auditSO(r, pool, identityID, "approve", uuid, before, order)
 	if approvalFinalized(order.StatusCode) {
 		notifyCustomerApproved(r.Context(), h.cp, identityID, order.Customer.ID, "sales_order", "Sales Order", order.Number, order.GrandTotal, uuid)
 	}
@@ -363,7 +363,7 @@ func (h *SalesOrderOps) Inventory(w http.ResponseWriter, r *http.Request) {
 // must be a configured approver of the current status, or a super admin.
 func (h *SalesOrderOps) Reject(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authSOByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authSOByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -388,6 +388,6 @@ func (h *SalesOrderOps) Reject(w http.ResponseWriter, r *http.Request) {
 		soFail(w, err, "Failed to reject sales order.")
 		return
 	}
-	auditSO(r, pool, identityID, "reject", uuid, nil, rec)
+	auditSO(r, pool, identityID, "reject", uuid, before, rec)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "salesOrder": rec})
 }

@@ -221,6 +221,7 @@ func (h *EmployeeOps) Approve(w http.ResponseWriter, r *http.Request) {
 		employeeFail(w, err, "Failed to approve employee.")
 		return
 	}
+	before, _ := employee.Get(r.Context(), pool, uuid)
 	emp, err := employee.Approve(r.Context(), pool, uuid, resolveEmployeeID(r, identityID), isSuperAdmin)
 	if err != nil {
 		if errors.Is(err, employee.ErrNotApprover) {
@@ -229,7 +230,7 @@ func (h *EmployeeOps) Approve(w http.ResponseWriter, r *http.Request) {
 		employeeFail(w, err, "Failed to approve employee.")
 		return
 	}
-	auditEmployee(r, pool, identityID, "approve", uuid, nil, emp)
+	auditEmployee(r, pool, identityID, "approve", uuid, before, emp)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "employee": emp})
 }
 
@@ -252,6 +253,7 @@ func (h *EmployeeOps) Reject(w http.ResponseWriter, r *http.Request) {
 		employeeFail(w, err, "Failed to reject employee.")
 		return
 	}
+	before, _ := employee.Get(r.Context(), pool, uuid)
 	emp, err := employee.Reject(r.Context(), pool, uuid, resolveEmployeeID(r, identityID), isSuperAdmin, req.Reason)
 	if err != nil {
 		if errors.Is(err, employee.ErrNotApprover) {
@@ -260,7 +262,7 @@ func (h *EmployeeOps) Reject(w http.ResponseWriter, r *http.Request) {
 		employeeFail(w, err, "Failed to reject employee.")
 		return
 	}
-	auditEmployee(r, pool, identityID, "reject", uuid, nil, emp)
+	auditEmployee(r, pool, identityID, "reject", uuid, before, emp)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "employee": emp})
 }
 

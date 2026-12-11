@@ -233,7 +233,7 @@ func (h *EstimateOps) Delete(w http.ResponseWriter, r *http.Request) {
 // Transition POST /api/tenant/estimates/{uuid}/transition  body {"toStatusCode":"..."}
 func (h *EstimateOps) Transition(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authEstimateByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authEstimateByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -249,14 +249,14 @@ func (h *EstimateOps) Transition(w http.ResponseWriter, r *http.Request) {
 		estimateFail(w, err, "Failed to apply transition.")
 		return
 	}
-	auditEstimate(r, pool, identityID, "transition", uuid, nil, est)
+	auditEstimate(r, pool, identityID, "transition", uuid, before, est)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "estimate": est})
 }
 
 // Approve POST /api/tenant/estimates/{uuid}/approve
 func (h *EstimateOps) Approve(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authEstimateByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authEstimateByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -273,7 +273,7 @@ func (h *EstimateOps) Approve(w http.ResponseWriter, r *http.Request) {
 		estimateFail(w, err, "Failed to approve estimate.")
 		return
 	}
-	auditEstimate(r, pool, identityID, "approve", uuid, nil, est)
+	auditEstimate(r, pool, identityID, "approve", uuid, before, est)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "estimate": est})
 }
 
@@ -283,7 +283,7 @@ func (h *EstimateOps) Approve(w http.ResponseWriter, r *http.Request) {
 // must be a configured approver of the current status, or a super admin.
 func (h *EstimateOps) Reject(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authEstimateByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authEstimateByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -308,6 +308,6 @@ func (h *EstimateOps) Reject(w http.ResponseWriter, r *http.Request) {
 		estimateFail(w, err, "Failed to reject estimate.")
 		return
 	}
-	auditEstimate(r, pool, identityID, "reject", uuid, nil, rec)
+	auditEstimate(r, pool, identityID, "reject", uuid, before, rec)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "estimate": rec})
 }

@@ -239,7 +239,7 @@ func (h *QuoteOps) Delete(w http.ResponseWriter, r *http.Request) {
 // Transition POST /api/tenant/quotes/{uuid}/transition  body {"toStatusCode":"..."}
 func (h *QuoteOps) Transition(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authQuoteByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authQuoteByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -255,7 +255,7 @@ func (h *QuoteOps) Transition(w http.ResponseWriter, r *http.Request) {
 		quoteFail(w, err, "Failed to apply transition.")
 		return
 	}
-	auditQuote(r, pool, identityID, "transition", uuid, nil, est)
+	auditQuote(r, pool, identityID, "transition", uuid, before, est)
 	notifyCustomerStatus(r.Context(), h.cp, identityID, est.Customer.ID, custResQuote, est.StatusCode, quoteDisplayName, est.Number, est.GrandTotal, uuid)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "quote": est})
 }
@@ -263,7 +263,7 @@ func (h *QuoteOps) Transition(w http.ResponseWriter, r *http.Request) {
 // Approve POST /api/tenant/quotes/{uuid}/approve
 func (h *QuoteOps) Approve(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authQuoteByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authQuoteByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -280,7 +280,7 @@ func (h *QuoteOps) Approve(w http.ResponseWriter, r *http.Request) {
 		quoteFail(w, err, "Failed to approve quote.")
 		return
 	}
-	auditQuote(r, pool, identityID, "approve", uuid, nil, est)
+	auditQuote(r, pool, identityID, "approve", uuid, before, est)
 	if approvalFinalized(est.StatusCode) {
 		notifyCustomerApproved(r.Context(), h.cp, identityID, est.Customer.ID, custResQuote, quoteDisplayName, est.Number, est.GrandTotal, uuid)
 	}
@@ -293,7 +293,7 @@ func (h *QuoteOps) Approve(w http.ResponseWriter, r *http.Request) {
 // must be a configured approver of the current status, or a super admin.
 func (h *QuoteOps) Reject(w http.ResponseWriter, r *http.Request) {
 	uuid := r.PathValue("uuid")
-	pool, identityID, _, ok := h.authQuoteByUUID(w, r, uuid, authz.ActionTransition)
+	pool, identityID, before, ok := h.authQuoteByUUID(w, r, uuid, authz.ActionTransition)
 	if !ok {
 		return
 	}
@@ -318,6 +318,6 @@ func (h *QuoteOps) Reject(w http.ResponseWriter, r *http.Request) {
 		quoteFail(w, err, "Failed to reject quote.")
 		return
 	}
-	auditQuote(r, pool, identityID, "reject", uuid, nil, rec)
+	auditQuote(r, pool, identityID, "reject", uuid, before, rec)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "quote": rec})
 }

@@ -12,18 +12,19 @@ import (
 )
 
 // vendorSnapshot flattens a vendor into a JSON-able map for the audit trail,
-// mirroring soSnapshot (salesorder_audit.go).
+// mirroring soSnapshot (salesorder_audit.go). It carries every field, so any
+// edit shows up.
 func vendorSnapshot(v *vendors.Vendor) map[string]any {
 	if v == nil {
 		return nil
 	}
-	return map[string]any{
+	return workflow.DocumentSnapshot(v, map[string]any{
 		"id":           v.ID,
 		"vendorNumber": v.Number,
 		"status":       v.Status,
 		"vendorType":   v.VendorType,
 		"displayName":  v.DisplayName,
-	}
+	})
 }
 
 // auditVendor records a Vendor mutation in the unified audit_logs table.

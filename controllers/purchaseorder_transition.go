@@ -118,7 +118,7 @@ func (h *PurchaseOrderOps) Transition(w http.ResponseWriter, r *http.Request) {
 		poFail(w, err, "Failed to apply transition.")
 		return
 	}
-	auditPO(r, pool, identityID, "transition", uuid, nil, updated)
+	auditPO(r, pool, identityID, "transition", uuid, po, updated)
 	resp["purchaseOrder"] = updated
 
 	// force's email, unlike the normal path above, is attempted only after the

@@ -4,7 +4,9 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
+	_ "time/tzdata" // zone names work in images without a zone database
 
 	"stonesuite-backend/auditstore"
 	"stonesuite-backend/authz"
@@ -23,7 +25,9 @@ func NewAuditOps() *AuditOps { return &AuditOps{} }
 // ListAudit GET /api/tenant/audit
 //
 // Query params (all optional): resource, action, actor (user id), from, to
-// (RFC3339), limit (1..100), cursor (opaque keyset from a previous page).
+// (RFC3339), limit (1..100), cursor (opaque keyset from a previous page),
+// q (part of anything the log shows), tz (IANA zone of dates in q). action may list several actions
+// separated by commas.
 func (h *AuditOps) ListAudit(w http.ResponseWriter, r *http.Request) {
 	payload, err := middleware.GetUserFromContext(r.Context())
 	if err != nil || payload.ID == "" {
@@ -49,7 +53,9 @@ func (h *AuditOps) ListAudit(w http.ResponseWriter, r *http.Request) {
 
 	f := auditstore.Filter{
 		Resource:     r.URL.Query().Get("resource"),
-		Action:       r.URL.Query().Get("action"),
+		Actions:      splitCSV(r.URL.Query().Get("action")),
+		Search:       strings.TrimSpace(r.URL.Query().Get("q")),
+		TimeZone:     searchTimeZone(r.URL.Query().Get("tz")),
 		Actor:        r.URL.Query().Get("actor"),
 		Cursor:       r.URL.Query().Get("cursor"),
 		Scope:        string(decision.Scope),
@@ -83,11 +89,36 @@ func (h *AuditOps) ListAudit(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, "Failed to list audit log.")
 		return
 	}
+	total, err := auditstore.Count(r.Context(), pool, f)
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "Failed to list audit log.")
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"success":     true,
+		"total":       total,
 		"entries":     entries,
 		"next_cursor": next,
 	})
+}
+
+// searchTimeZone returns name when it is a known IANA zone and "" otherwise.
+func searchTimeZone(name string) string {
+	if _, err := time.LoadLocation(name); err != nil || name == "Local" {
+		return ""
+	}
+	return name
+}
+
+// splitCSV splits a comma-separated query value, dropping blanks.
+func splitCSV(v string) []string {
+	var out []string
+	for _, part := range strings.Split(v, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
 }
 
 // parseAuditTime parses an optional RFC3339 timestamp query param. A blank value

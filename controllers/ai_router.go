@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -37,6 +38,9 @@ const (
 const (
 	// routerCallTimeout is the hard deadline of the single router model call.
 	routerCallTimeout = 20 * time.Second
+	// routerWarmWait is how long a question waits for a model warm-up; it must
+	// leave time to answer within askMaxDuration.
+	routerWarmWait = 75 * time.Second
 	// routerMaxTokens caps the router call's output; a route is a tiny JSON object.
 	routerMaxTokens = 400
 	// routerRoleUser is the only chat role the router ever sends or reads.
@@ -51,6 +55,7 @@ const (
 	reasonToday       = "today_failed"
 	reasonPrompt      = "prompt_failed"
 	reasonLLM         = "llm_failed"
+	reasonDown        = "llm_down"
 	reasonParse       = "parse_failed"
 	reasonTemplate    = "template_not_handled"
 	reasonRecordType  = "record_type_not_handled"
@@ -122,8 +127,29 @@ func (h *AIOps) routeTemplate(ctx context.Context, pa preparedAsk, question stri
 	if _, ok := h.routerClient().(ragcore.StructuredLLMClient); !ok {
 		return ragcore.AskResult{}, "", false
 	}
-	out := runRouter(ctx, h.newRouterDeps(pa), routerInput{question: question, history: pa.history, grants: pa.grants, identityID: pa.identityID, userID: pa.callerUserID})
+	in := routerInput{question: question, history: pa.history, grants: pa.grants, identityID: pa.identityID, userID: pa.callerUserID}
+	warm := func() { h.launchWarmUp(ctx, pa.tenant.ID, pa.pool) }
+	out := h.runRouterWarm(ctx, h.newRouterDeps(pa), in, warm)
 	return out.res, out.route, out.kind != routerOutcomeFallthrough
+}
+
+// runRouterWarm runs the router once the model is warm. A question sent during
+// a warm-up waits for it: on a CPU box the two slow each other past
+// routerCallTimeout. When the box turns out to be stopped, warm starts it and
+// the router runs once more.
+func (h *AIOps) runRouterWarm(ctx context.Context, deps routerDeps, in routerInput, warm func()) routerOutcome {
+	if h.waker == nil || h.warmer == nil {
+		return runRouter(ctx, deps, in)
+	}
+	h.warmer.wait(ctx, routerWarmWait)
+	out := runRouter(ctx, deps, in)
+	if out.reason != reasonDown {
+		return out
+	}
+	h.warmer.forget()
+	warm()
+	h.warmer.wait(ctx, routerWarmWait)
+	return runRouter(ctx, deps, in)
 }
 
 // newRouterDeps wires the executor's seams to the request's pool and caller.
@@ -197,6 +223,10 @@ func executeRouter(ctx context.Context, deps routerDeps, in routerInput) routerO
 	defer cancel()
 	raw, err := deps.chatJSON(callCtx, system, airouter.Messages(in.question, priorUserTurns(in.history)), schema)
 	if err != nil {
+		// A timeout is also reported as unavailable; only a live deadline means "down".
+		if errors.Is(err, ragcore.ErrUnavailable) && callCtx.Err() == nil {
+			return fallThrough("", reasonDown)
+		}
 		return fallThrough("", reasonLLM)
 	}
 	route, err := airouter.Parse(raw, types)
